@@ -461,4 +461,15 @@ class TimeLogCalculationTest {
         assertTrue(csv.contains("2026-11-20;09:00;10:00;0;1,0;15,0;15,0;"))
         assertTrue(csv.contains("\"'=SUM(A1:A2) \"\"test\"\"\nriga due\""))
     }
+
+    @Test
+    fun exportsEnglishCsvWithDotDecimalsAndQuotedNotes() {
+        val csv = workCsv(
+            listOf(WorkLogEntry(date = "2026-11-20", startTime = "09:00", endTime = "10:30", notes = "=1,2")),
+            rateCents = 1_500L,
+            header = "Date,Start time,End time,Break (min),Net hours,Hourly rate (€),Earnings (€),Notes",
+            locale = java.util.Locale.US
+        )
+        assertTrue(csv.contains("2026-11-20,09:00,10:30,0,1.5,15.0,22.5,\"'=1,2\""))
+    }
 }

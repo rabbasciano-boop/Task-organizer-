@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +32,7 @@ import kotlinx.coroutines.delay
 /** Calendar layout based on the Carta Dorata concept, using real task data. */
 @Composable
 internal fun CartaDorataCalendar(tasks: List<OrganizerTask>, onAdd: () -> Unit, onToggle: (String) -> Unit, onEdit: (OrganizerTask) -> Unit) {
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var monthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var selectedText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var todayDate by remember { mutableStateOf(LocalDate.now()) }
@@ -48,8 +50,8 @@ internal fun CartaDorataCalendar(tasks: List<OrganizerTask>, onAdd: () -> Unit, 
     val weeks = (firstOffset + month.lengthOfMonth() + 6) / 7
     val previous = stringResource(R.string.previous_month)
     val next = stringResource(R.string.next_month)
-    val heading = remember(month) { month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ITALY)).replaceFirstChar { it.titlecase(Locale.ITALY) } }
-    val selectedHeading = remember(selected) { selected.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALY)).replaceFirstChar { it.titlecase(Locale.ITALY) } }
+    val heading = remember(month, uiLocale) { month.format(DateTimeFormatter.ofPattern("MMMM yyyy", uiLocale)).replaceFirstChar { it.titlecase(uiLocale) } }
+    val selectedHeading = remember(selected, uiLocale) { selected.format(DateTimeFormatter.ofPattern("EEEE d MMMM", uiLocale)).replaceFirstChar { it.titlecase(uiLocale) } }
 
     LazyPageColumn {
         item {
@@ -78,7 +80,7 @@ internal fun CartaDorataCalendar(tasks: List<OrganizerTask>, onAdd: () -> Unit, 
                                 val selectedDay = date == selected
                                 val today = date == todayDate
                                 val dayShape = RoundedCornerShape(10.dp)
-                                val description = stringResource(if (date.toString() in datesWithTasks) R.string.calendar_accessibility_with_tasks else R.string.calendar_accessibility_no_tasks, date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ITALY)))
+                                val description = stringResource(if (date.toString() in datesWithTasks) R.string.calendar_accessibility_with_tasks else R.string.calendar_accessibility_no_tasks, date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", uiLocale)))
                                 Column(
                                     Modifier.weight(1f).heightIn(min = 46.dp)
                                         .background(if (selectedDay) Color(0xFF805C1D) else if (today) Color(0xFFF0E4D0) else Color.Transparent, dayShape)

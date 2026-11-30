@@ -3,11 +3,56 @@ package com.example.taskorganizer
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class QuickTaskParserTest {
     private val now = LocalDateTime.of(2026, 11, 28, 14, 15)
+
+    @Test fun parsesEnglishDatesAndTimesWithoutChangingItalianParsing() {
+        data class Case(val text: String, val title: String, val date: String, val time: String?)
+        val cases = listOf(
+            Case("Dentist tomorrow at 6pm", "Dentist", "2026-11-29", "18:00"),
+            Case("Meeting day after tomorrow at 6 am", "Meeting", "2026-11-30", "06:00"),
+            Case("Call in 3 days at 18:30", "Call", "2026-12-01", "18:30"),
+            Case("Study Monday 9:30", "Study", "2026-11-30", "09:30"),
+            Case("Dinner today at 12am", "Dinner", "2026-11-28", "00:00"),
+            Case("Lunch tomorrow at 12 pm", "Lunch", "2026-11-29", "12:00"),
+            Case("Appointment 12/15/2026 at 6pm", "Appointment", "2026-12-15", "18:00")
+        )
+        for (case in cases) {
+            val actual = parseQuickTask(case.text, now, Locale.US)
+            assertEquals(case.text, case.title, actual.title)
+            assertEquals(case.text, LocalDate.parse(case.date), actual.date)
+            assertEquals(case.text, case.time?.let(LocalTime::parse), actual.time)
+            org.junit.Assert.assertFalse(case.text, actual.ambiguousHour)
+        }
+        assertEquals(LocalDate.of(2026, 12, 15), parseQuickTask("Appointment 15/12/2026", now, Locale.UK).date)
+        org.junit.Assert.assertTrue(parseQuickTask("Dentist tomorrow at 6", now, Locale.UK).ambiguousHour)
+        assertEquals("Visit at 25:99", parseQuickTask("Visit at 25:99", now, Locale.UK).title)
+    }
+
+    @Test fun recognizesEveryEnglishWeekdayAndExplicitMeridiem() {
+        val weekdayCases = listOf(
+            "Monday" to "2026-11-30", "Tue" to "2026-12-01",
+            "Wednesday" to "2026-12-02", "Thu" to "2026-12-03",
+            "Friday" to "2026-12-04", "Sat" to "2026-12-05",
+            "Sunday" to "2026-11-29"
+        )
+        for ((day, expected) in weekdayCases) {
+            val draft = parseQuickTask("$day meeting", now, Locale.UK)
+            assertEquals(day, LocalDate.parse(expected), draft.date)
+            assertEquals(day, "meeting", draft.title)
+        }
+        val morning = parseQuickTask("Coffee tomorrow 6 am", now, Locale.UK)
+        assertEquals(LocalTime.of(6, 0), morning.time)
+        org.junit.Assert.assertFalse(morning.ambiguousHour)
+        val afternoon = parseQuickTask("Coffee tomorrow 6 pm", now, Locale.UK)
+        assertEquals(LocalTime.of(18, 0), afternoon.time)
+        org.junit.Assert.assertFalse(afternoon.ambiguousHour)
+        assertEquals(LocalDate.of(2026, 11, 29), parseQuickTask("Call in 1 day", now, Locale.UK).date)
+    }
 
     @Test fun parsesItalianDatesAndTimes() {
         data class Case(val text: String, val title: String, val date: String, val time: String? = null)

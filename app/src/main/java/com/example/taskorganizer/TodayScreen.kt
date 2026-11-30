@@ -71,6 +71,8 @@ internal fun TodayScreen(
     onOpenPrivacy: () -> Unit
 ) {
     val resources = LocalResources.current
+    val quickLocale = resources.configuration.locales[0] ?: Locale.ITALIAN
+    val uiLocale = organizerLocale(quickLocale)
     val snackbar = remember { SnackbarHostState() }
     var deletedId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(deletedId) {
@@ -105,7 +107,7 @@ internal fun TodayScreen(
     val nextTask = selectedTasks.firstOrNull { task ->
         !task.completed && !task.time.isNullOrBlank() && (!isToday || task.time >= LocalTime.now().withSecond(0).withNano(0).toString())
     }
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALY) }
+    val dateFormatter = remember(uiLocale) { DateTimeFormatter.ofPattern("EEEE d MMMM", uiLocale) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -121,12 +123,12 @@ internal fun TodayScreen(
         quickNow = LocalDateTime.now()
         while (quickText.isNotBlank()) { delay(15_000); quickNow = LocalDateTime.now() }
     }
-    val quickDraft = remember(quickText, quickNow) { quickText.takeIf { it.isNotBlank() }?.let { parseQuickTask(it, quickNow) } }
+    val quickDraft = remember(quickText, quickNow, quickLocale) { quickText.takeIf { it.isNotBlank() }?.let { parseQuickTask(it, quickNow, quickLocale) } }
     fun saveQuickTask(reminderMinutesBefore: Int = 15) {
         if (quickText.isBlank() || quickSaving) return
         val textAtSubmit = quickText
         val idAtSubmit = quickId
-        val parsed = parseQuickTask(textAtSubmit, LocalDateTime.now())
+        val parsed = parseQuickTask(textAtSubmit, LocalDateTime.now(), quickLocale)
         val task = OrganizerTask(id = idAtSubmit, title = parsed.title, date = parsed.date.toString(), time = parsed.time?.toString(), reminderEnabled = parsed.time != null, reminderMinutesBefore = reminderMinutesBefore)
         quickSaving = true
         onQuickAdd(task) { result ->
@@ -146,7 +148,7 @@ internal fun TodayScreen(
     fun submitQuickTask() {
         if (quickText.isBlank() || quickSaving) return
         val now = LocalDateTime.now()
-        val draft = parseQuickTask(quickText, now)
+        val draft = parseQuickTask(quickText, now, quickLocale)
         val startAt = draft.time?.let { LocalDateTime.of(draft.date, it).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() }
         when {
             draft.isPast(now) -> confirmPastQuickTask = true
@@ -206,7 +208,7 @@ internal fun TodayScreen(
                     item { HomeFilters(filter, selectedTasks, completedCount) { filter = it } }
                     item {
                         Column {
-                            Text(if (selectedDate == currentDate) stringResource(R.string.home_today_tasks) else dateFormatter.format(selectedDate).replaceFirstChar { it.titlecase(Locale.ITALY) }, color = MainText, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = if (OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) CartaHeadingFont else null)
+                            Text(if (selectedDate == currentDate) stringResource(R.string.home_today_tasks) else dateFormatter.format(selectedDate).replaceFirstChar { it.titlecase(uiLocale) }, color = MainText, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, fontFamily = if (OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) CartaHeadingFont else null)
                             Text(stringResource(R.string.today_scorri_una_card_per_completarla_o_eliminarla), color = SoftText, fontSize = 11.sp)
                         }
                     }
@@ -230,6 +232,7 @@ internal fun TodayScreen(
 
 @Composable
 private fun HomeHeader(nickname: String, account: SignedInAccount?, selectedDate: LocalDate, isToday: Boolean, onOpenDrawer: () -> Unit, onOpenCalendar: () -> Unit, formatter: DateTimeFormatter) {
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     val openCalendarDescription = stringResource(R.string.editor_open_calendar)
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(contentAlignment = Alignment.BottomEnd) {
@@ -239,7 +242,7 @@ private fun HomeHeader(nickname: String, account: SignedInAccount?, selectedDate
             }
         }
         Column(Modifier.weight(1f)) {
-            val formattedDate = formatter.format(selectedDate).replaceFirstChar { it.titlecase(Locale.ITALY) }
+            val formattedDate = formatter.format(selectedDate).replaceFirstChar { it.titlecase(uiLocale) }
             Text(if (isToday) stringResource(R.string.home_date_today, formattedDate) else formattedDate, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text(greetingFor(nickname, LocalResources.current), modifier = Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState()), color = MainText, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = if (OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) CartaHeadingFont else null)
         }
@@ -252,6 +255,7 @@ private fun HomeHeader(nickname: String, account: SignedInAccount?, selectedDate
 
 @Composable
 private fun HomeWeekStrip(weekDays: List<LocalDate>, selectedDate: LocalDate, currentDate: LocalDate, tasks: List<OrganizerTask>, onSelect: (LocalDate) -> Unit) {
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var dragDistance by remember { mutableStateOf(0f) }
     val threshold = with(LocalDensity.current) { 80.dp.toPx() }
     Row(
@@ -269,7 +273,7 @@ private fun HomeWeekStrip(weekDays: List<LocalDate>, selectedDate: LocalDate, cu
             val completedCount = tasks.count { it.date == date.toString() && it.completed }
             val hasPending = pendingCount > 0
             val hasCompleted = completedCount > 0
-            val dayDescription = stringResource(R.string.home_week_day_accessibility, date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ITALY), date.dayOfMonth, pendingCount, completedCount)
+            val dayDescription = stringResource(R.string.home_week_day_accessibility, date.dayOfWeek.getDisplayName(TextStyle.FULL, uiLocale), date.dayOfMonth, pendingCount, completedCount)
             val dayShape = RoundedCornerShape(17.dp)
             Column(
                 Modifier.weight(1f)
@@ -286,7 +290,7 @@ private fun HomeWeekStrip(weekDays: List<LocalDate>, selectedDate: LocalDate, cu
                     }
                     .clickable { onSelect(date) }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ITALY).removeSuffix(".").replaceFirstChar { it.titlecase(Locale.ITALY) }, color = if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else SoftText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(date.dayOfWeek.getDisplayName(TextStyle.SHORT, uiLocale).removeSuffix(".").replaceFirstChar { it.titlecase(uiLocale) }, color = if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else SoftText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(date.dayOfMonth.toString(), color = if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else MainText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (hasPending) Box(Modifier.size(4.dp).background(if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else Gold, CircleShape))

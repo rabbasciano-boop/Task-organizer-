@@ -20,7 +20,8 @@ private val dayPattern = Regex("(?iu)(?<![\\p{L}\\d])il\\s+(\\d{1,2})(?![\\d/])"
 private val clockPattern = Regex("(?iu)(?<![\\p{L}\\d/])(?:(?:alle|ore|h)\\s*(\\d{1,2})(?:([:.,])(\\d{2}))?|(\\d{1,2}):(\\d{2}))(?!\\d|[/,:.]\\d)")
 private val timeOfDayPattern = Regex("(?iu)(?<![\\p{L}\\d])(stasera|stamattina)(?![\\p{L}\\d])")
 
-internal fun parseQuickTask(text: String, now: LocalDateTime): QuickTaskDraft {
+internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = Locale.ITALIAN): QuickTaskDraft {
+    if (locale.language == "en") return parseEnglishQuickTask(text, now, locale)
     val today = now.toLocalDate()
     val consumed = mutableListOf<IntRange>()
     var date: LocalDate? = null
@@ -39,13 +40,13 @@ internal fun parseQuickTask(text: String, now: LocalDateTime): QuickTaskDraft {
         if (date != null) consumed += match.range
     }
     if (date == null) relativePattern.find(text)?.let { match ->
-        date = today.plusDays(when (match.value.lowercase(Locale.ITALY)) { "domani" -> 1; "dopodomani" -> 2; else -> 0 }.toLong())
+        date = today.plusDays(when (match.value.lowercase(Locale.ROOT)) { "domani" -> 1; "dopodomani" -> 2; else -> 0 }.toLong())
         consumed += match.range
     }
     if (date == null) weekdayPattern.findAll(text).firstOrNull { match ->
         match.value.length > 3 || match.value.first().isLowerCase() || text.substring(0, match.range.first).isBlank()
     }?.let { match ->
-        val day = when (match.value.lowercase(Locale.ITALY).take(3)) {
+        val day = when (match.value.lowercase(Locale.ROOT).take(3)) {
             "lun" -> DayOfWeek.MONDAY; "mar" -> DayOfWeek.TUESDAY; "mer" -> DayOfWeek.WEDNESDAY
             "gio" -> DayOfWeek.THURSDAY; "ven" -> DayOfWeek.FRIDAY; "sab" -> DayOfWeek.SATURDAY
             else -> DayOfWeek.SUNDAY

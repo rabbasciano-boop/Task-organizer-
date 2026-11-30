@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +44,7 @@ fun CalendarScreen(
     onToggle: (String) -> Unit,
     onEdit: (OrganizerTask) -> Unit
 ) {
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     if (OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) {
         CartaDorataCalendar(tasks, onAdd, onToggle, onEdit)
         return
@@ -51,7 +53,7 @@ fun CalendarScreen(
     var selectedDateValue by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val displayedMonth = YearMonth.parse(displayedMonthValue)
     val selectedDate = LocalDate.parse(selectedDateValue)
-    val monthFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ITALY) }
+    val monthFormatter = remember(uiLocale) { DateTimeFormatter.ofPattern("MMMM yyyy", uiLocale) }
     val firstDayOffset = displayedMonth.atDay(1).dayOfWeek.value - 1
     val daysInMonth = displayedMonth.lengthOfMonth()
     val gridCells = (0 until 42).toList()
@@ -72,7 +74,7 @@ fun CalendarScreen(
                     modifier = Modifier.size(48.dp).semantics { contentDescription = previousMonthDescription }
                 ) { Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = null, tint = Gold) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(displayedMonth.format(monthFormatter).replaceFirstChar { it.titlecase(Locale.ITALY) }, color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(displayedMonth.format(monthFormatter).replaceFirstChar { it.titlecase(uiLocale) }, color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     TextButton(onClick = { displayedMonthValue = YearMonth.now().toString(); selectedDateValue = LocalDate.now().toString() }) { Text(stringResource(R.string.calendar_oggi), color = SoftText, fontSize = 12.sp) }
                 }
                 TextButton(

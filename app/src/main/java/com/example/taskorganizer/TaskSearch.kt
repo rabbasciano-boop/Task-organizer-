@@ -9,7 +9,7 @@ private val searchWhitespace = Regex("\\s+")
 private fun normalizeSearchText(value: String): String =
     Normalizer.normalize(value, Normalizer.Form.NFD)
         .replace(combiningMarks, "")
-        .lowercase(Locale.ITALY)
+        .lowercase(Locale.ROOT)
         .trim()
 
 internal fun taskMatchesQuery(task: OrganizerTask, query: String): Boolean {

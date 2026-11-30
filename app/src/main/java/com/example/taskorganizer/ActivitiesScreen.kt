@@ -18,6 +18,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 @Composable
 fun ActivitiesScreen(
     tasks: List<OrganizerTask>,
@@ -40,7 +41,7 @@ fun ActivitiesScreen(
     var taskToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val taskToDelete = taskToDeleteId?.let { id -> tasks.firstOrNull { it.id == id } }
     var trashOpen by rememberSaveable { mutableStateOf(false) }
-    val monthOptions = listOf("" to stringResource(R.string.activities_all_months)) + tasks.map { it.date.take(7) }.distinct().sorted().map { it to formatMonthKey(it) }
+    val monthOptions = listOf("" to stringResource(R.string.activities_all_months)) + tasks.map { it.date.take(7) }.distinct().sorted().map { it to formatMonthKey(it, resources.configuration.locales[0] ?: Locale.ITALIAN) }
     val categoryOptions = listOf("" to stringResource(R.string.activities_all_categories)) + tasks.map { it.category to it.categoryIcon }
         .distinctBy { it.first }
         .sortedBy { it.first }

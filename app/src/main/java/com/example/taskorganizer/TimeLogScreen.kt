@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -271,6 +272,7 @@ private fun TimeLogHeader(hourlyRateCents: Long, activeTimerStartedAt: Long?, ac
 
 @Composable
 private fun TimeLogDashboard(entries: List<WorkLogEntry>, rateCents: Long, newlySavedEntry: WorkLogEntry?, onSavedEntryShown: () -> Unit, onEdit: (WorkLogEntry) -> Unit, onDelete: (WorkLogEntry) -> Unit) {
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var period by rememberSaveable { mutableStateOf("week") }
     var selectedDateText by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
@@ -297,7 +299,7 @@ private fun TimeLogDashboard(entries: List<WorkLogEntry>, rateCents: Long, newly
                 selectedDateText = if (date == selectedDate) null else date.toString()
             }
         }
-        item { WorkOverviewCard(selectedDate?.format(DateTimeFormatter.ofPattern("d MMMM", Locale.ITALY))?.replaceFirstChar { it.titlecase(Locale.ITALY) } ?: stringResource(if (period == "week") R.string.timelog_period_week_in_progress else R.string.timelog_period_month_in_progress), days, minutes, rateCents) }
+        item { WorkOverviewCard(selectedDate?.format(DateTimeFormatter.ofPattern("d MMMM", uiLocale))?.replaceFirstChar { it.titlecase(uiLocale) } ?: stringResource(if (period == "week") R.string.timelog_period_week_in_progress else R.string.timelog_period_month_in_progress), days, minutes, rateCents) }
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(stringResource(R.string.time_log_registrazioni_recenti), color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp); Text(stringResource(R.string.time_log_tocca_per_modificare), color = SoftText, fontSize = 11.sp) } }
         if (filtered.isEmpty()) item { EmptyState(stringResource(R.string.time_log_nessun_orario_registrato), stringResource(R.string.time_log_tocca_per_aggiungere_la_tua_prima_giornata_la)) }
         else items(filtered, key = { it.id }) { entry -> WorkEntryCard(entry, rateCents, { onEdit(entry) }, { onDelete(entry) }) }
@@ -311,24 +313,25 @@ private fun WorkOverviewCard(label: String, days: Int, minutes: Int, rateCents: 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(label, color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold); Text(pluralStringResource(R.plurals.time_log_days, days, days), color = MainText, fontSize = 11.sp, modifier = Modifier.background(CardBlueLight, RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 3.dp)) }
         Row(Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) { Text(stringResource(R.string.time_log_ore_totali), color = SoftText, fontSize = 12.sp); Text(formatWorkMinutes(minutes), color = MainText, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold) }
-            Column(Modifier.weight(1f).padding(start = 16.dp).border(1.dp, Gold.copy(alpha = .25f), RoundedCornerShape(1.dp)).padding(start = 16.dp)) { Text(stringResource(R.string.time_log_guadagno_stimato), color = SoftText, fontSize = 12.sp); Text(formatCurrency(workEarningsCents(minutes, rateCents)), color = Success, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
+            Column(Modifier.weight(1f).padding(start = 16.dp).border(1.dp, Gold.copy(alpha = .25f), RoundedCornerShape(1.dp)).padding(start = 16.dp)) { Text(stringResource(R.string.time_log_guadagno_stimato), color = SoftText, fontSize = 12.sp); Text(localizedCurrency(workEarningsCents(minutes, rateCents)), color = Success, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
         }
     }
 }
 
 @Composable
 private fun WorkEntryCard(entry: WorkLogEntry, rateCents: Long, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var deleteArmed by remember(entry.id) { mutableStateOf(false) }
     val date = remember(entry.date) { runCatching { LocalDate.parse(entry.date) }.getOrNull() }
     if (LocalDensity.current.fontScale > 1.3f) {
         Card(Modifier.fillMaxWidth().clickable(onClick = onEdit), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(date?.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALY))?.replaceFirstChar { it.titlecase(Locale.ITALY) } ?: entry.date, color = MainText, fontWeight = FontWeight.ExtraBold)
+                Text(date?.format(DateTimeFormatter.ofPattern("EEEE d MMMM", uiLocale))?.replaceFirstChar { it.titlecase(uiLocale) } ?: entry.date, color = MainText, fontWeight = FontWeight.ExtraBold)
                 Text(stringResource(R.string.timelog_time_range, entry.startTime, entry.endTime, if (isOvernightWorkShift(entry.startTime, entry.endTime)) stringResource(R.string.timelog_overnight_suffix) else ""), color = SoftText, fontSize = 12.sp)
                 Text(if (entry.notes.isBlank()) stringResource(R.string.timelog_no_notes) else entry.notes, color = if (entry.notes.isBlank()) SoftText else MainText, fontSize = 12.sp)
                 if (entry.breakMinutes > 0) Text(stringResource(R.string.time_log_pausa_min_2, entry.breakMinutes), color = SoftText, fontSize = 11.sp)
                 Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontWeight = FontWeight.ExtraBold)
-                Text(formatCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontWeight = FontWeight.Bold)
+                Text(localizedCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontWeight = FontWeight.Bold)
                 TextButton(onClick = onEdit) { Text(stringResource(R.string.time_log_modifica), color = Gold) }
                 TextButton(onClick = { if (deleteArmed) onDelete() else deleteArmed = true }) { Text(if (deleteArmed) stringResource(R.string.time_log_conferma_2) else stringResource(R.string.time_log_elimina_2), color = Danger) }
             }
@@ -339,12 +342,12 @@ private fun WorkEntryCard(entry: WorkLogEntry, rateCents: Long, onEdit: () -> Un
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.width(4.dp).height(92.dp).background(Success, CircleShape))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(date?.format(DateTimeFormatter.ofPattern("MMM d", Locale.ITALY))?.replaceFirstChar { it.titlecase(Locale.ITALY) } ?: entry.date, color = MainText, fontWeight = FontWeight.ExtraBold); date?.let { safeDate -> Text(safeDate.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ITALY).replaceFirstChar { it.titlecase(Locale.ITALY) }, color = Success, fontSize = 11.sp, modifier = Modifier.background(Success.copy(alpha = .13f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) }; Text(stringResource(R.string.timelog_time_range, entry.startTime, entry.endTime, if (isOvernightWorkShift(entry.startTime, entry.endTime)) stringResource(R.string.timelog_overnight_suffix) else ""), color = SoftText, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(date?.format(DateTimeFormatter.ofPattern("MMM d", uiLocale))?.replaceFirstChar { it.titlecase(uiLocale) } ?: entry.date, color = MainText, fontWeight = FontWeight.ExtraBold); date?.let { safeDate -> Text(safeDate.dayOfWeek.getDisplayName(TextStyle.SHORT, uiLocale).replaceFirstChar { it.titlecase(uiLocale) }, color = Success, fontSize = 11.sp, modifier = Modifier.background(Success.copy(alpha = .13f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) }; Text(stringResource(R.string.timelog_time_range, entry.startTime, entry.endTime, if (isOvernightWorkShift(entry.startTime, entry.endTime)) stringResource(R.string.timelog_overnight_suffix) else ""), color = SoftText, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Text(if (entry.notes.isBlank()) stringResource(R.string.timelog_no_notes) else entry.notes, color = if (entry.notes.isBlank()) SoftText else MainText, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
                 if (entry.autoStopped) Text(stringResource(R.string.work_timer_auto_entry), color = Gold, fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.End) { if (entry.breakMinutes > 0) Text(stringResource(R.string.time_log_pausa_min_3, entry.breakMinutes), color = SoftText, fontSize = 10.sp, modifier = Modifier.weight(1f)); TextButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(stringResource(R.string.time_log_modifica), color = Gold, fontSize = 11.sp) }; TextButton(onClick = { if (deleteArmed) onDelete() else deleteArmed = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(if (deleteArmed) stringResource(R.string.time_log_conferma_2) else stringResource(R.string.time_log_elimina_2), color = Danger, fontSize = 11.sp) } }
             }
-            Column(horizontalAlignment = Alignment.End) { Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold); Text(formatCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+            Column(horizontalAlignment = Alignment.End) { Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold); Text(localizedCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -393,7 +396,7 @@ private fun TimeLogEntryEditor(existing: WorkLogEntry?, resetToken: Int, setting
                     TimeLogTimeField(value = startText, label = stringResource(R.string.editor_start_time), onValueChange = { startText = it; error = null }, modifier = Modifier.weight(1f))
                     TimeLogTimeField(value = endText, label = stringResource(R.string.editor_end_time), onValueChange = { endText = it; error = null }, modifier = Modifier.weight(1f))
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { OutlinedTextField(value = breakText, onValueChange = { breakText = it.filter(Char::isDigit); error = null; activeTimerStartedAt?.let { started -> onTimerDraftChanged(started, (breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes) } }, label = { Text(stringResource(R.string.time_log_pausa_min)) }, modifier = Modifier.weight(1f), singleLine = true, colors = compactEditorFieldColors()); Column(Modifier.weight(1f).background(Gold.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(10.dp), horizontalAlignment = Alignment.End) { Text(stringResource(R.string.time_log_totale_netto), color = SoftText, fontSize = 10.sp); Text(if (start != null && end != null && isOvernightWorkShift(start, end)) stringResource(R.string.timelog_work_minutes_overnight, formatWorkMinutes(minutes)) else formatWorkMinutes(minutes), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold); Text(formatCurrency(workEarningsCents(minutes, settings.hourlyRateCents)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { OutlinedTextField(value = breakText, onValueChange = { breakText = it.filter(Char::isDigit); error = null; activeTimerStartedAt?.let { started -> onTimerDraftChanged(started, (breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes) } }, label = { Text(stringResource(R.string.time_log_pausa_min)) }, modifier = Modifier.weight(1f), singleLine = true, colors = compactEditorFieldColors()); Column(Modifier.weight(1f).background(Gold.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(10.dp), horizontalAlignment = Alignment.End) { Text(stringResource(R.string.time_log_totale_netto), color = SoftText, fontSize = 10.sp); Text(if (start != null && end != null && isOvernightWorkShift(start, end)) stringResource(R.string.timelog_work_minutes_overnight, formatWorkMinutes(minutes)) else formatWorkMinutes(minutes), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold); Text(localizedCurrency(workEarningsCents(minutes, settings.hourlyRateCents)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) } }
                 OutlinedTextField(value = notes, onValueChange = { notes = it; activeTimerStartedAt?.let { started -> onTimerDraftChanged(started, (breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes) } }, label = { Text(stringResource(R.string.time_log_note_attivita_svolta)) }, placeholder = { Text(stringResource(R.string.time_log_es_riunione_progetto_consegna)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp), colors = editorFieldColors())
                 error?.let { Text(it, color = Danger, fontSize = 12.sp) }
                 Button(onClick = {
@@ -409,7 +412,8 @@ private fun TimeLogEntryEditor(existing: WorkLogEntry?, resetToken: Int, setting
 @Composable
 private fun TimeLogRateDialog(hourlyRateCents: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
     val invalidRate = stringResource(R.string.timelog_validation_rate)
-    var value by remember(hourlyRateCents) { mutableStateOf(formatCurrency(hourlyRateCents).substringBefore('€').trim()) }
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
+    var value by remember(hourlyRateCents, uiLocale) { mutableStateOf(formatAmountForInput(hourlyRateCents, uiLocale)) }
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -442,6 +446,7 @@ private fun TimeLogRateDialog(hourlyRateCents: Long, onDismiss: () -> Unit, onSa
 
 @Composable
 private fun TimeLogCalendar(entries: List<WorkLogEntry>, selectedDate: LocalDate?, onSelected: (LocalDate) -> Unit) {
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var shownMonthText by rememberSaveable { mutableStateOf(YearMonth.from(selectedDate ?: LocalDate.now()).toString()) }
     val shownMonth = runCatching { YearMonth.parse(shownMonthText) }.getOrDefault(YearMonth.now())
     val entriesByDate = remember(entries, shownMonth) {
@@ -458,7 +463,7 @@ private fun TimeLogCalendar(entries: List<WorkLogEntry>, selectedDate: LocalDate
                 Text(stringResource(R.string.time_log_calendario), color = MainText, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                 IconButton(onClick = { shownMonthText = shownMonth.minusMonths(1).toString() }) { Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = stringResource(R.string.timelog_previous_month_accessibility), tint = Gold) }
                 Text(
-                    shownMonth.month.getDisplayName(TextStyle.FULL, Locale.ITALY).replaceFirstChar { it.titlecase(Locale.ITALY) } + " ${shownMonth.year}",
+                    shownMonth.month.getDisplayName(TextStyle.FULL, uiLocale).replaceFirstChar { it.titlecase(uiLocale) } + " ${shownMonth.year}",
                     color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold
                 )
                 IconButton(onClick = { shownMonthText = shownMonth.plusMonths(1).toString() }) { Icon(painterResource(R.drawable.ic_arrow_right), contentDescription = stringResource(R.string.timelog_next_month_accessibility), tint = Gold) }
@@ -479,7 +484,7 @@ private fun TimeLogCalendar(entries: List<WorkLogEntry>, selectedDate: LocalDate
                             val isSelected = date == selectedDate
                             val entryCountDescription = pluralStringResource(R.plurals.timelog_calendar_entries_accessibility, count, count)
                             val selectedSuffix = if (isSelected) stringResource(R.string.timelog_calendar_selected_suffix) else ""
-                            val dayDescription = stringResource(R.string.timelog_calendar_day_accessibility, date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ITALY)), entryCountDescription, selectedSuffix)
+                            val dayDescription = stringResource(R.string.timelog_calendar_day_accessibility, date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", uiLocale)), entryCountDescription, selectedSuffix)
                             Column(
                                 modifier = Modifier.weight(1f).height(38.dp).padding(horizontal = 2.dp)
                                     .background(if (isSelected) Gold else if (count > 0) CardBlueLight else CardBlue, RoundedCornerShape(10.dp))
@@ -527,7 +532,7 @@ private fun TimeLogTimeField(value: String, label: String, onValueChange: (Strin
             title = { Text(stringResource(R.string.time_log_scegli_l_orario), color = MainText) },
             text = { TimePicker(state = pickerState) },
             dismissButton = { TextButton(onClick = { pickerOpen = false }) { Text(stringResource(R.string.time_log_annulla), color = SoftText) } },
-            confirmButton = { TextButton(onClick = { onValueChange(String.format(Locale.ITALY, "%02d:%02d", pickerState.hour, pickerState.minute)); pickerOpen = false }) { Text(stringResource(R.string.time_log_conferma), color = Gold) } }
+            confirmButton = { TextButton(onClick = { onValueChange(String.format(Locale.ROOT, "%02d:%02d", pickerState.hour, pickerState.minute)); pickerOpen = false }) { Text(stringResource(R.string.time_log_conferma), color = Gold) } }
         )
     }
 }
@@ -535,25 +540,27 @@ private fun TimeLogTimeField(value: String, label: String, onValueChange: (Strin
 @Composable
 private fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExportCsv: (String, String) -> Unit) {
     val csvHeader = stringResource(R.string.timelog_csv_header)
+    val csvLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var period by rememberSaveable { mutableStateOf("month") }
     val filtered = remember(entries, period) { filterWorkEntries(entries, period).sortedByDescending { it.date } }
     val minutes = filtered.sumOf(::workMinutes)
     val days = filtered.map { it.date }.distinct().size
     LazyColumn(Modifier.fillMaxSize().widthIn(max = 600.dp), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TimeLogPeriodTabs(period, listOf("week" to stringResource(R.string.timelog_period_week), "month" to stringResource(R.string.timelog_period_month), "all" to stringResource(R.string.timelog_period_all))) { period = it } }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { TimeLogStat(R.drawable.ic_nav_time_log, stringResource(R.string.timelog_worked_hours), formatWorkMinutes(minutes), Modifier.weight(1f)); TimeLogStat(R.drawable.ic_time_rate, stringResource(R.string.timelog_total_income), formatCurrency(workEarningsCents(minutes, rateCents)), Modifier.weight(1f)) } }
+        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { TimeLogStat(R.drawable.ic_nav_time_log, stringResource(R.string.timelog_worked_hours), formatWorkMinutes(minutes), Modifier.weight(1f)); TimeLogStat(R.drawable.ic_time_rate, stringResource(R.string.timelog_total_income), localizedCurrency(workEarningsCents(minutes, rateCents)), Modifier.weight(1f)) } }
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { TimeLogStat(R.drawable.ic_nav_calendar, stringResource(R.string.timelog_worked_days), "$days", Modifier.weight(1f)); TimeLogStat(R.drawable.ic_time_summary, stringResource(R.string.timelog_daily_average), formatWorkMinutes(if (days == 0) 0 else minutes / days), Modifier.weight(1f)) } }
-        item { Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) { Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(stringResource(R.string.time_log_esporta_report), color = MainText, fontWeight = FontWeight.ExtraBold); Text(stringResource(R.string.time_log_scarica_il_foglio_csv_del_periodo), color = SoftText, fontSize = 12.sp) }; Button(onClick = { onExportCsv("TimeLog_Report_${period}_${LocalDate.now()}.csv", workCsv(filtered, rateCents, csvHeader)) }, shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue), enabled = filtered.isNotEmpty()) { Text(stringResource(R.string.time_log_csv)) } } } }
+        item { Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) { Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(stringResource(R.string.time_log_esporta_report), color = MainText, fontWeight = FontWeight.ExtraBold); Text(stringResource(R.string.time_log_scarica_il_foglio_csv_del_periodo), color = SoftText, fontSize = 12.sp) }; Button(onClick = { onExportCsv("TimeLog_Report_${period}_${LocalDate.now()}.csv", workCsv(filtered, rateCents, csvHeader, csvLocale)) }, shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue), enabled = filtered.isNotEmpty()) { Text(stringResource(R.string.time_log_csv)) } } } }
         item { Text(pluralStringResource(R.plurals.timelog_detail_entries, filtered.size, filtered.size), color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp) }
         if (filtered.isEmpty()) item { EmptyState(stringResource(R.string.time_log_nessun_dato_per_questo_periodo), stringResource(R.string.time_log_aggiungi_una_registrazione_per_visualizzare_l)) }
-        else items(filtered, key = { it.id }) { entry -> Row(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(formatItalianDate(entry.date), color = MainText, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("${entry.startTime} – ${entry.endTime}", color = SoftText, fontSize = 11.sp) }; Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold); Text(formatCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(82.dp), textAlign = TextAlign.End) } }
+        else items(filtered, key = { it.id }) { entry -> Row(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(formatItalianDate(entry.date), color = MainText, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("${entry.startTime} – ${entry.endTime}", color = SoftText, fontSize = 11.sp) }; Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold); Text(localizedCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(82.dp), textAlign = TextAlign.End) } }
     }
 }
 
 @Composable
 private fun TimeLogSettingsPage(settings: WorkLogSettings, onSaveSettings: (WorkLogSettings) -> Unit) {
     val invalidRate = stringResource(R.string.timelog_validation_rate)
-    var rate by rememberSaveable(settings.hourlyRateCents) { mutableStateOf(formatCurrency(settings.hourlyRateCents).substringBefore('€').trim()) }
+    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
+    var rate by rememberSaveable(settings.hourlyRateCents, uiLocale.toLanguageTag()) { mutableStateOf(formatAmountForInput(settings.hourlyRateCents, uiLocale)) }
     var rateError by rememberSaveable { mutableStateOf<String?>(null) }
     var newName by rememberSaveable { mutableStateOf("") }
     var newStart by rememberSaveable { mutableStateOf("09:00") }
@@ -647,7 +654,8 @@ internal fun isOvernightWorkShift(start: String, end: String): Boolean = runCatc
 internal fun workMinutes(start: String, end: String, breakMinutes: Int): Int = runCatching { var result = java.time.Duration.between(LocalTime.parse(start, HourFormat), LocalTime.parse(end, HourFormat)).toMinutes(); if (result < 0) result += 24 * 60; (result - breakMinutes.coerceAtLeast(0)).coerceAtLeast(0).toInt() }.getOrDefault(0)
 internal fun workEarningsCents(minutes: Int, hourlyRateCents: Long): Long = (minutes.coerceAtLeast(0).toLong() * hourlyRateCents.coerceAtLeast(0) + 30L) / 60L
 private fun formatWorkMinutes(minutes: Int) = "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m"
-private fun formatHourlyRate(cents: Long) = "${formatCurrency(cents)}/h"
+@Composable private fun localizedCurrency(cents: Long): String = formatCurrency(cents, LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
+@Composable private fun formatHourlyRate(cents: Long) = "${localizedCurrency(cents)}/h"
 private fun formatElapsed(milliseconds: Long) = "%02d:%02d:%02d".format(milliseconds / 3_600_000, (milliseconds / 60_000) % 60, (milliseconds / 1_000) % 60)
 @Composable
 private fun rememberElapsed(startedAt: Long?, timer: WorkTimerAutoStop?): Long {
@@ -662,4 +670,13 @@ private fun rememberElapsed(startedAt: Long?, timer: WorkTimerAutoStop?): Long {
 }
 internal fun filterWorkEntries(entries: List<WorkLogEntry>, period: String, today: LocalDate = LocalDate.now()): List<WorkLogEntry> = when (period) { "week" -> { val monday = today.minusDays((today.dayOfWeek.value - 1).toLong()); entries.filter { runCatching { val date = LocalDate.parse(it.date); !date.isBefore(monday) && !date.isAfter(monday.plusDays(6)) }.getOrDefault(false) } }; "month" -> entries.filter { runCatching { val date = LocalDate.parse(it.date); date.year == today.year && date.month == today.month }.getOrDefault(false) }; else -> entries.filter { validWorkLogEntry(it.date, it.startTime, it.endTime) } }
 private fun csvText(value: String): String { val safe = if (value.trimStart().firstOrNull() in setOf('=', '+', '-', '@')) "'$value" else value; return "\"${safe.replace("\"", "\"\"")}\"" }
-internal fun workCsv(entries: List<WorkLogEntry>, rateCents: Long, header: String): String = buildString { append(header); append('\n'); entries.filter { validWorkLogEntry(it.date, it.startTime, it.endTime) }.sortedBy { it.date }.forEach { entry -> val minutes = workMinutes(entry); append("${entry.date};${entry.startTime};${entry.endTime};${entry.breakMinutes};${(minutes / 60.0).toString().replace('.', ',')};${(rateCents / 100.0).toString().replace('.', ',')};${(workEarningsCents(minutes, rateCents) / 100.0).toString().replace('.', ',')};${csvText(entry.notes)}\n") } }
+internal fun workCsv(entries: List<WorkLogEntry>, rateCents: Long, header: String, locale: Locale = Locale.ITALY): String = buildString {
+    val english = organizerLocale(locale).language == "en"
+    val separator = if (english) "," else ";"
+    fun number(value: Double): String = value.toString().let { if (english) it else it.replace('.', ',') }
+    append(header).append('\n')
+    entries.filter { validWorkLogEntry(it.date, it.startTime, it.endTime) }.sortedBy { it.date }.forEach { entry ->
+        val minutes = workMinutes(entry)
+        append(listOf(entry.date, entry.startTime, entry.endTime, entry.breakMinutes.toString(), number(minutes / 60.0), number(rateCents / 100.0), number(workEarningsCents(minutes, rateCents) / 100.0), csvText(entry.notes)).joinToString(separator)).append('\n')
+    }
+}

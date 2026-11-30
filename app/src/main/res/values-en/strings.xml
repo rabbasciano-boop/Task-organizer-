@@ -106,7 +106,7 @@
     <string name="priority_medium">Medium</string>
     <string name="priority_high">High</string>
     <string name="timelog_work_minutes_overnight">%1$s · +1 day</string>
-    <string name="timelog_csv_header">Date;Start time;End time;Break (min);Net hours;Hourly rate (€);Earnings (€);Notes</string>
+    <string name="timelog_csv_header">Date,Start time,End time,Break (min),Net hours,Hourly rate (€),Earnings (€),Notes</string>
     <string name="home_drawer_timelog">Time log</string>
     <string name="home_drawer_settings">Settings</string>
     <string name="home_drawer_privacy">Privacy and data</string>
@@ -321,7 +321,7 @@
     <string name="backup_saved_reminder_not_recorded">Backup created, but the date for the reminder couldn\'t be recorded. Keep your password somewhere safe.</string>
     <string name="backup_snooze_error">Couldn\'t postpone the reminder. Try again.</string>
     <string name="quick_add_label">Quick add</string>
-    <string name="quick_add_hint">E.g. Dentist 20/12 18:00</string>
+    <string name="quick_add_hint">E.g. Dentist tomorrow at 6pm</string>
     <string name="quick_add_action">Create task</string>
     <string name="quick_preview_title">Title: %1$s</string>
     <string name="quick_time_ambiguous">Time interpreted as %1$s. For the afternoon or evening, enter %2$s.</string>

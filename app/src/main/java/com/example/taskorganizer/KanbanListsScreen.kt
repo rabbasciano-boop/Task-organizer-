@@ -26,11 +26,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 private data class KanbanColumn(val id: String, val label: Int, val icon: String)
 
 private val KanbanColumns = listOf(
@@ -157,7 +159,7 @@ fun KanbanListsScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(item.title, color = if (item.completed) SoftText else MainText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                    item.amountCents?.let { Text(formatCurrency(it), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                                    item.amountCents?.let { Text(formatCurrency(it, LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                                 }
                                 TextButton(onClick = { deleteCandidate = item }) { Text(stringResource(R.string.kanban_lists_label), color = Danger, fontSize = 20.sp) }
                             }

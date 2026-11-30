@@ -522,7 +522,7 @@ private fun TimeField(label: String, value: String, optional: Boolean = false, o
             text = { TimePicker(state = pickerState) },
             confirmButton = {
                 TextButton(onClick = {
-                    onValueChange(String.format(Locale.ITALY, "%02d:%02d", pickerState.hour, pickerState.minute))
+                    onValueChange(String.format(Locale.ROOT, "%02d:%02d", pickerState.hour, pickerState.minute))
                     pickerOpen = false
                 }) { Text(stringResource(R.string.task_editor_conferma), color = Gold) }
             },

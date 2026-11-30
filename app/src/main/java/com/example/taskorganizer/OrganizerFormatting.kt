@@ -8,6 +8,11 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.util.Locale
+import java.util.Currency
+
+/** Unsupported languages use the app's Italian default. */
+fun organizerLocale(locale: Locale = Locale.getDefault()): Locale =
+    if (locale.language == "en") locale else Locale.ITALY
 
 val ItalianDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-uuuu", Locale.ITALY)
     .withResolverStyle(ResolverStyle.STRICT)
@@ -22,8 +27,8 @@ fun formatItalianDate(isoDate: String): String = runCatching {
     LocalDate.parse(isoDate).format(ItalianDateFormatter)
 }.getOrDefault(isoDate)
 
-fun formatMonthKey(monthKey: String): String = runCatching {
-    YearMonth.parse(monthKey).format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ITALY))
+fun formatMonthKey(monthKey: String, locale: Locale = Locale.getDefault()): String = runCatching {
+    YearMonth.parse(monthKey).format(DateTimeFormatter.ofPattern("MMMM yyyy", organizerLocale(locale)))
 }.getOrDefault(monthKey)
 
 fun formatTimeRange(task: OrganizerTask): String? = task.time?.let { start ->
@@ -42,7 +47,15 @@ fun parseAmountCents(value: String): Long? {
     return euros * 100 + cents
 }
 
-fun formatCurrency(cents: Long): String = NumberFormat.getCurrencyInstance(Locale.ITALY).format(cents / 100.0)
+fun formatCurrency(cents: Long, locale: Locale = Locale.getDefault()): String =
+    NumberFormat.getCurrencyInstance(organizerLocale(locale)).apply { currency = Currency.getInstance("EUR") }.format(cents / 100.0)
+
+fun formatAmountForInput(cents: Long, locale: Locale): String =
+    NumberFormat.getNumberInstance(organizerLocale(locale)).apply {
+        isGroupingUsed = false
+        minimumFractionDigits = 2
+        maximumFractionDigits = 2
+    }.format(cents / 100.0)
 
 fun normalizeTime(value: String): String? {
     val enteredTime = value.trim()
