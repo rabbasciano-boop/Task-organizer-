@@ -102,6 +102,7 @@
     <string name="category_personal">Personal</string>
     <string name="category_work">Work</string>
     <string name="category_exams">Exams</string>
+    <string name="category_birthdays">Birthday</string>
     <string name="priority_low">Low</string>
     <string name="priority_medium">Medium</string>
     <string name="priority_high">High</string>

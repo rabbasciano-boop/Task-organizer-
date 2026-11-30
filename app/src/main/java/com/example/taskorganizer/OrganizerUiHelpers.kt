@@ -51,6 +51,7 @@ internal fun categoryLabelId(category: String): Int? = when (category) {
     "Personale" -> R.string.category_personal
     "Lavoro" -> R.string.category_work
     "Esami" -> R.string.category_exams
+    "Compleanni" -> R.string.category_birthdays
     else -> null
 }
 

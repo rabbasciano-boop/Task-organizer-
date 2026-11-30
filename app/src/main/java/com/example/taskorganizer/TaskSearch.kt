@@ -12,9 +12,9 @@ private fun normalizeSearchText(value: String): String =
         .lowercase(Locale.ROOT)
         .trim()
 
-internal fun taskMatchesQuery(task: OrganizerTask, query: String): Boolean {
+internal fun taskMatchesQuery(task: OrganizerTask, query: String, displayedCategory: String = task.category): Boolean {
     val words = normalizeSearchText(query).split(searchWhitespace).filter(String::isNotEmpty)
     if (words.isEmpty()) return true
-    val fields = listOf(task.title, task.note, task.category).map(::normalizeSearchText)
+    val fields = listOf(task.title, task.note, task.category, displayedCategory).map(::normalizeSearchText)
     return words.all { word -> fields.any { it.contains(word) } }
 }

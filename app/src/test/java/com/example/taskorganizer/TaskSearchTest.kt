@@ -30,4 +30,16 @@ class TaskSearchTest {
     @Test fun missingTextDoesNotMatch() {
         assertFalse(taskMatchesQuery(task, "inesistente"))
     }
+
+    @Test fun searchesDisplayedAndStoredCategoryWithoutChangingTheTask() {
+        val work = OrganizerTask(title = "Project review", date = "2026-11-28", category = "Lavoro")
+        assertTrue(taskMatchesQuery(work, "work", "Work"))
+        assertTrue(taskMatchesQuery(work, "LAVORO", "Work"))
+        assertTrue(taskMatchesQuery(work, "project work", "Work"))
+        assertFalse(taskMatchesQuery(work, "study", "Work"))
+        assertTrue(work.category == "Lavoro")
+        val birthday = OrganizerTask(title = "Party", date = "2026-11-28", category = "Compleanni")
+        assertTrue(taskMatchesQuery(birthday, "birthday", "Birthday"))
+        assertTrue(taskMatchesQuery(birthday, "compleanni", "Birthday"))
+    }
 }

@@ -8,6 +8,7 @@ import java.io.File
 import java.util.Locale
 import java.util.UUID
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CategoryLocalizationTest {
@@ -24,6 +25,13 @@ class CategoryLocalizationTest {
         assertEquals("Study", categoryLabel(resources(Locale.ENGLISH), "Studio"))
         assertEquals("Personal", categoryLabel(resources(Locale.ENGLISH), "Personale"))
         assertEquals("Exams", categoryLabel(resources(Locale.ENGLISH), "Esami"))
+        assertEquals("Birthday", categoryLabel(resources(Locale.ENGLISH), "Compleanni"))
+        assertEquals("Compleanni", categoryLabel(resources(Locale.ITALIAN), "Compleanni"))
+        for ((saved, query) in listOf("Lavoro" to "work", "Studio" to "study", "Personale" to "personal", "Esami" to "exams", "Compleanni" to "birthday")) {
+            val item = task.copy(category = saved)
+            assertTrue(taskMatchesQuery(item, query, categoryLabel(resources(Locale.ENGLISH), item.category)))
+            assertEquals(saved, item.category)
+        }
     }
 
     @Test fun archiveAndEncryptedBackupKeepTheStoredCategory() {

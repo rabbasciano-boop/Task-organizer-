@@ -48,11 +48,12 @@ fun ActivitiesScreen(
         .map { (category, icon) -> category to categoryDisplay(resources, category, icon) }
     val statusOptions = listOf("all" to stringResource(R.string.activities_status_all), "todo" to stringResource(R.string.activities_status_todo), "done" to stringResource(R.string.activities_status_done))
     val taskSnapshot = tasks.toList()
-    val sortedTasks = remember(taskSnapshot, selectedMonth, selectedCategory, selectedStatus, searchQuery) {
+    val displayedCategories = taskSnapshot.associate { it.category to categoryLabel(resources, it.category) }
+    val sortedTasks = remember(taskSnapshot, selectedMonth, selectedCategory, selectedStatus, searchQuery, displayedCategories) {
         taskSnapshot.filter { task ->
                 (selectedMonth.isBlank() || task.date.startsWith(selectedMonth)) &&
                     (selectedCategory.isBlank() || task.category == selectedCategory) &&
-                    taskMatchesQuery(task, searchQuery) &&
+                    taskMatchesQuery(task, searchQuery, displayedCategories.getValue(task.category)) &&
                     when (selectedStatus) {
                         "todo" -> !task.completed
                         "done" -> task.completed

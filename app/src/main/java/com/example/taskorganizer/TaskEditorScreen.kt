@@ -660,7 +660,7 @@ private fun CategoryField(
         AlertDialog(
             onDismissRequest = { categoryToDelete = null },
             containerColor = CardBlue,
-            title = { Text(stringResource(R.string.task_editor_eliminare, category), color = MainText) },
+            title = { Text(stringResource(R.string.task_editor_eliminare, categoryLabel(LocalResources.current, category)), color = MainText) },
             text = { Text(stringResource(R.string.task_editor_la_categoria_sparira_dall_elenco_ma_le_attivi), color = SoftText) },
             confirmButton = {
                 TextButton(onClick = {
