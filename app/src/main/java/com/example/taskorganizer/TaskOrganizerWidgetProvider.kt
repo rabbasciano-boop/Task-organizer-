@@ -214,35 +214,35 @@ object TaskWidgetUpdater {
         val palette = palette(context)
         val views = RemoteViews(context.packageName, layout)
         applyColors(views, layout, palette)
-        views.setTextViewText(R.id.widget_title, "Task Organizer")
+        views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_task_organizer))
         views.setOnClickPendingIntent(R.id.widget_title, openAppIntent(context, addNew = false))
         views.setOnClickPendingIntent(R.id.widget_add, openAppIntent(context, addNew = false))
-        views.setContentDescription(R.id.widget_add, "Apri Task Organizer")
+        views.setContentDescription(R.id.widget_add, context.getString(R.string.widget_apri_task_organizer))
         when (form) {
             WidgetForm.SMALL -> {
                 views.setTextViewText(R.id.widget_progress, "!")
-                views.setTextViewText(R.id.widget_progress_label, "Archivio da controllare")
-                views.setTextViewText(R.id.widget_summary, "Apri l'app per verificare i dati")
-                views.setTextViewText(R.id.widget_motto, "I dati non sono stati modificati.")
+                views.setTextViewText(R.id.widget_progress_label, context.getString(R.string.widget_archivio_da_controllare))
+                views.setTextViewText(R.id.widget_summary, context.getString(R.string.widget_apri_l_app_per_verificare_i_dati))
+                views.setTextViewText(R.id.widget_motto, context.getString(R.string.widget_i_dati_non_sono_stati_modificati))
             }
             WidgetForm.MEDIUM -> {
-                views.setTextViewText(R.id.widget_medium_heading, "Archivio da controllare")
+                views.setTextViewText(R.id.widget_medium_heading, context.getString(R.string.widget_archivio_da_controllare))
                 views.setTextViewText(R.id.widget_progress, "!")
-                views.setTextViewText(R.id.widget_progress_label, "Apri l'app")
-                views.setTextViewText(R.id.widget_summary, "Verifica i dati")
-                views.setTextViewText(R.id.widget_week_heading, "I dati non sono stati modificati")
+                views.setTextViewText(R.id.widget_progress_label, context.getString(R.string.widget_apri_l_app))
+                views.setTextViewText(R.id.widget_summary, context.getString(R.string.widget_verifica_i_dati))
+                views.setTextViewText(R.id.widget_week_heading, context.getString(R.string.widget_i_dati_non_sono_stati_modificati_2))
                 views.setTextViewText(R.id.widget_week_total, "")
                 views.setTextViewText(R.id.widget_week_done, "")
                 views.setTextViewText(R.id.widget_week_todo, "")
-                views.setTextViewText(R.id.widget_next_title, "Apri Task Organizer")
-                views.setTextViewText(R.id.widget_next_meta, "per controllare o ripristinare l'archivio")
+                views.setTextViewText(R.id.widget_next_title, context.getString(R.string.widget_apri_task_organizer))
+                views.setTextViewText(R.id.widget_next_meta, context.getString(R.string.widget_per_controllare_o_ripristinare_l_archivio))
                 views.setTextViewText(R.id.widget_next_toggle, "→")
                 views.setOnClickPendingIntent(R.id.widget_next_toggle, openAppIntent(context, addNew = false))
             }
             WidgetForm.LARGE -> {
-                views.setTextViewText(R.id.widget_day, "Archivio locale da controllare")
+                views.setTextViewText(R.id.widget_day, context.getString(R.string.widget_archivio_locale_da_controllare))
                 views.setTextViewText(R.id.widget_progress, "!")
-                views.setTextViewText(R.id.widget_total_counts, "I dati non sono stati modificati")
+                views.setTextViewText(R.id.widget_total_counts, context.getString(R.string.widget_i_dati_non_sono_stati_modificati_2))
                 bindFilters(context, views, appWidgetId, "all", palette)
                 views.removeAllViews(R.id.widget_task_rows)
                 val row = RemoteViews(context.packageName, R.layout.widget_task_row)
@@ -250,8 +250,8 @@ object TaskWidgetUpdater {
                 row.setTextColor(R.id.widget_row_title, palette.text)
                 row.setTextColor(R.id.widget_row_meta, palette.muted)
                 row.setTextColor(R.id.widget_row_toggle, palette.accent)
-                row.setTextViewText(R.id.widget_row_title, "Apri l'app per controllare i dati")
-                row.setTextViewText(R.id.widget_row_meta, "Potrai riprovare o avviare il recupero in sicurezza")
+                row.setTextViewText(R.id.widget_row_title, context.getString(R.string.widget_apri_l_app_per_controllare_i_dati))
+                row.setTextViewText(R.id.widget_row_meta, context.getString(R.string.widget_potrai_riprovare_o_avviare_il_recupero_in_sicurezz))
                 row.setTextViewText(R.id.widget_row_toggle, "→")
                 row.setOnClickPendingIntent(R.id.widget_row_root, openAppIntent(context, addNew = false))
                 row.setOnClickPendingIntent(R.id.widget_row_toggle, openAppIntent(context, addNew = false))
@@ -299,25 +299,25 @@ object TaskWidgetUpdater {
         applyColors(views, layout, palette)
         views.setImageViewBitmap(R.id.widget_ring, progressRing(progress, palette))
         views.setTextViewText(R.id.widget_progress, "$progress%")
-        views.setTextViewText(R.id.widget_summary, if (todayTasks.isEmpty()) "Nessuna attività per oggi" else "$completed di ${todayTasks.size} completate oggi")
+        views.setTextViewText(R.id.widget_summary, if (todayTasks.isEmpty()) context.getString(R.string.widget_no_tasks_today) else context.getString(R.string.widget_today_completed, completed, todayTasks.size))
         views.setOnClickPendingIntent(R.id.widget_add, openAppIntent(context, addNew = true))
-        views.setContentDescription(R.id.widget_add, "Aggiungi una nuova attività")
+        views.setContentDescription(R.id.widget_add, context.getString(R.string.widget_aggiungi_una_nuova_attivita))
         views.setOnClickPendingIntent(R.id.widget_title, openAppIntent(context, addNew = false))
 
         when (form) {
             WidgetForm.SMALL -> {
-                views.setTextViewText(R.id.widget_motto, if (todayTasks.isEmpty()) "Inizia quando vuoi: aggiungi la prima attività." else "Un passo alla volta, stai andando bene.")
+                views.setTextViewText(R.id.widget_motto, context.getString(if (todayTasks.isEmpty()) R.string.widget_motto_empty else R.string.widget_motto_progress))
             }
             WidgetForm.MEDIUM -> {
-                views.setTextViewText(R.id.widget_summary, "$completed di ${todayTasks.size} fatte")
+                views.setTextViewText(R.id.widget_summary, context.getString(R.string.widget_medium_done, completed, todayTasks.size))
                 views.setTextViewText(R.id.widget_week_total, weekTasks.size.toString())
                 views.setTextViewText(R.id.widget_week_done, weekTasks.count { it.completed }.toString())
                 views.setTextViewText(R.id.widget_week_todo, weekTasks.count { !it.completed }.toString())
                 bindNextTask(context, views, nextTask, palette, hideTaskTitles, owner)
             }
             WidgetForm.LARGE -> {
-                views.setTextViewText(R.id.widget_day, "${formatDate(today)} · $completed di ${todayTasks.size} oggi completate")
-                views.setTextViewText(R.id.widget_total_counts, "${tasks.count { it.completed }}/${tasks.size} totali")
+                views.setTextViewText(R.id.widget_day, context.getString(R.string.widget_large_day, formatDate(today), completed, todayTasks.size))
+                views.setTextViewText(R.id.widget_total_counts, context.getString(R.string.widget_total_completed, tasks.count { it.completed }, tasks.size))
                 bindFilters(context, views, appWidgetId, activeFilter, palette)
                 val rows = R.id.widget_task_rows
                 views.removeAllViews(rows)
@@ -326,10 +326,10 @@ object TaskWidgetUpdater {
                     row.setInt(R.id.widget_row_root, "setBackgroundColor", palette.card)
                     row.setTextColor(R.id.widget_row_title, palette.text)
                     row.setTextColor(R.id.widget_row_meta, palette.muted)
-                    row.setTextViewText(R.id.widget_row_title, taskTitleForWidget(task, hideTaskTitles))
-                    row.setTextViewText(R.id.widget_row_meta, "${task.category} · ${task.time ?: "senza orario"}")
+                    row.setTextViewText(R.id.widget_row_title, taskTitleForWidget(context, task, hideTaskTitles))
+                    row.setTextViewText(R.id.widget_row_meta, context.getString(R.string.widget_meta, task.category, task.time ?: context.getString(R.string.widget_no_time)))
                     row.setTextViewText(R.id.widget_row_toggle, if (task.completed) "✓" else "○")
-                    row.setContentDescription(R.id.widget_row_toggle, if (task.completed) "Segna attività come da fare" else "Segna attività come completata")
+                    row.setContentDescription(R.id.widget_row_toggle, context.getString(if (task.completed) R.string.widget_mark_todo else R.string.widget_mark_done))
                     row.setTextColor(R.id.widget_row_toggle, if (task.completed) palette.success else palette.accent)
                     row.setOnClickPendingIntent(R.id.widget_row_toggle, toggleIntent(context, task, owner))
                     row.setOnClickPendingIntent(R.id.widget_row_root, openAppIntent(context, addNew = false))
@@ -340,8 +340,8 @@ object TaskWidgetUpdater {
                     row.setInt(R.id.widget_row_root, "setBackgroundColor", palette.card)
                     row.setTextColor(R.id.widget_row_title, palette.text)
                     row.setTextColor(R.id.widget_row_meta, palette.muted)
-                    row.setTextViewText(R.id.widget_row_title, if (activeFilter == "today") "Giornata libera" else "Nessuna attività qui")
-                    row.setTextViewText(R.id.widget_row_meta, "Tocca + per pianificare qualcosa")
+                    row.setTextViewText(R.id.widget_row_title, context.getString(if (activeFilter == "today") R.string.widget_empty_day else R.string.widget_empty_list))
+                    row.setTextViewText(R.id.widget_row_meta, context.getString(R.string.widget_tocca_per_pianificare_qualcosa))
                     row.setTextViewText(R.id.widget_row_toggle, "+")
                     row.setTextColor(R.id.widget_row_toggle, palette.accent)
                     row.setOnClickPendingIntent(R.id.widget_row_root, openAppIntent(context, addNew = true))
@@ -361,24 +361,24 @@ object TaskWidgetUpdater {
         owner: String
     ) {
         if (task == null) {
-            views.setTextViewText(R.id.widget_next_title, "Nessuna attività in programma")
-            views.setTextViewText(R.id.widget_next_meta, "Tocca + per aggiungerne una")
+            views.setTextViewText(R.id.widget_next_title, context.getString(R.string.widget_nessuna_attivita_in_programma))
+            views.setTextViewText(R.id.widget_next_meta, context.getString(R.string.widget_tocca_per_aggiungerne_una))
             views.setTextViewText(R.id.widget_next_toggle, "+")
-            views.setContentDescription(R.id.widget_next_toggle, "Aggiungi una nuova attività")
+            views.setContentDescription(R.id.widget_next_toggle, context.getString(R.string.widget_aggiungi_una_nuova_attivita))
             views.setTextColor(R.id.widget_next_toggle, palette.accent)
             views.setOnClickPendingIntent(R.id.widget_next_toggle, openAppIntent(context, addNew = true))
         } else {
-            views.setTextViewText(R.id.widget_next_title, taskTitleForWidget(task, hideTaskTitles))
-            views.setTextViewText(R.id.widget_next_meta, "Prossima · ${task.time ?: "senza orario"} · ${task.category}")
+            views.setTextViewText(R.id.widget_next_title, taskTitleForWidget(context, task, hideTaskTitles))
+            views.setTextViewText(R.id.widget_next_meta, context.getString(R.string.widget_next_meta_text, task.time ?: context.getString(R.string.widget_no_time), task.category))
             views.setTextViewText(R.id.widget_next_toggle, "○")
-            views.setContentDescription(R.id.widget_next_toggle, "Segna attività come completata")
+            views.setContentDescription(R.id.widget_next_toggle, context.getString(R.string.widget_segna_attivita_come_completata))
             views.setTextColor(R.id.widget_next_toggle, palette.accent)
             views.setOnClickPendingIntent(R.id.widget_next_toggle, toggleIntent(context, task, owner))
         }
     }
 
-    private fun taskTitleForWidget(task: OrganizerTask, hidden: Boolean): String =
-        if (hidden) "Attività pianificata" else task.title
+    private fun taskTitleForWidget(context: Context, task: OrganizerTask, hidden: Boolean): String =
+        if (hidden) context.getString(R.string.widget_hidden_title) else task.title
 
     private fun bindFilters(context: Context, views: RemoteViews, appWidgetId: Int, activeFilter: String, palette: WidgetPalette) {
         listOf(

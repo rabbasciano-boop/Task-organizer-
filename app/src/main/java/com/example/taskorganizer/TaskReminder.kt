@@ -99,10 +99,10 @@ object TaskReminderScheduler {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(REMINDER_CHANNEL, "Promemoria", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(REMINDER_CHANNEL, context.getString(R.string.notification_reminder_channel), NotificationManager.IMPORTANCE_HIGH)
         )
-        val alarmChannel = NotificationChannel(ALARM_CHANNEL, "Sveglie", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Promemoria con suono e vibrazione"
+        val alarmChannel = NotificationChannel(ALARM_CHANNEL, context.getString(R.string.notification_alarm_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = context.getString(R.string.notification_alarm_description)
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 700)
             setSound(
@@ -176,9 +176,6 @@ object TaskReminderScheduler {
     internal fun isForCurrentProfile(intent: Intent): Boolean =
         LocalProfiles.mayAccess(intent.getStringExtra(EXTRA_PROFILE), LocalProfiles.currentId(), LocalProfiles.isSwitching())
 
-    internal fun remainingLabel(startAt: Long, now: Long = System.currentTimeMillis()): String =
-        ReminderTiming.remainingLabel(startAt, now)
-
     private const val MAX_SCHEDULED_REMINDERS = 48
 }
 
@@ -219,10 +216,10 @@ class TaskReminderReceiver : BroadcastReceiver() {
         val publicVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, channelId) else Notification.Builder(context)
         publicVersion
             .setSmallIcon(R.drawable.ic_stat_task_organizer)
-            .setContentTitle("Task Organizer")
-            .setContentText("Hai un promemoria")
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentText(context.getString(R.string.notification_public_reminder))
 
-        val message = ReminderTiming.notificationText(TaskReminderScheduler.taskStartAt(intent), System.currentTimeMillis(), TaskReminderScheduler.title(intent))
+        val message = ReminderTiming.notificationText(TaskReminderScheduler.taskStartAt(intent), System.currentTimeMillis(), TaskReminderScheduler.title(intent), AndroidReminderText(context))
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, channelId) else Notification.Builder(context)
         val notificationDefaults = when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> 0
@@ -238,9 +235,9 @@ class TaskReminderReceiver : BroadcastReceiver() {
         }
         builder
             .setSmallIcon(R.drawable.ic_stat_task_organizer)
-            .setContentTitle(if (isAlarm) "Promemoria importante" else "Promemoria attività")
-            .setContentText("$message · ${TaskReminderScheduler.time(intent)}")
-            .setStyle(Notification.BigTextStyle().bigText("$message · ${TaskReminderScheduler.time(intent)}"))
+            .setContentTitle(context.getString(if (isAlarm) R.string.notification_important_reminder else R.string.notification_task_reminder))
+            .setContentText(context.getString(R.string.notification_message_time, message, TaskReminderScheduler.time(intent)))
+            .setStyle(Notification.BigTextStyle().bigText(context.getString(R.string.notification_message_time, message, TaskReminderScheduler.time(intent))))
             .setContentIntent(openApp)
             .setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)

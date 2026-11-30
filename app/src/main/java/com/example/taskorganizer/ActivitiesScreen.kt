@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,12 +38,12 @@ fun ActivitiesScreen(
     var taskToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
     val taskToDelete = taskToDeleteId?.let { id -> tasks.firstOrNull { it.id == id } }
     var trashOpen by rememberSaveable { mutableStateOf(false) }
-    val monthOptions = listOf("" to "Tutti i mesi") + tasks.map { it.date.take(7) }.distinct().sorted().map { it to formatMonthKey(it) }
-    val categoryOptions = listOf("" to "Tutte le categorie") + tasks.map { it.category to it.categoryIcon }
+    val monthOptions = listOf("" to stringResource(R.string.activities_all_months)) + tasks.map { it.date.take(7) }.distinct().sorted().map { it to formatMonthKey(it) }
+    val categoryOptions = listOf("" to stringResource(R.string.activities_all_categories)) + tasks.map { it.category to it.categoryIcon }
         .distinctBy { it.first }
         .sortedBy { it.first }
         .map { (category, icon) -> category to categoryDisplay(category, icon) }
-    val statusOptions = listOf("all" to "Tutte", "todo" to "Da fare", "done" to "Completate")
+    val statusOptions = listOf("all" to stringResource(R.string.activities_status_all), "todo" to stringResource(R.string.activities_status_todo), "done" to stringResource(R.string.activities_status_done))
     val taskSnapshot = tasks.toList()
     val sortedTasks = remember(taskSnapshot, selectedMonth, selectedCategory, selectedStatus, searchQuery) {
         taskSnapshot.filter { task ->
@@ -61,16 +62,16 @@ fun ActivitiesScreen(
     LazyPageColumn {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Attività", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Tutto quello che devi fare, in un unico posto.", color = SoftText)
+                Text(stringResource(R.string.activities_attivita), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.activities_tutto_quello_che_devi_fare_in_un_unico_posto), color = SoftText)
             }
         }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(24.dp)) {
                 Row(modifier = Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                    Stat("${tasks.size}", "totali")
-                    Stat("$completed", "completate")
-                    Stat("${tasks.size - completed}", "da fare")
+                    Stat("${tasks.size}", stringResource(R.string.activities_stat_total))
+                    Stat("$completed", stringResource(R.string.activities_stat_done))
+                    Stat("${tasks.size - completed}", stringResource(R.string.activities_stat_todo))
                 }
             }
         }
@@ -78,21 +79,21 @@ fun ActivitiesScreen(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Filtra attività", color = MainText, fontWeight = FontWeight.Bold)
-                    Text("Tocca una voce per scegliere", color = SoftText, fontSize = 12.sp)
-                    FilterChoice("Mese", monthOptions.firstOrNull { it.first == selectedMonth }?.second ?: "Tutti i mesi") { filterOpen = "month" }
-                    FilterChoice("Categoria", categoryOptions.firstOrNull { it.first == selectedCategory }?.second ?: "Tutte le categorie") { filterOpen = "category" }
-                    FilterChoice("Stato", statusOptions.firstOrNull { it.first == selectedStatus }?.second ?: "Tutte") { filterOpen = "status" }
+                    Text(stringResource(R.string.activities_filtra_attivita), color = MainText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.activities_tocca_una_voce_per_scegliere), color = SoftText, fontSize = 12.sp)
+                    FilterChoice(stringResource(R.string.activities_filter_month), monthOptions.firstOrNull { it.first == selectedMonth }?.second ?: stringResource(R.string.activities_all_months)) { filterOpen = "month" }
+                    FilterChoice(stringResource(R.string.activities_filter_category), categoryOptions.firstOrNull { it.first == selectedCategory }?.second ?: stringResource(R.string.activities_all_categories)) { filterOpen = "category" }
+                    FilterChoice(stringResource(R.string.activities_filter_status), statusOptions.firstOrNull { it.first == selectedStatus }?.second ?: stringResource(R.string.activities_status_all)) { filterOpen = "status" }
                 }
             }
         }
-        item { Text("${sortedTasks.size} attività mostrate", color = SoftText, fontSize = 13.sp) }
+        item { Text(pluralStringResource(R.plurals.activities_attivita_mostrate, sortedTasks.size, sortedTasks.size), color = SoftText, fontSize = 13.sp) }
         if (sortedTasks.isEmpty()) {
             item {
                 if (searchQuery.isNotBlank()) {
                     EmptyState(stringResource(R.string.activity_search_no_results, searchQuery.trim()), stringResource(R.string.activity_search_no_results_hint))
                 } else {
-                    EmptyState("Nessuna attività trovata", "Prova a cambiare i filtri oppure aggiungi una nuova attività.")
+                    EmptyState(stringResource(R.string.activities_nessuna_attivita_trovata), stringResource(R.string.activities_prova_a_cambiare_i_filtri_oppure_aggiungi_una))
                 }
             }
         } else {
@@ -102,22 +103,22 @@ fun ActivitiesScreen(
         }
         item {
             OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                Text("+ Nuova attività", color = Gold, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.activities_nuova_attivita), color = Gold, fontWeight = FontWeight.Bold)
             }
         }
         if (deletedTasks.isNotEmpty()) {
             item {
                 OutlinedButton(onClick = { trashOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                    Text("Cestino (${deletedTasks.size})", color = Gold, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.activities_cestino_2, deletedTasks.size), color = Gold, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
     }
     filterOpen?.let { filter ->
         val title = when (filter) {
-            "month" -> "Filtra per mese"
-            "category" -> "Filtra per categoria"
-            else -> "Filtra per stato"
+            "month" -> stringResource(R.string.activities_filter_month_title)
+            "category" -> stringResource(R.string.activities_filter_category_title)
+            else -> stringResource(R.string.activities_filter_status_title)
         }
         val options = when (filter) {
             "month" -> monthOptions
@@ -142,22 +143,22 @@ fun ActivitiesScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { filterOpen = null }) { Text("Chiudi", color = Gold) } }
+            confirmButton = { TextButton(onClick = { filterOpen = null }) { Text(stringResource(R.string.activities_chiudi), color = Gold) } }
         )
     }
     taskToDelete?.let { task ->
         AlertDialog(
             onDismissRequest = { taskToDeleteId = null },
             containerColor = CardBlue,
-            title = { Text("Eliminare attività?", color = MainText) },
-            text = { Text("Vuoi spostare “${task.title}” nel Cestino? Potrai ripristinarla in seguito.", color = SoftText) },
+            title = { Text(stringResource(R.string.activities_eliminare_attivita), color = MainText) },
+            text = { Text(stringResource(R.string.activities_vuoi_spostare_nel_cestino_potrai_ripristinarl, task.title), color = SoftText) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete(task.id)
                     taskToDeleteId = null
-                }) { Text("Elimina", color = Danger) }
+                }) { Text(stringResource(R.string.activities_elimina), color = Danger) }
             },
-            dismissButton = { TextButton(onClick = { taskToDeleteId = null }) { Text("Annulla", color = SoftText) } }
+            dismissButton = { TextButton(onClick = { taskToDeleteId = null }) { Text(stringResource(R.string.activities_annulla), color = SoftText) } }
         )
     }
     if (trashOpen) {
@@ -189,29 +190,29 @@ private fun TrashDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CardBlue,
-        title = { Text("Cestino", color = MainText) },
+        title = { Text(stringResource(R.string.activities_cestino), color = MainText) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Le attività nel Cestino possono essere ripristinate per 30 giorni.", color = SoftText, fontSize = 13.sp)
+                Text(stringResource(R.string.activities_le_attivita_nel_cestino_possono_essere_ripris), color = SoftText, fontSize = 13.sp)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = { selectedTaskIds = if (effectiveSelection.size == currentIds.size) emptySet() else currentIds },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text(if (effectiveSelection.size == currentIds.size && currentIds.isNotEmpty()) "Deseleziona" else "Seleziona tutto", color = Gold, fontSize = 12.sp) }
+                    ) { Text(if (effectiveSelection.size == currentIds.size && currentIds.isNotEmpty()) stringResource(R.string.activities_deseleziona) else stringResource(R.string.activities_seleziona_tutto), color = Gold, fontSize = 12.sp) }
                     if (effectiveSelection.isEmpty()) {
                         OutlinedButton(onClick = { deleteSelectionConfirmation = currentIds }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                            Text("Elimina tutto", color = Danger, fontSize = 12.sp)
+                            Text(stringResource(R.string.activities_elimina_tutto), color = Danger, fontSize = 12.sp)
                         }
                     }
                 }
                 if (effectiveSelection.isNotEmpty()) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { onRestoreMany(effectiveSelection); selectedTaskIds = emptySet() }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                            Text("Ripristina selezionate (${effectiveSelection.size})", color = Success, fontSize = 12.sp)
+                            Text(stringResource(R.string.activities_ripristina_selezionate, effectiveSelection.size), color = Success, fontSize = 12.sp)
                         }
                         OutlinedButton(onClick = { deleteSelectionConfirmation = effectiveSelection }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(12.dp)) {
-                            Text("Elimina selezionate (${effectiveSelection.size})", color = Danger, fontSize = 12.sp)
+                            Text(stringResource(R.string.activities_elimina_selezionate, effectiveSelection.size), color = Danger, fontSize = 12.sp)
                         }
                     }
                 }
@@ -228,41 +229,41 @@ private fun TrashDialog(
                             }
                             Text("${formatItalianDate(task.date)}${formatTimeRange(task)?.let { " · $it" } ?: ""}", color = SoftText, fontSize = 12.sp)
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                TextButton(onClick = { onRestore(task.id) }) { Text("Ripristina", color = Success) }
-                                TextButton(onClick = { permanentDeleteTask = task }) { Text("Elimina", color = Danger) }
+                                TextButton(onClick = { onRestore(task.id) }) { Text(stringResource(R.string.activities_ripristina), color = Success) }
+                                TextButton(onClick = { permanentDeleteTask = task }) { Text(stringResource(R.string.activities_elimina), color = Danger) }
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Chiudi", color = Gold) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.activities_chiudi), color = Gold) } }
     )
     permanentDeleteTask?.let { task ->
         AlertDialog(
             onDismissRequest = { permanentDeleteTask = null },
             containerColor = CardBlue,
-            title = { Text("Eliminare definitivamente?", color = MainText) },
-            text = { Text("“${task.title}” non potrà più essere recuperata dal Cestino.", color = SoftText) },
-            confirmButton = { TextButton(onClick = { onPermanentlyDelete(task.id); permanentDeleteTask = null }) { Text("Elimina definitivamente", color = Danger) } },
-            dismissButton = { TextButton(onClick = { permanentDeleteTask = null }) { Text("Annulla", color = SoftText) } }
+            title = { Text(stringResource(R.string.activities_eliminare_definitivamente), color = MainText) },
+            text = { Text(stringResource(R.string.activities_non_potra_piu_essere_recuperata_dal_cestino, task.title), color = SoftText) },
+            confirmButton = { TextButton(onClick = { onPermanentlyDelete(task.id); permanentDeleteTask = null }) { Text(stringResource(R.string.activities_elimina_definitivamente), color = Danger) } },
+            dismissButton = { TextButton(onClick = { permanentDeleteTask = null }) { Text(stringResource(R.string.activities_annulla), color = SoftText) } }
         )
     }
     deleteSelectionConfirmation?.let { ids ->
         AlertDialog(
             onDismissRequest = { deleteSelectionConfirmation = null },
             containerColor = CardBlue,
-            title = { Text(if (ids.size == tasks.size) "Eliminare tutto il Cestino?" else "Eliminare le attività selezionate?", color = MainText) },
-            text = { Text("Le ${ids.size} attività selezionate non potranno più essere recuperate.", color = SoftText) },
+            title = { Text(if (ids.size == tasks.size) stringResource(R.string.activities_eliminare_tutto_il_cestino) else stringResource(R.string.activities_eliminare_le_attivita_selezionate), color = MainText) },
+            text = { Text(pluralStringResource(R.plurals.activities_le_attivita_selezionate_non_potranno_piu_esse, ids.size, ids.size), color = SoftText) },
             confirmButton = {
                 TextButton(onClick = {
                     onPermanentlyDeleteMany(ids)
                     selectedTaskIds = emptySet()
                     deleteSelectionConfirmation = null
                     if (ids.size == tasks.size) onDismiss()
-                }) { Text("Elimina definitivamente", color = Danger) }
+                }) { Text(stringResource(R.string.activities_elimina_definitivamente), color = Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteSelectionConfirmation = null }) { Text("Annulla", color = SoftText) } }
+            dismissButton = { TextButton(onClick = { deleteSelectionConfirmation = null }) { Text(stringResource(R.string.activities_annulla), color = SoftText) } }
         )
     }
 }

@@ -62,20 +62,20 @@ internal object LegacyProfileAssociation {
         require(profileId != LocalProfiles.GUEST)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val owner = prefs.getString(OWNER, null)
-        check(owner == null || owner == profileId) { "L'archivio precedente è già associato a un altro account" }
-        check(legacy.hasArchive()) { "Archivio precedente non trovato" }
+        check(owner == null || owner == profileId) { context.getString(R.string.profile_legacy_other_account) }
+        check(legacy.hasArchive()) { context.getString(R.string.profile_legacy_missing) }
         if (target.hasArchive()) {
-            check(target.load() == legacy.load()) { "Questo profilo contiene già dati; l'archivio precedente non è stato modificato" }
+            check(target.load() == legacy.load()) { context.getString(R.string.profile_legacy_target_not_empty) }
         }
         // Reserve the owner first; a crash during copying can only be retried by this same account.
-        check(prefs.edit().putString(OWNER, profileId).commit()) { "Impossibile registrare l'associazione" }
+        check(prefs.edit().putString(OWNER, profileId).commit()) { context.getString(R.string.profile_legacy_register_failed) }
         legacy.copyIntoEmptyProfile(target)
         val oldProfile = context.getSharedPreferences("task_organizer_profile", Context.MODE_PRIVATE)
         val newProfile = context.getSharedPreferences("task_organizer_profile_$profileId", Context.MODE_PRIVATE)
         if (!newProfile.contains("nickname") && oldProfile.contains("nickname")) {
             check(newProfile.edit().putString("nickname", oldProfile.getString("nickname", "Utente")).commit())
         }
-        check(prefs.edit().putBoolean(COMPLETE, true).commit()) { "Impossibile completare l'associazione" }
+        check(prefs.edit().putBoolean(COMPLETE, true).commit()) { context.getString(R.string.profile_legacy_complete_failed) }
     }
 
     /** Only called after explicitly confirming deletion of the associated profile's local data. */
@@ -84,9 +84,9 @@ internal object LegacyProfileAssociation {
         if (prefs.getString(OWNER, null) == profileId) {
             legacy.clearAll()
             check(context.getSharedPreferences("task_organizer_profile", Context.MODE_PRIVATE).edit().clear().commit()) {
-                "Impossibile cancellare il profilo precedente"
+                context.getString(R.string.profile_legacy_delete_failed)
             }
-            check(prefs.edit().clear().commit()) { "Impossibile completare la cancellazione" }
+            check(prefs.edit().clear().commit()) { context.getString(R.string.profile_delete_complete_failed) }
         }
     }
 }

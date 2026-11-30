@@ -25,7 +25,7 @@
         <receiver
             android:name=".TaskOrganizerProgressWidgetProvider"
             android:exported="false"
-            android:label="Task Organizer · Progresso">
+            android:label="@string/widget_label_progress">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -36,7 +36,7 @@
         <receiver
             android:name=".TaskOrganizerOverviewWidgetProvider"
             android:exported="false"
-            android:label="Task Organizer · Riepilogo">
+            android:label="@string/widget_label_summary">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -47,7 +47,7 @@
         <receiver
             android:name=".TaskOrganizerAgendaWidgetProvider"
             android:exported="false"
-            android:label="Task Organizer · Agenda">
+            android:label="@string/widget_label_agenda">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

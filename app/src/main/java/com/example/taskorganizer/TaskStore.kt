@@ -148,9 +148,9 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     private val appContext = context.applicationContext
     private val keyAlias = if (profileId == null) keyAlias else "$keyAlias.$profileId"
     private val storageDir = if (profileId == null) appContext.filesDir else {
-        require(profileId.matches(Regex("[a-z0-9_]{1,80}"))) { "Profilo non valido" }
+        require(profileId.matches(Regex("[a-z0-9_]{1,80}"))) { appContext.getString(R.string.store_invalid_profile) }
         File(File(appContext.filesDir, "organizer-profiles"), profileId).apply {
-            check(isDirectory || mkdirs()) { "Impossibile aprire l'archivio del profilo" }
+            check(isDirectory || mkdirs()) { appContext.getString(R.string.store_profile_open_failed) }
         }
     }
     private val dataFile = File(storageDir, "task-organizer.enc")
@@ -163,14 +163,14 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
 
     /** Copy without overwriting existing data; keep the original until explicitly removed. */
     internal fun copyIntoEmptyProfile(target: EncryptedTaskStore) = synchronized(archiveLock) {
-        check(hasArchive()) { "Nessun archivio precedente da associare" }
+        check(hasArchive()) { appContext.getString(R.string.store_no_legacy_archive) }
         val source = loadUnlocked()
         if (target.hasArchive()) {
-            check(target.loadUnlocked() == source) { "Il profilo contiene già dati: non verranno sovrascritti" }
+            check(target.loadUnlocked() == source) { appContext.getString(R.string.store_target_not_empty) }
         } else {
             target.saveUnlocked(source)
         }
-        check(target.loadUnlocked() == source) { "Impossibile verificare la copia dell'archivio" }
+        check(target.loadUnlocked() == source) { appContext.getString(R.string.store_verify_copy_failed) }
     }
 
     fun load(): TaskArchive = synchronized(archiveLock) { loadUnlocked() }
@@ -204,7 +204,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
      * local Keystore key, PIN, profile and sign-in state are deliberately excluded.
      */
     fun exportPasswordProtectedBackup(password: CharArray): ByteArray = synchronized(archiveLock) {
-        require(password.size >= MIN_BACKUP_PASSWORD_LENGTH) { "La password deve contenere almeno 8 caratteri." }
+        require(password.size >= MIN_BACKUP_PASSWORD_LENGTH) { appContext.getString(R.string.store_backup_password_short) }
         val archive = loadUnlocked()
         val salt = ByteArray(BACKUP_SALT_SIZE).also(SecureRandom()::nextBytes)
         val iv = ByteArray(BACKUP_IV_SIZE).also(SecureRandom()::nextBytes)
@@ -227,14 +227,14 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
 
     /** Decodes a verified backup without changing the local archive. */
     fun decodePasswordProtectedBackup(data: ByteArray, password: CharArray): TaskArchive = synchronized(archiveLock) {
-        require(password.size >= MIN_BACKUP_PASSWORD_LENGTH) { "La password deve contenere almeno 8 caratteri." }
-        require(data.size >= BACKUP_MAGIC.size + 3) { "File di backup non valido." }
-        require(data.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) { "Questo file non è un backup di Task Organizer." }
+        require(password.size >= MIN_BACKUP_PASSWORD_LENGTH) { appContext.getString(R.string.store_backup_password_short) }
+        require(data.size >= BACKUP_MAGIC.size + 3) { appContext.getString(R.string.store_backup_invalid) }
+        require(data.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) { appContext.getString(R.string.store_backup_wrong_format) }
         var position = BACKUP_MAGIC.size
-        require(data[position++].toInt() == BACKUP_VERSION) { "Versione del backup non supportata." }
+        require(data[position++].toInt() == BACKUP_VERSION) { appContext.getString(R.string.store_backup_version_unsupported) }
         val saltSize = data[position++].toInt() and 0xFF
         val ivSize = data[position++].toInt() and 0xFF
-        require(saltSize == BACKUP_SALT_SIZE && ivSize in 12..32 && data.size > position + saltSize + ivSize) { "File di backup non valido." }
+        require(saltSize == BACKUP_SALT_SIZE && ivSize in 12..32 && data.size > position + saltSize + ivSize) { appContext.getString(R.string.store_backup_invalid) }
         val salt = data.copyOfRange(position, position + saltSize)
         position += saltSize
         val iv = data.copyOfRange(position, position + ivSize)
@@ -570,9 +570,9 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     }
 
     private fun decrypt(encryptedFile: ByteArray): ByteArray {
-        require(encryptedFile.isNotEmpty()) { "Archivio vuoto" }
+        require(encryptedFile.isNotEmpty()) { appContext.getString(R.string.store_archive_empty) }
         val ivSize = encryptedFile.first().toInt() and 0xFF
-        require(ivSize in 12..32 && encryptedFile.size > ivSize + 1) { "Archivio non valido" }
+        require(ivSize in 12..32 && encryptedFile.size > ivSize + 1) { appContext.getString(R.string.store_archive_invalid) }
         val iv = encryptedFile.copyOfRange(1, ivSize + 1)
         val encrypted = encryptedFile.copyOfRange(ivSize + 1, encryptedFile.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")

@@ -31,8 +31,8 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
 
     fun currentAccount(): SignedInAccount? = auth.currentUser?.let { user ->
         SignedInAccount(
-            displayName = user.displayName?.ifBlank { null } ?: "Utente Google",
-            email = user.email?.ifBlank { null } ?: "Account Google",
+            displayName = user.displayName?.ifBlank { null } ?: activity.getString(R.string.account_google_default_user),
+            email = user.email?.ifBlank { null } ?: activity.getString(R.string.account_google_default_account),
             photoUrl = user.photoUrl?.toString()
         )
     }
@@ -56,7 +56,7 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
             auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
                 .addOnCompleteListener(activity) { task ->
                     if (task.isSuccessful) onResult(currentAccount(), null)
-                    else onResult(null, "Non è stato possibile completare l'accesso. Riprova tra poco.")
+                    else onResult(null, activity.getString(R.string.account_sign_in_error))
                 }
         }
     }
@@ -73,7 +73,7 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
     fun deleteAccountWithGoogleConfirmation(onResult: (Boolean, String?) -> Unit) {
         val currentUser = auth.currentUser
         if (currentUser == null) {
-            onResult(false, "Non risulta alcun account collegato.")
+            onResult(false, activity.getString(R.string.account_not_signed_in))
             return
         }
         requestGoogleToken { idToken, error ->
@@ -84,17 +84,17 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
             val credential = GoogleAuthProvider.getCredential(idToken, null)
             currentUser.reauthenticate(credential).addOnCompleteListener { reauth ->
                 if (!reauth.isSuccessful) {
-                    finishDeletion(onResult, false, "La conferma dell'account non è riuscita. Riprova e scegli il tuo account Google.")
+                    finishDeletion(onResult, false, activity.getString(R.string.account_confirmation_error))
                     return@addOnCompleteListener
                 }
                 currentUser.delete().addOnCompleteListener { deletion ->
                     if (deletion.isSuccessful) {
                         appScope.launch {
                             runCatching { credentialManager.clearCredentialState(ClearCredentialStateRequest()) }
-                            finishDeletion(onResult, true, "Account eliminato correttamente.")
+                            finishDeletion(onResult, true, activity.getString(R.string.account_deleted_success))
                         }
                     } else {
-                        finishDeletion(onResult, false, "Non è stato possibile eliminare l'account. Riprova tra poco.")
+                        finishDeletion(onResult, false, activity.getString(R.string.account_delete_error))
                     }
                 }
             }
@@ -115,11 +115,11 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
                 if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                     onResult(GoogleIdTokenCredential.createFrom(credential.data).idToken, null)
                 } else {
-                    onResult(null, "L'account selezionato non può essere usato per l'accesso Google.")
+                    onResult(null, activity.getString(R.string.account_google_unsupported))
                 }
             } catch (error: GetCredentialException) {
                 Log.w("TaskOrganizerAuth", "Google credential request failed", error)
-                onResult(null, "Accesso annullato o non disponibile. Puoi riprovare quando vuoi.")
+                onResult(null, activity.getString(R.string.account_sign_in_cancelled))
             }
         }
     }

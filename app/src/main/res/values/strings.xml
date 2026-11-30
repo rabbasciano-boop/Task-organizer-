@@ -1,4 +1,264 @@
 <resources>
+    <string name="timelog_time_range">%1$s – %2$s%3$s</string>
+    <string name="timelog_overnight_suffix">" (+1 giorno)"</string>
+    <string name="timelog_preset_break_suffix">" · pausa %1$d min"</string>
+    <plurals name="timelog_detail_entries"><item quantity="one">Dettaglio tabellare · %1$d voci</item><item quantity="other">Dettaglio tabellare · %1$d voci</item></plurals>
+    <string name="calendar_accessibility_with_tasks">%1$s, con attività</string>
+    <string name="calendar_accessibility_no_tasks">%1$s, nessuna attività</string>
+    <string name="calendar_accessibility_reopen">Riapri %1$s</string>
+    <string name="calendar_accessibility_complete">Completa %1$s</string>
+    <string name="weekday_mon_short">L</string>
+    <string name="weekday_tue_short">M</string>
+    <string name="weekday_wed_short">M</string>
+    <string name="weekday_thu_short">G</string>
+    <string name="weekday_fri_short">V</string>
+    <string name="weekday_sat_short">S</string>
+    <string name="weekday_sun_short">D</string>
+    <string name="editor_before_one_hour">1 ora prima</string>
+    <string name="editor_before_two_hours">2 ore prima</string>
+    <string name="editor_before_one_day">1 giorno prima</string>
+    <plurals name="editor_before_minutes"><item quantity="one">%1$d min prima</item><item quantity="other">%1$d min prima</item></plurals>
+    <string name="card_color_default">Predefinito</string>
+    <string name="card_color_ocean">Oceano</string>
+    <string name="card_color_sage">Salvia</string>
+    <string name="card_color_plum">Prugna</string>
+    <string name="card_color_coral">Corallo</string>
+    <string name="card_color_honey">Miele</string>
+    <plurals name="pin_delay_seconds"><item quantity="one">%1$d secondi</item><item quantity="other">%1$d secondi</item></plurals>
+    <plurals name="pin_delay_minutes"><item quantity="one">%1$d minuti</item><item quantity="other">%1$d minuti</item></plurals>
+    <string name="pin_current_label">PIN attuale</string>
+    <string name="pin_new_label">Nuovo PIN</string>
+    <string name="pin_confirm_new_label">Conferma nuovo PIN</string>
+    <string name="pin_label">PIN</string>
+    <string name="pin_validation_length">Il PIN deve contenere almeno 6 cifre.</string>
+    <string name="pin_validation_mismatch">I due PIN non coincidono.</string>
+    <string name="pin_validation_current_wrong">Il PIN attuale non è corretto.</string>
+    <string name="pin_validation_wrong">PIN non corretto. Riprova.</string>
+    <string name="pin_validation_wait">Troppi tentativi. Attendi %1$s prima di riprovare.</string>
+    <string name="task_card_mark_todo">Segna %1$s come da fare</string>
+    <string name="task_card_mark_done">Segna %1$s come completata</string>
+    <string name="task_card_priority">priorità %1$s</string>
+    <string name="backup_file_read_error">Non è stato possibile leggere il file scelto.</string>
+    <string name="backup_export_interrupted_removed">Backup non creato: la richiesta è stata interrotta e il file vuoto è stato rimosso.</string>
+    <string name="backup_export_interrupted_keep">Backup non creato: la richiesta è stata interrotta. Se vedi un file vuoto nella cartella scelta, puoi eliminarlo.</string>
+    <string name="backup_file_create_error">Non è stato possibile creare il file scelto.</string>
+    <string name="backup_file_empty_error">Il file di backup risulta vuoto.</string>
+    <string name="backup_export_success">Backup creato. Conservalo in un luogo sicuro: senza la password non potrà essere recuperato.</string>
+    <string name="backup_password_length">Scegli almeno 8 caratteri (%1$d/8).</string>
+    <string name="backup_password_valid">Password valida.</string>
+    <string name="backup_confirm_password_prompt">Ripeti la password per confermarla.</string>
+    <string name="backup_passwords_differ">Le password non coincidono.</string>
+    <string name="backup_passwords_match">Le password coincidono.</string>
+    <string name="backup_import_password_length">Inserisci almeno 8 caratteri (%1$d/8). Non è il PIN dell\'app.</string>
+    <string name="backup_import_password_ready">Password pronta. Il ripristino sostituirà i dati attuali.</string>
+    <string name="backup_restored_safety_copy">Backup ripristinato. Una copia cifrata dei dati precedenti è stata conservata in sicurezza sul telefono.</string>
+    <string name="backup_restored_success">Backup ripristinato. Promemoria e widget sono stati aggiornati.</string>
+    <string name="backup_restore_error">Il backup è valido, ma non è stato possibile applicarlo. I dati attuali non sono stati modificati.</string>
+    <string name="home_card_todo_action">Segna come da fare</string>
+    <string name="home_card_complete_action">Completa</string>
+    <string name="home_card_delete_action">Elimina</string>
+    <string name="home_card_no_time">senza orario</string>
+    <string name="home_card_no_time_titlecase">Senza orario</string>
+    <string name="biometric_unavailable">L\'impronta non è disponibile su questo telefono.</string>
+    <string name="biometric_unlock_title">Sblocca Task Organizer</string>
+    <string name="profile_legacy_other_account">L\'archivio precedente è già associato a un altro account</string>
+    <string name="profile_legacy_missing">Archivio precedente non trovato</string>
+    <string name="profile_legacy_target_not_empty">Questo profilo contiene già dati; l\'archivio precedente non è stato modificato</string>
+    <string name="profile_legacy_register_failed">Impossibile registrare l\'associazione</string>
+    <string name="profile_legacy_complete_failed">Impossibile completare l\'associazione</string>
+    <string name="profile_legacy_delete_failed">Impossibile cancellare il profilo precedente</string>
+    <string name="profile_delete_complete_failed">Impossibile completare la cancellazione</string>
+    <string name="reminder_remaining_now">Ora</string>
+    <plurals name="reminder_remaining_days">
+        <item quantity="one">Tra %1$d giorno</item>
+        <item quantity="other">Tra %1$d giorni</item>
+    </plurals>
+    <plurals name="reminder_remaining_minutes">
+        <item quantity="one">Tra %1$d min</item>
+        <item quantity="other">Tra %1$d min</item>
+    </plurals>
+    <plurals name="reminder_remaining_hours">
+        <item quantity="one">Tra %1$d ora</item>
+        <item quantity="other">Tra %1$d ore</item>
+    </plurals>
+    <string name="reminder_remaining_hours_minutes">Tra %1$d h e %2$d min</string>
+    <string name="reminder_text_late">Promemoria: %1$s</string>
+    <string name="reminder_text_due">È il momento di: %1$s</string>
+    <string name="reminder_text_tomorrow">Manca un giorno a: %1$s</string>
+    <string name="reminder_text_upcoming">%1$s: %2$s</string>
+    <string name="home_greeting_morning">Buongiorno, %1$s</string>
+    <string name="home_greeting_afternoon">Buon pomeriggio, %1$s</string>
+    <string name="home_greeting_evening">Buonasera, %1$s</string>
+    <string name="home_greeting_default_user">Utente</string>
+    <string name="store_invalid_profile">Profilo non valido</string>
+    <string name="store_profile_open_failed">Impossibile aprire l\'archivio del profilo</string>
+    <string name="store_no_legacy_archive">Nessun archivio precedente da associare</string>
+    <string name="store_target_not_empty">Il profilo contiene già dati: non verranno sovrascritti</string>
+    <string name="store_verify_copy_failed">Impossibile verificare la copia dell\'archivio</string>
+    <string name="store_backup_password_short">La password deve contenere almeno 8 caratteri.</string>
+    <string name="store_backup_invalid">File di backup non valido.</string>
+    <string name="store_backup_wrong_format">Questo file non è un backup di Task Organizer.</string>
+    <string name="store_backup_version_unsupported">Versione del backup non supportata.</string>
+    <string name="security_biometric_not_recognized">Impronta non riconosciuta.</string>
+    <string name="information_test_version">Versione di test</string>
+    <string name="export_open_file_failed">Impossibile aprire il file</string>
+    <string name="profile_local_delete_failed">Profilo locale non cancellato</string>
+    <string name="store_archive_empty">Archivio vuoto</string>
+    <string name="store_archive_invalid">Archivio non valido</string>
+    <string name="timelog_csv_header">Data;Ora inizio;Ora fine;Pausa (min);Ore nette;Tariffa oraria (€);Guadagno (€);Note</string>
+    <string name="timelog_work_minutes_overnight">%1$s · +1 giorno</string>
+    <string name="exam_status_to_book">Da prenotare</string>
+    <string name="exam_status_booked">Prenotato</string>
+    <string name="exam_status_done">Fatto</string>
+    <string name="home_card_completed">completata</string>
+    <string name="home_card_todo">da fare</string>
+    <string name="home_card_description">%1$s, %2$s, %3$s, %4$s%5$s</string>
+    <string name="home_task_trashed">Attività spostata nel Cestino</string>
+    <string name="home_undo">Annulla</string>
+    <string name="home_today_tasks">Attività di oggi</string>
+    <string name="home_date_today">%1$s • Oggi</string>
+    <string name="home_today_completion">Oggi: %1$d/%2$d completate</string>
+    <string name="home_date_completion">Completate: %1$d/%2$d</string>
+    <string name="home_next_time">Prossima: %1$s</string>
+    <string name="home_no_next">Nessuna in programma</string>
+    <string name="home_filter_all">Tutte (%1$d)</string>
+    <string name="home_filter_todo">Da fare (%1$d)</string>
+    <string name="home_filter_alarms">Sveglie (%1$d)</string>
+    <string name="home_filter_done">Completate (%1$d)</string>
+    <string name="home_drawer_activities">Attività</string>
+    <string name="home_drawer_lists">Liste e spesa</string>
+    <string name="home_drawer_calendar">Calendario</string>
+    <string name="home_drawer_timelog">Registro ore</string>
+    <string name="home_drawer_settings">Impostazioni</string>
+    <string name="home_drawer_privacy">Privacy e dati</string>
+    <string name="home_week_day_accessibility">%1$s %2$d: %3$d da fare, %4$d completate</string>
+    <string name="timelog_calendar_day_accessibility">%1$s, %2$s%3$s</string>
+    <string name="timelog_calendar_selected_suffix">, selezionato</string>
+    <plurals name="timelog_calendar_entries_accessibility"><item quantity="one">%1$d registrazione</item><item quantity="other">%1$d registrazioni</item></plurals>
+    <string name="timelog_period_week_current">Settimana corrente</string>
+    <string name="timelog_period_month_current">Mese corrente</string>
+    <string name="timelog_period_week_in_progress">Settimana in corso</string>
+    <string name="timelog_period_month_in_progress">Mese in corso</string>
+    <string name="timelog_no_notes">Nessuna nota aggiunta</string>
+    <string name="timelog_saved_entry_message">Registrazione salvata con la pausa e le note inserite. Puoi aggiornarle qui sotto.</string>
+    <plurals name="timelog_saved_entries_message"><item quantity="one">Timer salvato in %1$d registrazioni. Qui puoi modificare l\'ultima; le altre sono nella dashboard.</item><item quantity="other">Timer salvato in %1$d registrazioni. Qui puoi modificare l\'ultima; le altre sono nella dashboard.</item></plurals>
+    <string name="timelog_validation_date_time">Controlla data e orari: l\'ora di inizio e quella di fine devono essere diverse.</string>
+    <string name="timelog_validation_rate">Inserisci una tariffa valida, per esempio 15,00.</string>
+    <string name="timelog_period_week">Settimana</string>
+    <string name="timelog_period_month">Mese</string>
+    <string name="timelog_period_all">Tutto</string>
+    <string name="timelog_worked_hours">Ore lavorate</string>
+    <string name="timelog_total_income">Guadagno totale</string>
+    <string name="timelog_worked_days">Giorni lavorati</string>
+    <string name="timelog_daily_average">Media ore / giorno</string>
+    <string name="timelog_shift_start">Inizio</string>
+    <string name="timelog_shift_end">Fine</string>
+    <string name="kanban_column_todo">Da fare</string>
+    <string name="kanban_column_shopping">Spesa</string>
+    <string name="kanban_column_doing">In corso</string>
+    <string name="kanban_column_done">Fatto</string>
+    <string name="kanban_error_empty">Scrivi prima una voce.</string>
+    <string name="kanban_error_amount">Inserisci un importo valido, ad esempio 3,50.</string>
+    <string name="kanban_tag_shopping">🛒 Spesa</string>
+    <string name="kanban_tag_list">📌 Lista</string>
+    <string name="kanban_target">%1$s %2$s</string>
+    <string name="home_open_account_menu">Apri menu account</string>
+    <string name="home_google_account_connected">Account Google collegato</string>
+    <string name="home_create_task_accessibility">Crea una nuova attività</string>
+    <string name="timelog_add_entry_accessibility">Aggiungi orario</string>
+    <string name="timelog_back_accessibility">Indietro</string>
+    <string name="timelog_change_rate_accessibility">Modifica tariffa oraria</string>
+    <string name="timelog_previous_month_accessibility">Mese precedente</string>
+    <string name="timelog_next_month_accessibility">Mese successivo</string>
+    <string name="timelog_delete_shift_accessibility">Elimina turno %1$s</string>
+    <string name="activities_all_months">Tutti i mesi</string>
+    <string name="activities_all_categories">Tutte le categorie</string>
+    <string name="activities_status_all">Tutte</string>
+    <string name="activities_status_todo">Da fare</string>
+    <string name="activities_status_done">Completate</string>
+    <string name="activities_stat_total">totali</string>
+    <string name="activities_stat_done">completate</string>
+    <string name="activities_stat_todo">da fare</string>
+    <string name="activities_filter_month">Mese</string>
+    <string name="activities_filter_category">Categoria</string>
+    <string name="activities_filter_status">Stato</string>
+    <string name="activities_filter_month_title">Filtra per mese</string>
+    <string name="activities_filter_category_title">Filtra per categoria</string>
+    <string name="activities_filter_status_title">Filtra per stato</string>
+    <string name="editor_at_time">All\'orario</string>
+    <string name="editor_five_minutes">5 min</string>
+    <string name="editor_ten_minutes">10 min</string>
+    <string name="editor_fifteen_minutes">15 min</string>
+    <string name="editor_thirty_minutes">30 min</string>
+    <string name="editor_one_hour">1 ora</string>
+    <string name="editor_two_hours">2 ore</string>
+    <string name="editor_one_day">1 giorno</string>
+    <string name="editor_no_repeat">Non ripetere</string>
+    <string name="editor_every_five_minutes">Ogni 5 min</string>
+    <string name="editor_every_ten_minutes">Ogni 10 min</string>
+    <string name="editor_every_fifteen_minutes">Ogni 15 min</string>
+    <string name="editor_every_thirty_minutes">Ogni 30 min</string>
+    <string name="editor_every_hour">Ogni ora</string>
+    <string name="editor_every_day">Ogni giorno</string>
+    <string name="editor_every_week">Ogni settimana</string>
+    <string name="editor_every_month">Ogni mese</string>
+    <string name="editor_priority_low">🟢 Bassa</string>
+    <string name="editor_priority_medium">🟡 Media</string>
+    <string name="editor_priority_high">🔴 Alta</string>
+    <string name="editor_exam_status">Stato dell\'esame</string>
+    <string name="editor_validation_title">Inserisci un titolo.</string>
+    <string name="editor_validation_date">La data deve essere nel formato GG-MM-AAAA.</string>
+    <string name="editor_validation_start_time">L\'orario deve essere nel formato 00:00.</string>
+    <string name="editor_validation_end_time">L\'orario di fine deve essere nel formato 00:00.</string>
+    <string name="editor_validation_start_required">Inserisci prima l\'orario di inizio.</string>
+    <string name="editor_validation_end_after_start">L\'orario di fine deve essere successivo all\'inizio.</string>
+    <string name="editor_today">Oggi</string>
+    <string name="editor_tomorrow">Domani</string>
+    <string name="editor_open_calendar">Apri calendario</string>
+    <string name="editor_start_time">Ora inizio</string>
+    <string name="editor_end_time">Ora fine</string>
+    <string name="editor_preview_title">Titolo nuova attività</string>
+    <string name="timer_stop_too_short">Il timer è durato meno di un minuto registrabile, oppure l\'orologio del telefono è cambiato. Attendi il minuto successivo e riprova: il timer resta attivo.</string>
+    <string name="account_switch_prepare_error">Non è stato possibile preparare il cambio di profilo. Riprova.</string>
+    <string name="storage_save_error">Non è stato possibile salvare le modifiche. Le tue attività non sono state cambiate: prova di nuovo o libera spazio sul telefono.</string>
+    <string name="storage_clear_error">Non è stato possibile completare la cancellazione dei dati locali. Controlla lo spazio disponibile e riprova.</string>
+    <string name="notification_reminder_channel">Promemoria</string>
+    <string name="notification_alarm_channel">Sveglie</string>
+    <string name="notification_alarm_description">Promemoria con suono e vibrazione</string>
+    <string name="notification_public_reminder">Hai un promemoria</string>
+    <string name="notification_important_reminder">Promemoria importante</string>
+    <string name="notification_task_reminder">Promemoria attività</string>
+    <string name="notification_message_time">%1$s · %2$s</string>
+    <string name="export_cancelled">Esportazione annullata</string>
+    <string name="export_profile_changed">Il profilo è cambiato: esportazione annullata.</string>
+    <string name="export_failure_summary">Esportazione non riuscita: riprova dal Riepilogo.</string>
+    <string name="export_success">Esportazione completata</string>
+    <string name="export_failure">Esportazione non riuscita</string>
+    <string name="biometric_use_pin">Usa il PIN</string>
+    <string name="account_google_optional_label">Google · Account facoltativo</string>
+    <string name="account_choose_nickname">Tocca qui per sceglierlo</string>
+    <string name="home_empty_date">Nessuna attività in questa data</string>
+    <string name="home_empty_completed">Non hai ancora completato attività.</string>
+    <string name="home_empty_planned">Puoi pianificare un nuovo impegno quando vuoi.</string>
+    <string name="time_log_tab_dashboard">Dashboard</string>
+    <string name="time_log_tab_insert">Inserisci</string>
+    <string name="time_log_tab_summary">Riepilogo</string>
+    <string name="time_log_tab_settings">Tariffa e turni</string>
+    <string name="widget_no_tasks_today">Nessuna attività per oggi</string>
+    <string name="widget_today_completed">%1$d di %2$d completate oggi</string>
+    <string name="widget_medium_done">%1$d di %2$d fatte</string>
+    <string name="widget_large_day">%1$s · %2$d di %3$d oggi completate</string>
+    <string name="widget_total_completed">%1$d/%2$d totali</string>
+    <string name="widget_meta">%1$s · %2$s</string>
+    <string name="widget_no_time">senza orario</string>
+    <string name="widget_next_meta_text">Prossima · %1$s · %2$s</string>
+    <string name="widget_mark_todo">Segna attività come da fare</string>
+    <string name="widget_mark_done">Segna attività come completata</string>
+    <string name="widget_empty_day">Giornata libera</string>
+    <string name="widget_empty_list">Nessuna attività qui</string>
+    <string name="widget_motto_empty">Inizia quando vuoi: aggiungi la prima attività.</string>
+    <string name="widget_motto_progress">Un passo alla volta, stai andando bene.</string>
+    <string name="widget_hidden_title">Attività pianificata</string>
     <string name="work_timer_live_notification_title">Registro ore in corso</string>
     <string name="work_timer_live_notification_body">Tocca per aprire Task Organizer</string>
     <string name="work_timer_live_stop">Termina</string>
@@ -197,4 +457,343 @@
     <string name="profile_import_interrupted">Ripristino interrotto: verifica il profilo e riprova.</string>
     <string name="profile_export_interrupted">Backup non creato: verifica il profilo e riprova. Potrebbe essere rimasto un file vuoto nella cartella scelta.</string>
     <string name="backup_profile_contents">I backup contengono attività, liste, categorie e Registro ore del profilo corrente. PIN, account e foto profilo restano esclusi.</string>
+
+    <string name="accounts_torna_ad_account" formatted="false">← Torna ad Account</string>
+    <string name="accounts_profilo_e_accesso" formatted="false">Profilo e accesso</string>
+    <string name="accounts_gestisci_nickname_e_accesso_facoltativo" formatted="false">Gestisci nickname e accesso facoltativo.</string>
+    <string name="accounts_stato_accesso" formatted="false">STATO ACCESSO</string>
+    <string name="accounts_accedi_con_google" formatted="false">Accedi con Google</string>
+    <string name="accounts_profilo" formatted="false">PROFILO</string>
+    <string name="accounts_il_tuo_nickname" formatted="false">Il tuo nickname</string>
+    <string name="accounts_come_vuoi_essere_chiamata" formatted="false">Come vuoi essere chiamata?</string>
+    <string name="accounts_nickname" formatted="false">Nickname</string>
+    <string name="accounts_salva" formatted="false">Salva</string>
+    <string name="accounts_annulla" formatted="false">Annulla</string>
+    <string name="accounts_privacy_e_dati" formatted="false">Privacy e dati</string>
+    <string name="accounts_informazioni_sempre_disponibili_e_comprensibi" formatted="false">Informazioni sempre disponibili e comprensibili.</string>
+    <string name="activities_attivita" formatted="false">Attività</string>
+    <string name="activities_tutto_quello_che_devi_fare_in_un_unico_posto" formatted="false">Tutto quello che devi fare, in un unico posto.</string>
+    <string name="activities_filtra_attivita" formatted="false">Filtra attività</string>
+    <string name="activities_tocca_una_voce_per_scegliere" formatted="false">Tocca una voce per scegliere</string>
+    <string name="activities_nuova_attivita" formatted="false">+ Nuova attività</string>
+    <string name="activities_chiudi" formatted="false">Chiudi</string>
+    <string name="activities_eliminare_attivita" formatted="false">Eliminare attività?</string>
+    <string name="activities_elimina" formatted="false">Elimina</string>
+    <string name="activities_annulla" formatted="false">Annulla</string>
+    <string name="activities_cestino" formatted="false">Cestino</string>
+    <string name="activities_le_attivita_nel_cestino_possono_essere_ripris" formatted="false">Le attività nel Cestino possono essere ripristinate per 30 giorni.</string>
+    <string name="activities_elimina_tutto" formatted="false">Elimina tutto</string>
+    <string name="activities_ripristina" formatted="false">Ripristina</string>
+    <string name="activities_eliminare_definitivamente" formatted="false">Eliminare definitivamente?</string>
+    <string name="activities_elimina_definitivamente" formatted="false">Elimina definitivamente</string>
+    <string name="backup_torna_alle_opzioni" formatted="false">← Torna alle opzioni</string>
+    <string name="backup_backup_cifrato" formatted="false">Backup cifrato</string>
+    <string name="backup_crea_una_copia" formatted="false">CREA UNA COPIA</string>
+    <string name="backup_password_del_backup" formatted="false">Password del backup</string>
+    <string name="backup_almeno_8_caratteri" formatted="false">Almeno 8 caratteri</string>
+    <string name="backup_ripeti_la_password" formatted="false">Ripeti la password</string>
+    <string name="backup_per_una_protezione_migliore_scegli_una_frase" formatted="false">Per una protezione migliore scegli una frase lunga e unica, non una password breve.</string>
+    <string name="backup_crea_backup" formatted="false">Crea backup</string>
+    <string name="backup_ripristina_una_copia" formatted="false">RIPRISTINA UNA COPIA</string>
+    <string name="backup_scegli_un_file_tob_se_hai_il_pin_attivo_al_ri" formatted="false">Scegli un file .tob. Se hai il PIN attivo, al rientro dall\'archivio Android dovrai sbloccare l\'app.</string>
+    <string name="backup_scegli_il_backup_da_ripristinare" formatted="false">Scegli il backup da ripristinare</string>
+    <string name="backup_backup_selezionato" formatted="false">Backup selezionato</string>
+    <string name="backup_inserisci_la_password_scelta_al_momento_della" formatted="false">Inserisci la password scelta al momento della creazione. Le attività, liste e categorie attuali verranno sostituite.</string>
+    <string name="backup_la_password_scelta_durante_la_creazione" formatted="false">La password scelta durante la creazione</string>
+    <string name="backup_ripristina_e_sostituisci_i_dati" formatted="false">Ripristina e sostituisci i dati</string>
+    <string name="calendar_calendario" formatted="false">Calendario</string>
+    <string name="calendar_oggi" formatted="false">Oggi</string>
+    <string name="calendar_nuova_attivita" formatted="false">+ Nuova attività</string>
+    <string name="carta_dorata_calendar_calendario" formatted="false">CALENDARIO</string>
+    <string name="carta_dorata_calendar_oggi" formatted="false">Oggi</string>
+    <string name="carta_dorata_calendar_nessuna_attivita_in_programma_scegli_un_altro" formatted="false">Nessuna attività in programma. Scegli un altro giorno o aggiungine una.</string>
+    <string name="carta_dorata_calendar_nuova_attivita" formatted="false">+ Nuova attività</string>
+    <string name="kanban_lists_liste_e_spesa" formatted="false">Liste e spesa</string>
+    <string name="kanban_lists_spesa_prevista_facoltativa" formatted="false">Spesa prevista · facoltativa</string>
+    <string name="kanban_lists_card" formatted="false">+ Card</string>
+    <string name="kanban_lists_label" formatted="false">×</string>
+    <string name="kanban_lists_sposta_in" formatted="false">Sposta in:</string>
+    <string name="kanban_lists_eliminare_elemento" formatted="false">Eliminare elemento?</string>
+    <string name="kanban_lists_elimina" formatted="false">Elimina</string>
+    <string name="kanban_lists_annulla" formatted="false">Annulla</string>
+    <string name="onboardings_task_organizer" formatted="false">Task Organizer</string>
+    <string name="onboardings_sto_preparando_tutto" formatted="false">Sto preparando tutto</string>
+    <string name="onboardings_prima_di_iniziare" formatted="false">Prima di iniziare</string>
+    <string name="onboardings_la_tua_privacy_viene_prima_dell_organizzazion" formatted="false">La tua privacy viene prima dell\'organizzazione.</string>
+    <string name="onboardings_ho_letto_come_vengono_trattati_i_miei_dati" formatted="false">Ho letto come vengono trattati i miei dati.</string>
+    <string name="onboardings_continua_come_ospite" formatted="false">Continua come ospite</string>
+    <string name="onboardings_potrai_aggiungere_un_account_in_qualsiasi_mom" formatted="false">Potrai aggiungere un account in qualsiasi momento dalla scheda Account.</string>
+    <string name="onboardings_archivio_da_recuperare" formatted="false">Archivio da recuperare</string>
+    <string name="onboardings_task_organizer_non_riesce_a_leggere_l_archivi" formatted="false">Task Organizer non riesce a leggere l\'archivio locale. Per proteggere le tue attività non abbiamo modificato né cancellato nulla.</string>
+    <string name="onboardings_riprova" formatted="false">Riprova</string>
+    <string name="onboardings_inizia_con_un_nuovo_archivio" formatted="false">Inizia con un nuovo archivio</string>
+    <string name="onboardings_non_e_stato_possibile_preparare_una_copia_di" formatted="false">Non è stato possibile preparare una copia di sicurezza. I tuoi dati non sono stati toccati.</string>
+    <string name="onboardings_iniziare_da_zero" formatted="false">Iniziare da zero?</string>
+    <string name="onboardings_prima_conserveremo_una_copia_dell_archivio_no" formatted="false">Prima conserveremo una copia dell\'archivio non leggibile sul telefono. Solo dopo verrà creato un nuovo archivio vuoto.</string>
+    <string name="onboardings_conserva_copia_e_continua" formatted="false">Conserva copia e continua</string>
+    <string name="onboardings_annulla" formatted="false">Annulla</string>
+    <string name="security_settings_conferma_la_tua_identita" formatted="false">Conferma la tua identità</string>
+    <string name="security_settings_per_disattivare_il_blocco_app_inserisci_il_pi" formatted="false">Per disattivare il blocco app, inserisci il PIN oppure usa l\'impronta configurata.</string>
+    <string name="security_settings_pin" formatted="false">PIN</string>
+    <string name="security_settings_almeno_6_cifre" formatted="false">Almeno 6 cifre</string>
+    <string name="security_settings_usa_impronta" formatted="false">Usa impronta</string>
+    <string name="settingss_usa_almeno_6_cifre_il_pin_non_verra_mai_salva" formatted="false">Usa almeno 6 cifre. Il PIN non verrà mai salvato in chiaro.</string>
+    <string name="settingss_annulla" formatted="false">Annulla</string>
+    <string name="settingss_task_organizer" formatted="false">Task Organizer</string>
+    <string name="settingss_inserisci_il_pin_per_accedere_alle_tue_attivi" formatted="false">Inserisci il PIN per accedere alle tue attività.</string>
+    <string name="settingss_usa_impronta" formatted="false">Usa impronta</string>
+    <string name="task_cards_modifica" formatted="false">Modifica</string>
+    <string name="task_cards_elimina" formatted="false">Elimina</string>
+    <string name="task_editor_label" formatted="false">×</string>
+    <string name="task_editor_salva" formatted="false">Salva</string>
+    <string name="task_editor_anteprima_card_live" formatted="false">ANTEPRIMA CARD LIVE</string>
+    <string name="task_editor_titolo_attivita" formatted="false">TITOLO ATTIVITÀ</string>
+    <string name="task_editor_es_ripasso_capitolo_3" formatted="false">Es. Ripasso capitolo 3</string>
+    <string name="task_editor_note_facoltative" formatted="false">NOTE · FACOLTATIVE</string>
+    <string name="task_editor_aggiungi_dettagli_o_cose_da_ricordare" formatted="false">Aggiungi dettagli o cose da ricordare</string>
+    <string name="task_editor_data_e_fascia_oraria" formatted="false">DATA E FASCIA ORARIA</string>
+    <string name="task_editor_data" formatted="false">Data</string>
+    <string name="task_editor_gg_mm_aaaa_oppure_gg_mm_aaaa" formatted="false">GG-MM-AAAA oppure GG/MM/AAAA</string>
+    <string name="task_editor_conferma" formatted="false">Conferma</string>
+    <string name="task_editor_annulla" formatted="false">Annulla</string>
+    <string name="task_editor_promemoria_e_sveglia" formatted="false">Promemoria e sveglia</string>
+    <string name="task_editor_promemoria" formatted="false">Promemoria</string>
+    <string name="task_editor_scegli_quando_ricevere_l_avviso" formatted="false">Scegli quando ricevere l\'avviso</string>
+    <string name="task_editor_le_notifiche_sono_disattivate_puoi_comunque_s" formatted="false">Le notifiche sono disattivate: puoi comunque salvare l\'attività, ma Android non potrà avvisarti.</string>
+    <string name="task_editor_attiva_notifiche" formatted="false">Attiva notifiche</string>
+    <string name="task_editor_avvisami" formatted="false">Avvisami</string>
+    <string name="task_editor_ripeti_avviso" formatted="false">Ripeti avviso</string>
+    <string name="task_editor_modalita_sveglia" formatted="false">Modalità sveglia</string>
+    <string name="task_editor_suono_e_vibrazione_per_gli_impegni_importanti" formatted="false">Suono e vibrazione per gli impegni importanti</string>
+    <string name="task_editor_consenti_sveglie_precise" formatted="false">Consenti sveglie precise</string>
+    <string name="task_editor_organizzazione" formatted="false">Organizzazione</string>
+    <string name="task_editor_priorita" formatted="false">Priorità</string>
+    <string name="task_editor_ripetizione" formatted="false">Ripetizione</string>
+    <string name="task_editor_salva_attivita" formatted="false">Salva attività</string>
+    <string name="task_editor_scartare_le_modifiche" formatted="false">Scartare le modifiche?</string>
+    <string name="task_editor_le_modifiche_non_salvate_a_questa_attivita_an" formatted="false">Le modifiche non salvate a questa attività andranno perse.</string>
+    <string name="task_editor_scarta" formatted="false">Scarta</string>
+    <string name="task_editor_continua_a_modificare" formatted="false">Continua a modificare</string>
+    <string name="task_editor_sveglia" formatted="false">⏰ Sveglia</string>
+    <string name="task_editor_scegli" formatted="false">Scegli</string>
+    <string name="task_editor_scegli_l_orario" formatted="false">Scegli l\'orario</string>
+    <string name="task_editor_colore_della_card" formatted="false">Colore della card</string>
+    <string name="task_editor_categoria" formatted="false">Categoria</string>
+    <string name="task_editor_nuova_categoria" formatted="false">+ Nuova categoria</string>
+    <string name="task_editor_nuova_categoria_2" formatted="false">Nuova categoria</string>
+    <string name="task_editor_nome_della_categoria" formatted="false">Nome della categoria</string>
+    <string name="task_editor_es_salute" formatted="false">Es. Salute</string>
+    <string name="task_editor_scegli_un_icona" formatted="false">Scegli un\'icona</string>
+    <string name="task_editor_oppure_usa_una_tua_emoji" formatted="false">Oppure usa una tua emoji</string>
+    <string name="task_editor_es" formatted="false">Es. 🎧</string>
+    <string name="task_editor_aggiungi" formatted="false">Aggiungi</string>
+    <string name="task_editor_la_categoria_sparira_dall_elenco_ma_le_attivi" formatted="false">La categoria sparirà dall\'elenco, ma le attività già associate non verranno cancellate.</string>
+    <string name="task_editor_elimina" formatted="false">Elimina</string>
+    <string name="task_organizer_chiudi" formatted="false">Chiudi</string>
+    <string name="task_organizer_app_salvataggio_non_riuscito" formatted="false">Salvataggio non riuscito</string>
+    <string name="task_organizer_app_va_bene" formatted="false">Va bene</string>
+    <string name="time_log_timer_ancora_attivo" formatted="false">Timer ancora attivo</string>
+    <string name="time_log_va_bene" formatted="false">Va bene</string>
+    <string name="time_log_registro_ore" formatted="false">Registro ore</string>
+    <string name="time_log_gestione_ore_e_paga" formatted="false">Gestione ore e paga</string>
+    <string name="time_log_registrazioni_recenti" formatted="false">Registrazioni recenti</string>
+    <string name="time_log_tocca_per_modificare" formatted="false">Tocca per modificare</string>
+    <string name="time_log_ore_totali" formatted="false">Ore totali</string>
+    <string name="time_log_guadagno_stimato" formatted="false">Guadagno stimato</string>
+    <string name="time_log_modifica" formatted="false">Modifica</string>
+    <string name="time_log_timer_dal_vivo" formatted="false">Timer dal vivo</string>
+    <string name="time_log_timbra_entrata_e_uscita_in_tempo_reale" formatted="false">Timbra entrata e uscita in tempo reale</string>
+    <string name="time_log_timbra_entrata" formatted="false">Timbra entrata</string>
+    <string name="time_log_chiudi" formatted="false">Chiudi</string>
+    <string name="time_log_voce_gia_salvata_puoi_aggiungere_o_modificare" formatted="false">Voce già salvata: puoi aggiungere o modificare i dettagli.</string>
+    <string name="time_log_data_lavorativa_gg_mm_aaaa" formatted="false">Data lavorativa (GG-MM-AAAA)</string>
+    <string name="time_log_pausa_min" formatted="false">Pausa (min)</string>
+    <string name="time_log_totale_netto" formatted="false">Totale netto</string>
+    <string name="time_log_note_attivita_svolta" formatted="false">Note attività svolta</string>
+    <string name="time_log_es_riunione_progetto_consegna" formatted="false">Es. riunione, progetto, consegna…</string>
+    <string name="time_log_tariffa_oraria" formatted="false">Tariffa oraria</string>
+    <string name="time_log_inserisci_solo_il_valore_in_euro_ad_esempio_1" formatted="false">Inserisci solo il valore in euro, ad esempio 15,00.</string>
+    <string name="time_log_ora" formatted="false">€ / ora</string>
+    <string name="time_log_annulla" formatted="false">Annulla</string>
+    <string name="time_log_salva" formatted="false">Salva</string>
+    <string name="time_log_calendario" formatted="false">Calendario</string>
+    <string name="time_log_scegli" formatted="false">Scegli</string>
+    <string name="time_log_scegli_l_orario" formatted="false">Scegli l\'orario</string>
+    <string name="time_log_conferma" formatted="false">Conferma</string>
+    <string name="time_log_esporta_report" formatted="false">Esporta report</string>
+    <string name="time_log_scarica_il_foglio_csv_del_periodo" formatted="false">Scarica il foglio CSV del periodo</string>
+    <string name="time_log_csv" formatted="false">CSV</string>
+    <string name="time_log_tariffa_ora" formatted="false">Tariffa (€ / ora)</string>
+    <string name="time_log_aggiungi_nuovo_turno_rapido" formatted="false">Aggiungi nuovo turno rapido</string>
+    <string name="time_log_nome_turno" formatted="false">Nome turno</string>
+    <string name="time_log_pausa_minuti" formatted="false">Pausa (minuti)</string>
+    <string name="time_log_aggiungi_turno" formatted="false">+ Aggiungi turno</string>
+    <string name="time_log_dati_protetti" formatted="false">Dati protetti</string>
+    <string name="time_log_le_registrazioni_del_registro_ore_sono_gia_in" formatted="false">Le registrazioni del Registro ore sono già incluse nel backup cifrato di Task Organizer.</string>
+    <string name="time_log_il_turno_rapido_non_sara_piu_disponibile_nell" formatted="false">Il turno rapido non sarà più disponibile nell’inserimento delle ore.</string>
+    <string name="time_log_elimina" formatted="false">Elimina</string>
+    <string name="time_log_voce_eliminata" formatted="false">Voce eliminata</string>
+    <string name="today_scorri_una_card_per_completarla_o_eliminarla" formatted="false">Scorri una card per completarla o eliminarla</string>
+    <string name="today_nuova_attivita" formatted="false">Nuova attività</string>
+    <string name="today_chiudi" formatted="false">Chiudi</string>
+    <string name="today_menu" formatted="false">Menu</string>
+    <string name="widget_label_progress">Task Organizer · Progresso</string>
+    <string name="widget_label_summary">Task Organizer · Riepilogo</string>
+    <string name="widget_label_agenda">Task Organizer · Agenda</string>
+    <string name="widget_title_today">Task Organizer · Oggi</string>
+    <string name="widget_filter_all">Tutte</string>
+    <string name="widget_filter_today">Oggi</string>
+    <string name="widget_filter_todo">Da fare</string>
+    <string name="widget_filter_done">Fatte</string>
+    <string name="widget_add_large">"+  Nuova attività"</string>
+    <string name="widget_medium_heading">Il tuo giorno e settimana</string>
+    <string name="widget_add_medium">+ Nuova</string>
+    <string name="widget_today_label">oggi</string>
+    <string name="widget_week_heading">Riepilogo settimanale</string>
+    <string name="widget_week_total_label">previste</string>
+    <string name="widget_week_done_label">fatte</string>
+    <string name="widget_week_todo_label">da fare</string>
+    <string name="widget_progress_today">completato oggi</string>
+
+    <plurals name="activities_attivita_mostrate"><item quantity="one">%1$d attività mostrate</item><item quantity="other">%1$d attività mostrate</item></plurals>
+    <string name="activities_cestino_2">Cestino (%1$s)</string>
+    <string name="activities_vuoi_spostare_nel_cestino_potrai_ripristinarl">Vuoi spostare “%1$s” nel Cestino? Potrai ripristinarla in seguito.</string>
+    <string name="activities_ripristina_selezionate">Ripristina selezionate (%1$s)</string>
+    <string name="activities_elimina_selezionate">Elimina selezionate (%1$s)</string>
+    <string name="activities_non_potra_piu_essere_recuperata_dal_cestino">“%1$s” non potrà più essere recuperata dal Cestino.</string>
+    <plurals name="activities_le_attivita_selezionate_non_potranno_piu_esse"><item quantity="one">Le %1$d attività selezionate non potranno più essere recuperate.</item><item quantity="other">Le %1$d attività selezionate non potranno più essere recuperate.</item></plurals>
+    <plurals name="carta_dorata_calendar_attivita"><item quantity="one">%1$d attività</item><item quantity="other">%1$d attività</item></plurals>
+    <plurals name="time_log_days"><item quantity="one">%1$d giorno</item><item quantity="other">%1$d giorni</item></plurals>
+    <string name="kanban_lists_aggiungi_in">Aggiungi in %1$s %2$s</string>
+    <string name="kanban_lists_vuoi_eliminare_l_operazione_non_puo_essere_an">Vuoi eliminare “%1$s”? L\'operazione non può essere annullata.</string>
+    <string name="task_cards_esame">Esame: %1$s</string>
+    <string name="task_editor_eliminare">Eliminare %1$s?</string>
+    <string name="time_log_in_corso">In corso %1$s</string>
+    <string name="time_log_pausa_min_2">Pausa: %1$s min</string>
+    <string name="time_log_pausa_min_3">Pausa: %1$s min</string>
+    <string name="time_log_eliminare">Eliminare %1$s?</string>
+
+    <string name="widget_task_organizer">Task Organizer</string>
+    <string name="widget_apri_task_organizer">Apri Task Organizer</string>
+    <string name="widget_archivio_da_controllare">Archivio da controllare</string>
+    <string name="widget_apri_l_app_per_verificare_i_dati">Apri l\'app per verificare i dati</string>
+    <string name="widget_i_dati_non_sono_stati_modificati">I dati non sono stati modificati.</string>
+    <string name="widget_apri_l_app">Apri l\'app</string>
+    <string name="widget_verifica_i_dati">Verifica i dati</string>
+    <string name="widget_i_dati_non_sono_stati_modificati_2">I dati non sono stati modificati</string>
+    <string name="widget_per_controllare_o_ripristinare_l_archivio">per controllare o ripristinare l\'archivio</string>
+    <string name="widget_archivio_locale_da_controllare">Archivio locale da controllare</string>
+    <string name="widget_apri_l_app_per_controllare_i_dati">Apri l\'app per controllare i dati</string>
+    <string name="widget_potrai_riprovare_o_avviare_il_recupero_in_sicurezz">Potrai riprovare o avviare il recupero in sicurezza</string>
+    <string name="widget_aggiungi_una_nuova_attivita">Aggiungi una nuova attività</string>
+    <string name="widget_tocca_per_pianificare_qualcosa">Tocca + per pianificare qualcosa</string>
+    <string name="widget_nessuna_attivita_in_programma">Nessuna attività in programma</string>
+    <string name="widget_tocca_per_aggiungerne_una">Tocca + per aggiungerne una</string>
+    <string name="widget_segna_attivita_come_completata">Segna attività come completata</string>
+
+    <string name="accounts_stai_usando_l_app_come_ospite" formatted="false">Stai usando l\'app come ospite</string>
+    <string name="accounts_puoi_organizzare_tutte_le_attivita_senza_crea" formatted="false">Puoi organizzare tutte le attività senza creare un account. L\'accesso non invia né carica automaticamente le tue attività.</string>
+    <string name="accounts_accesso_facoltativo" formatted="false">Accesso facoltativo</string>
+    <string name="accounts_accesso" formatted="false">Accesso</string>
+    <string name="accounts_puoi_riprovare" formatted="false">Puoi riprovare</string>
+    <string name="accounts_dati_sul_telefono" formatted="false">Dati sul telefono</string>
+    <string name="accounts_attivita_note_liste_e_categorie_restano_in_ar" formatted="false">Attività, note, liste e categorie restano in archivi cifrati distinti per ogni account e per l\'ospite. Non vengono inviati agli sviluppatori.</string>
+    <string name="accounts_locale_e_cifrato" formatted="false">Locale e cifrato</string>
+    <string name="accounts_account_facoltativo" formatted="false">Account facoltativo</string>
+    <string name="accounts_l_accesso_google_serve_solo_a_riconoscere_il" formatted="false">L\'accesso Google serve solo a riconoscere il tuo profilo nell\'app. Non carica automaticamente le attività, non attiva backup e non dà accesso ai tuoi file.</string>
+    <string name="accounts_a_tua_scelta" formatted="false">A tua scelta</string>
+    <string name="accounts_backup_sotto_il_tuo_controllo" formatted="false">Backup sotto il tuo controllo</string>
+    <string name="accounts_puoi_creare_un_file_cifrato_con_password_dall" formatted="false">Puoi creare un file cifrato con password dalle Impostazioni. L\'app non lo invia da sola su Drive, OneDrive o su server propri: scegli tu dove conservarlo.</string>
+    <string name="accounts_manuale_e_cifrato" formatted="false">Manuale e cifrato</string>
+    <string name="accounts_niente_tracciamento" formatted="false">Niente tracciamento</string>
+    <string name="accounts_non_vendiamo_dati_non_mostriamo_pubblicita_e" formatted="false">Non vendiamo dati, non mostriamo pubblicità e non analizziamo le tue attività.</string>
+    <string name="accounts_nessuna_pubblicita" formatted="false">Nessuna pubblicità</string>
+    <string name="accounts_il_tuo_controllo" formatted="false">Il tuo controllo</string>
+    <string name="accounts_quando_uscirai_dall_account_potrai_scegliere" formatted="false">Quando uscirai dall\'account potrai scegliere se mantenere o cancellare i dati locali. L\'eliminazione dell\'account sarà una procedura separata e protetta.</string>
+    <string name="accounts_decidi_tu" formatted="false">Decidi tu</string>
+    <string name="backup_la_password_e_solo_tua" formatted="false">La password è solo tua</string>
+    <string name="backup_non_viene_salvata_nell_app_e_non_puo_essere_r" formatted="false">Non viene salvata nell\'app e non può essere recuperata. Puoi conservare il file dove preferisci, anche su Drive o OneDrive.</string>
+    <string name="backup_protetto" formatted="false">Protetto</string>
+    <string name="onboardings_i_tuoi_dati_restano_qui" formatted="false">I tuoi dati restano qui</string>
+    <string name="onboardings_attivita_note_liste_e_categorie_restano_sul_t" formatted="false">Attività, note, liste e categorie restano sul telefono in un archivio cifrato per ogni profilo. Il PIN non viene salvato in chiaro. Questi dati non vengono inviati agli sviluppatori.</string>
+    <string name="onboardings_solo_sul_telefono" formatted="false">Solo sul telefono</string>
+    <string name="onboardings_account_facoltativo" formatted="false">Account facoltativo</string>
+    <string name="onboardings_puoi_accedere_con_google_oppure_continuare_co" formatted="false">Puoi accedere con Google oppure continuare come ospite. L\'accesso non carica automaticamente le tue attività: il backup cifrato si crea manualmente.</string>
+    <string name="onboardings_potrai_decidere_in_seguito" formatted="false">Potrai decidere in seguito</string>
+    <string name="onboardings_niente_pubblicita_o_tracciamento" formatted="false">Niente pubblicità o tracciamento</string>
+    <string name="onboardings_non_vendiamo_dati_non_mostriamo_pubblicita_e" formatted="false">Non vendiamo dati, non mostriamo pubblicità e non analizziamo le tue attività.</string>
+    <string name="onboardings_trasparenza" formatted="false">Trasparenza</string>
+    <string name="onboardings_i_dati_restano_al_sicuro" formatted="false">I dati restano al sicuro</string>
+    <string name="onboardings_potrebbe_trattarsi_di_un_file_danneggiato_o_d" formatted="false">Potrebbe trattarsi di un file danneggiato o di una chiave di sicurezza non più disponibile sul telefono. Puoi riprovare oppure iniziare con un archivio nuovo.</string>
+    <string name="onboardings_nessuna_cancellazione_automatica" formatted="false">Nessuna cancellazione automatica</string>
+    <string name="time_log_turni_preimpostati" formatted="false">Turni preimpostati</string>
+    <string name="time_log_tocca_un_turno_per_compilare_gli_orari" formatted="false">Tocca un turno per compilare gli orari</string>
+    <string name="time_log_tariffa_oraria_2" formatted="false">Tariffa oraria</string>
+    <string name="time_log_usata_per_calcolare_automaticamente_i_guadagn" formatted="false">Usata per calcolare automaticamente i guadagni</string>
+    <string name="time_log_crea_fasce_rapide_per_l_inserimento_con_un_to" formatted="false">Crea fasce rapide per l’inserimento con un tocco</string>
+
+    <string name="activities_nessuna_attivita_trovata" formatted="false">Nessuna attività trovata</string>
+    <string name="activities_prova_a_cambiare_i_filtri_oppure_aggiungi_una" formatted="false">Prova a cambiare i filtri oppure aggiungi una nuova attività.</string>
+    <string name="calendar_nessun_impegno" formatted="false">Nessun impegno</string>
+    <string name="calendar_non_hai_attivita_previste_per_questo_giorno" formatted="false">Non hai attività previste per questo giorno.</string>
+    <string name="kanban_lists_nessuna_card_in_questa_corsia" formatted="false">Nessuna card in questa corsia</string>
+    <string name="kanban_lists_aggiungi_una_voce_oppure_sposta_qui_una_card" formatted="false">Aggiungi una voce oppure sposta qui una card esistente.</string>
+    <string name="time_log_nessun_orario_registrato" formatted="false">Nessun orario registrato</string>
+    <string name="time_log_tocca_per_aggiungere_la_tua_prima_giornata_la" formatted="false">Tocca + per aggiungere la tua prima giornata lavorativa.</string>
+    <string name="time_log_nessun_dato_per_questo_periodo" formatted="false">Nessun dato per questo periodo</string>
+    <string name="time_log_aggiungi_una_registrazione_per_visualizzare_l" formatted="false">Aggiungi una registrazione per visualizzare le statistiche.</string>
+
+    <string name="activities_deseleziona" formatted="false">Deseleziona</string>
+    <string name="activities_seleziona_tutto" formatted="false">Seleziona tutto</string>
+    <string name="activities_eliminare_tutto_il_cestino" formatted="false">Eliminare tutto il Cestino?</string>
+    <string name="activities_eliminare_le_attivita_selezionate" formatted="false">Eliminare le attività selezionate?</string>
+    <string name="home_components_completata" formatted="false">Completata</string>
+    <string name="home_components_elimina" formatted="false">Elimina</string>
+    <string name="kanban_lists_cosa_devi_comprare" formatted="false">Cosa devi comprare?</string>
+    <string name="kanban_lists_scrivi_una_nuova_voce" formatted="false">Scrivi una nuova voce...</string>
+    <string name="security_settings_verifica" formatted="false">Verifica…</string>
+    <string name="security_settings_conferma_pin" formatted="false">Conferma PIN</string>
+    <string name="settingss_cambia_il_pin" formatted="false">Cambia il PIN</string>
+    <string name="settingss_crea_il_tuo_pin" formatted="false">Crea il tuo PIN</string>
+    <string name="settingss_verifica" formatted="false">Verifica…</string>
+    <string name="settingss_salva" formatted="false">Salva</string>
+    <string name="settingss_almeno_6_cifre" formatted="false">Almeno 6 cifre</string>
+    <string name="settingss_sblocca" formatted="false">Sblocca</string>
+    <string name="task_cards_riapri" formatted="false">Riapri</string>
+    <string name="task_cards_completa" formatted="false">Completa</string>
+    <string name="task_editor_nuova_attivita" formatted="false">Nuova attività</string>
+    <string name="task_editor_modifica_attivita" formatted="false">Modifica attività</string>
+    <string name="task_editor_00_00_facoltativo" formatted="false">00:00 — facoltativo</string>
+    <string name="task_editor_00_00_formato_24_ore" formatted="false">00:00 — formato 24 ore</string>
+    <string name="time_log_conferma_2" formatted="false">Conferma?</string>
+    <string name="time_log_elimina_2" formatted="false">Elimina</string>
+    <string name="time_log_in_attesa" formatted="false">In attesa</string>
+    <string name="time_log_in_corso_2" formatted="false">In corso</string>
+    <string name="time_log_salvataggio" formatted="false">Salvataggio…</string>
+    <string name="time_log_timbra_uscita" formatted="false">Timbra uscita</string>
+    <string name="time_log_registra_giornata" formatted="false">Registra giornata</string>
+    <string name="time_log_modifica_giornata" formatted="false">Modifica giornata</string>
+    <string name="time_log_salva_registrazione" formatted="false">Salva registrazione</string>
+    <string name="time_log_aggiorna_registrazione" formatted="false">Aggiorna registrazione</string>
+    <string name="time_log_tocca_un_giorno_per_vedere_le_registrazioni" formatted="false">Tocca un giorno per vedere le registrazioni.</string>
+    <string name="time_log_tocca_di_nuovo_il_giorno_selezionato_per_torn" formatted="false">Tocca di nuovo il giorno selezionato per tornare al periodo.</string>
+    <string name="today_modalita_ospite" formatted="false">Modalità ospite</string>
+    <string name="today_account_collegato" formatted="false">Account collegato</string>
+
+    <string name="backup_message_file_selezionato_inserisci_la_password_del_ba" formatted="false">File selezionato. Inserisci la password del backup per controllarlo e ripristinarlo.</string>
+    <string name="backup_message_il_file_non_puo_essere_letto_scegli_un_backup" formatted="false">Il file non può essere letto: scegli un backup di Task Organizer integro.</string>
+    <string name="backup_message_non_e_stato_possibile_creare_il_backup_contro" formatted="false">Non è stato possibile creare il backup. Controlla lo spazio disponibile e riprova.</string>
+    <string name="backup_message_scegli_una_password_di_almeno_8_caratteri" formatted="false">Scegli una password di almeno 8 caratteri.</string>
+    <string name="backup_message_le_due_password_non_coincidono" formatted="false">Le due password non coincidono.</string>
+    <string name="backup_message_inserisci_la_password_usata_per_creare_il_bac" formatted="false">Inserisci la password usata per creare il backup.</string>
+    <string name="backup_message_password_errata_oppure_backup_non_valido_i_da" formatted="false">Password errata oppure backup non valido. I dati attuali non sono stati modificati.</string>
+    <string name="account_google_default_user">Utente Google</string>
+    <string name="account_google_default_account">Account Google</string>
+    <string name="account_sign_in_error">Non è stato possibile completare l\'accesso. Riprova tra poco.</string>
+    <string name="account_not_signed_in">Non risulta alcun account collegato.</string>
+    <string name="account_confirmation_error">La conferma dell\'account non è riuscita. Riprova e scegli il tuo account Google.</string>
+    <string name="account_deleted_success">Account eliminato correttamente.</string>
+    <string name="account_delete_error">Non è stato possibile eliminare l\'account. Riprova tra poco.</string>
+    <string name="account_google_unsupported">L\'account selezionato non può essere usato per l\'accesso Google.</string>
+    <string name="account_sign_in_cancelled">Accesso annullato o non disponibile. Puoi riprovare quando vuoi.</string>
 </resources>

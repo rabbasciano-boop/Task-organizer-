@@ -1,5 +1,7 @@
 package com.example.taskorganizer
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.*
 
 import androidx.compose.foundation.background
@@ -29,13 +31,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-private data class KanbanColumn(val id: String, val label: String, val icon: String)
+private data class KanbanColumn(val id: String, val label: Int, val icon: String)
 
 private val KanbanColumns = listOf(
-    KanbanColumn("todo", "Da fare", "📥"),
-    KanbanColumn("shopping", "Spesa", "🛒"),
-    KanbanColumn("doing", "In corso", "⚡"),
-    KanbanColumn("done", "Fatto", "✓")
+    KanbanColumn("todo", R.string.kanban_column_todo, "📥"),
+    KanbanColumn("shopping", R.string.kanban_column_shopping, "🛒"),
+    KanbanColumn("doing", R.string.kanban_column_doing, "⚡"),
+    KanbanColumn("done", R.string.kanban_column_done, "✓")
 )
 private val KanbanStageIds = KanbanColumns.mapTo(mutableSetOf()) { it.id }
 
@@ -59,12 +61,14 @@ fun KanbanListsScreen(
     var error by rememberSaveable { mutableStateOf("") }
     var deleteCandidate by remember { mutableStateOf<OrganizerListItem?>(null) }
     val active = KanbanColumns.first { it.id == activeColumn }
+    val emptyError = stringResource(R.string.kanban_error_empty)
+    val amountError = stringResource(R.string.kanban_error_amount)
     val visibleItems = items.filter { kanbanStageOf(it) == activeColumn }.sortedByDescending { it.createdAt }
 
     // The window already resizes for the IME here. Avoid adding a second bottom inset,
     // which previously left an unnecessary empty area above the keyboard.
     PageColumn(keyboardPadding = false) {
-        Text("Liste e spesa", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.kanban_lists_liste_e_spesa), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             KanbanColumns.forEach { column ->
@@ -76,7 +80,7 @@ fun KanbanListsScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(column.icon, fontSize = 14.sp)
-                        Text(column.label, color = if (selected) NightBlue else SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(stringResource(column.label), color = if (selected) NightBlue else SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         Text(count.toString(), color = if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -85,11 +89,11 @@ fun KanbanListsScreen(
 
         Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(20.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("Aggiungi in ${active.icon} ${active.label}", color = MainText, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.kanban_lists_aggiungi_in, active.icon, stringResource(active.label)), color = MainText, fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    placeholder = { Text(if (activeColumn == "shopping") "Cosa devi comprare?" else "Scrivi una nuova voce...") },
+                    placeholder = { Text(if (activeColumn == "shopping") stringResource(R.string.kanban_lists_cosa_devi_comprare) else stringResource(R.string.kanban_lists_scrivi_una_nuova_voce)) },
                     singleLine = true,
                     shape = RoundedCornerShape(18.dp),
                     colors = compactEditorFieldColors(),
@@ -99,7 +103,7 @@ fun KanbanListsScreen(
                     OutlinedTextField(
                         value = amount,
                         onValueChange = { amount = it },
-                        placeholder = { Text("Spesa prevista · facoltativa") },
+                        placeholder = { Text(stringResource(R.string.kanban_lists_spesa_prevista_facoltativa)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         shape = RoundedCornerShape(18.dp),
@@ -112,8 +116,8 @@ fun KanbanListsScreen(
                     onClick = {
                         val cents = if (activeColumn == "shopping") parseAmountCents(amount) else null
                         error = when {
-                            title.isBlank() -> "Scrivi prima una voce."
-                            activeColumn == "shopping" && amount.isNotBlank() && cents == null -> "Inserisci un importo valido, ad esempio 3,50."
+                            title.isBlank() -> emptyError
+                            activeColumn == "shopping" && amount.isNotBlank() && cents == null -> amountError
                             else -> ""
                         }
                         if (error.isBlank()) {
@@ -133,12 +137,12 @@ fun KanbanListsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-                ) { Text("+ Card", fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.kanban_lists_card), fontWeight = FontWeight.Bold) }
             }
         }
 
         if (visibleItems.isEmpty()) {
-            EmptyState("Nessuna card in questa corsia", "Aggiungi una voce oppure sposta qui una card esistente.")
+            EmptyState(stringResource(R.string.kanban_lists_nessuna_card_in_questa_corsia), stringResource(R.string.kanban_lists_aggiungi_una_voce_oppure_sposta_qui_una_card))
         } else {
             visibleItems.forEach { item ->
                 key(item.id) {
@@ -147,7 +151,7 @@ fun KanbanListsScreen(
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text(
-                                        if (item.listType == "shopping") "🛒 Spesa" else "📌 Lista",
+                                        stringResource(if (item.listType == "shopping") R.string.kanban_tag_shopping else R.string.kanban_tag_list),
                                         color = if (item.listType == "shopping") Gold else SoftText,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
@@ -155,10 +159,10 @@ fun KanbanListsScreen(
                                     Text(item.title, color = if (item.completed) SoftText else MainText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                     item.amountCents?.let { Text(formatCurrency(it), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                                 }
-                                TextButton(onClick = { deleteCandidate = item }) { Text("×", color = Danger, fontSize = 20.sp) }
+                                TextButton(onClick = { deleteCandidate = item }) { Text(stringResource(R.string.kanban_lists_label), color = Danger, fontSize = 20.sp) }
                             }
                             HorizontalDivider(color = CardBlueLight)
-                            Text("Sposta in:", color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.kanban_lists_sposta_in), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 KanbanColumns.filter { it.id != activeColumn }.forEach { target ->
                                     TextButton(
@@ -176,7 +180,7 @@ fun KanbanListsScreen(
                                             )
                                         },
                                         modifier = Modifier.weight(1f).background(CardBlueLight, RoundedCornerShape(10.dp))
-                                    ) { Text("${target.icon} ${target.label}", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
+                                    ) { Text(stringResource(R.string.kanban_target, target.icon, stringResource(target.label)), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
                                 }
                             }
                         }
@@ -189,10 +193,10 @@ fun KanbanListsScreen(
         AlertDialog(
             onDismissRequest = { deleteCandidate = null },
             containerColor = CardBlue,
-            title = { Text("Eliminare elemento?", color = MainText) },
-            text = { Text("Vuoi eliminare “${item.title}”? L'operazione non può essere annullata.", color = SoftText) },
-            confirmButton = { TextButton(onClick = { onDelete(item); deleteCandidate = null }) { Text("Elimina", color = Danger) } },
-            dismissButton = { TextButton(onClick = { deleteCandidate = null }) { Text("Annulla", color = SoftText) } }
+            title = { Text(stringResource(R.string.kanban_lists_eliminare_elemento), color = MainText) },
+            text = { Text(stringResource(R.string.kanban_lists_vuoi_eliminare_l_operazione_non_puo_essere_an, item.title), color = SoftText) },
+            confirmButton = { TextButton(onClick = { onDelete(item); deleteCandidate = null }) { Text(stringResource(R.string.kanban_lists_elimina), color = Danger) } },
+            dismissButton = { TextButton(onClick = { deleteCandidate = null }) { Text(stringResource(R.string.kanban_lists_annulla), color = SoftText) } }
         )
     }
 }

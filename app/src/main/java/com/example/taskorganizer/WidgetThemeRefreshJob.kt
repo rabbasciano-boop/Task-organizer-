@@ -39,7 +39,6 @@ class WidgetThemeRefreshJob : JobService() {
             }
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, WidgetThemeRefreshJob::class.java))
                 .setPeriodic(MIN_REFRESH_INTERVAL_MILLIS)
-                .setRequiresBatteryNotLow(false)
                 .build()
             scheduler.schedule(job)
         }

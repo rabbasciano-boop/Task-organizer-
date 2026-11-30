@@ -1,5 +1,7 @@
 package com.example.taskorganizer
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.layout.*
 
 import androidx.compose.foundation.clickable
@@ -27,13 +29,14 @@ import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 @Composable
 fun CompactTaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit) {
+    val toggleDescription = stringResource(if (task.completed) R.string.task_card_mark_todo else R.string.task_card_mark_done, task.title)
     val shape = RoundedCornerShape(18.dp)
     val useSunsetGradient = OrganizerPalette.gradientTaskCards
     Card(modifier = if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(shape).sunsetTaskSurface(task.cardColor, shape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, shape) else Modifier).sunsetGlow(shape), colors = CardDefaults.cardColors(containerColor = if (useSunsetGradient) Color.Transparent else CardBlueLight), shape = shape) {
         Row(modifier = Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(48.dp).clickable(onClick = onToggle).semantics {
-                    contentDescription = if (task.completed) "Segna ${task.title} come da fare" else "Segna ${task.title} come completata"
+                    contentDescription = toggleDescription
                     role = Role.Button
                 },
                 contentAlignment = Alignment.Center
@@ -51,6 +54,7 @@ fun CompactTaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Uni
 
 @Composable
 fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+    val toggleDescription = stringResource(if (task.completed) R.string.task_card_mark_todo else R.string.task_card_mark_done, task.title)
     val titleColor = taskCardTextColor(task)
     val mutedColor = taskCardMutedColor(task)
     val shape = RoundedCornerShape(20.dp)
@@ -65,7 +69,7 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier.size(48.dp).clickable(onClick = onToggle).semantics {
-                        contentDescription = if (task.completed) "Segna ${task.title} come da fare" else "Segna ${task.title} come completata"
+                        contentDescription = toggleDescription
                         role = Role.Button
                     },
                     contentAlignment = Alignment.Center
@@ -78,14 +82,14 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
                     Text("${formatItalianDate(task.date)}${formatTimeRange(task)?.let { " · $it" } ?: ""}", color = mutedColor, fontSize = 13.sp)
                 }
             }
-            Text(listOfNotNull(categoryDisplay(task.category, task.categoryIcon), subtaskCount(task.subtasks), "priorità ${task.priority.lowercase()}").joinToString(" · "), color = cardActionColor ?: Gold, fontSize = 13.sp)
-            task.examStatus?.let { Text("Esame: $it", color = cardActionColor ?: Gold, fontSize = 13.sp) }
+            Text(listOfNotNull(categoryDisplay(task.category, task.categoryIcon), subtaskCount(task.subtasks), stringResource(R.string.task_card_priority, task.priority.lowercase())).joinToString(" · "), color = cardActionColor ?: Gold, fontSize = 13.sp)
+            task.examStatus?.let { Text(stringResource(R.string.task_cards_esame, it), color = cardActionColor ?: Gold, fontSize = 13.sp) }
             if (task.note.isNotBlank()) Text(task.note, color = mutedColor, fontSize = 14.sp)
             HorizontalDivider(color = if (task.cardColor == DefaultCardColor) CardBlueLight else mutedColor.copy(alpha = 0.25f))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = onToggle) { Text(if (task.completed) "Riapri" else "Completa", color = cardActionColor ?: Success) }
-                TextButton(onClick = onEdit) { Text("Modifica", color = cardActionColor ?: Gold) }
-                TextButton(onClick = onDelete) { Text("Elimina", color = cardActionColor ?: Danger) }
+                TextButton(onClick = onToggle) { Text(if (task.completed) stringResource(R.string.task_cards_riapri) else stringResource(R.string.task_cards_completa), color = cardActionColor ?: Success) }
+                TextButton(onClick = onEdit) { Text(stringResource(R.string.task_cards_modifica), color = cardActionColor ?: Gold) }
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.task_cards_elimina), color = cardActionColor ?: Danger) }
             }
         }
     }

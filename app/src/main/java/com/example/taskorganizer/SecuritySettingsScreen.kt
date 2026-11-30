@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -98,6 +99,7 @@ private fun DisableLockAuthorizationDialog(
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     var pin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var working by remember { mutableStateOf(false) }
@@ -109,13 +111,13 @@ private fun DisableLockAuthorizationDialog(
                 PinVerification.Verified -> onAuthorized()
                 is PinVerification.Incorrect -> {
                     error = if (result.delayMillis > 0L) {
-                        "Troppi tentativi. Attendi ${formatSecurityLockDelay(result.delayMillis)} prima di riprovare."
+                        resources.getString(R.string.pin_validation_wait, formatSecurityLockDelay(resources, result.delayMillis))
                     } else {
-                        "PIN non corretto. Riprova."
+                        resources.getString(R.string.pin_validation_wrong)
                     }
                 }
                 is PinVerification.Locked -> {
-                    error = "Troppi tentativi. Attendi ${formatSecurityLockDelay((result.untilMillis - System.currentTimeMillis()).coerceAtLeast(0L))} prima di riprovare."
+                    error = resources.getString(R.string.pin_validation_wait, formatSecurityLockDelay(resources, (result.untilMillis - System.currentTimeMillis()).coerceAtLeast(0L)))
                 }
             }
             working = false
@@ -125,15 +127,15 @@ private fun DisableLockAuthorizationDialog(
     AlertDialog(
         onDismissRequest = { if (!working) onDismiss() },
         containerColor = CardBlue,
-        title = { Text("Conferma la tua identità", color = MainText) },
+        title = { Text(stringResource(R.string.security_settings_conferma_la_tua_identita), color = MainText) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Per disattivare il blocco app, inserisci il PIN oppure usa l'impronta configurata.", color = SoftText, fontSize = 13.sp)
+                Text(stringResource(R.string.security_settings_per_disattivare_il_blocco_app_inserisci_il_pi), color = SoftText, fontSize = 13.sp)
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { pin = it.filter(Char::isDigit).take(12); error = null },
-                    label = { Text("PIN") },
-                    placeholder = { Text("Almeno 6 cifre") },
+                    label = { Text(stringResource(R.string.security_settings_pin)) },
+                    placeholder = { Text(stringResource(R.string.security_settings_almeno_6_cifre)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -145,7 +147,7 @@ private fun DisableLockAuthorizationDialog(
         },
         confirmButton = {
             TextButton(onClick = ::checkPin, enabled = !working && pin.isNotBlank()) {
-                Text(if (working) "Verifica…" else "Conferma PIN", color = Gold)
+                Text(if (working) stringResource(R.string.security_settings_verifica) else stringResource(R.string.security_settings_conferma_pin), color = Gold)
             }
         },
         dismissButton = {
@@ -155,9 +157,9 @@ private fun DisableLockAuthorizationDialog(
                         working = true
                         onRequestBiometric { success, message ->
                             working = false
-                            if (success) onAuthorized() else error = message ?: "Impronta non riconosciuta."
+                            if (success) onAuthorized() else error = message ?: resources.getString(R.string.security_biometric_not_recognized)
                         }
-                    }, enabled = !working) { Text("Usa impronta", color = Gold) }
+                    }, enabled = !working) { Text(stringResource(R.string.security_settings_usa_impronta), color = Gold) }
                 }
                 TextButton(onClick = onDismiss, enabled = !working) { Text(stringResource(R.string.cancel), color = SoftText) }
             }
@@ -165,16 +167,18 @@ private fun DisableLockAuthorizationDialog(
     )
 }
 
-private fun formatSecurityLockDelay(milliseconds: Long): String {
+private fun formatSecurityLockDelay(resources: android.content.res.Resources, milliseconds: Long): String {
     val seconds = ((milliseconds + 999) / 1_000).coerceAtLeast(1)
-    return if (seconds < 60) "$seconds secondi" else "${(seconds + 59) / 60} minuti"
+    val value = if (seconds < 60) seconds else (seconds + 59) / 60
+    return resources.getQuantityString(if (seconds < 60) R.plurals.pin_delay_seconds else R.plurals.pin_delay_minutes, value.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), value)
 }
 
 @Composable
 fun InformationSettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val versionName = remember(context) {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "Versione di test"
+    val resources = LocalResources.current
+    val versionName = remember(context, resources) {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: resources.getString(R.string.information_test_version)
     }
     BackHandler(onBack = onBack)
     PageColumn {

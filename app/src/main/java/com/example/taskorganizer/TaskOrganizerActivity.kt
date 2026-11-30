@@ -72,12 +72,12 @@ internal val Success get() = OrganizerPalette.success
 internal val Danger get() = OrganizerPalette.danger
 internal const val DefaultCardColor = "default"
 internal val TaskCardColorOptions = listOf(
-    DefaultCardColor to "Predefinito",
-    "oceano" to "Oceano",
-    "salvia" to "Salvia",
-    "prugna" to "Prugna",
-    "corallo" to "Corallo",
-    "miele" to "Miele"
+    DefaultCardColor to R.string.card_color_default,
+    "oceano" to R.string.card_color_ocean,
+    "salvia" to R.string.card_color_sage,
+    "prugna" to R.string.card_color_plum,
+    "corallo" to R.string.card_color_coral,
+    "miele" to R.string.card_color_honey
 )
 
 
@@ -123,17 +123,17 @@ open class TaskOrganizerActivity : FragmentActivity() {
             val owner = uiSession.pendingWorkCsvProfile
             uiSession.pendingWorkCsvProfile = null
             when {
-                uri == null -> Toast.makeText(this, "Esportazione annullata", Toast.LENGTH_SHORT).show()
-                !LocalProfiles.mayAccess(owner, LocalProfiles.currentId(), LocalProfiles.isSwitching()) -> Toast.makeText(this, "Il profilo è cambiato: esportazione annullata.", Toast.LENGTH_LONG).show()
-                export == null -> Toast.makeText(this, "Esportazione non riuscita: riprova dal Riepilogo.", Toast.LENGTH_LONG).show()
+                uri == null -> Toast.makeText(this, R.string.export_cancelled, Toast.LENGTH_SHORT).show()
+                !LocalProfiles.mayAccess(owner, LocalProfiles.currentId(), LocalProfiles.isSwitching()) -> Toast.makeText(this, R.string.export_profile_changed, Toast.LENGTH_LONG).show()
+                export == null -> Toast.makeText(this, R.string.export_failure_summary, Toast.LENGTH_LONG).show()
                 else -> {
                     val written = runCatching {
                         contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
                             writer.write('\uFEFF'.code)
                             writer.write(export.second)
-                        } ?: error("Impossibile aprire il file")
+                        } ?: error(getString(R.string.export_open_file_failed))
                     }.isSuccess
-                    Toast.makeText(this, if (written) "Esportazione completata" else "Esportazione non riuscita", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, if (written) R.string.export_success else R.string.export_failure, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -190,7 +190,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
                             showAccountChoice = current == null
                         }
                         accountWorking = false
-                        accountMessage = "Non è stato possibile preparare il cambio di profilo. Riprova."
+                        accountMessage = getString(R.string.account_switch_prepare_error)
                     }
                 }
             }
@@ -539,7 +539,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
 
     private fun authenticateWithBiometrics(onResult: (Boolean, String?) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            onResult(false, "L'impronta non è disponibile su questo telefono.")
+            onResult(false, getString(R.string.biometric_unavailable))
             return
         }
         val prompt = BiometricPrompt(this, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
@@ -552,9 +552,9 @@ open class TaskOrganizerActivity : FragmentActivity() {
             }
         })
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Sblocca Task Organizer")
-            .setSubtitle("Conferma la tua identità")
-            .setNegativeButtonText("Usa il PIN")
+            .setTitle(getString(R.string.biometric_unlock_title))
+            .setSubtitle(getString(R.string.security_settings_conferma_la_tua_identita))
+            .setNegativeButtonText(getString(R.string.biometric_use_pin))
             .build()
         prompt.authenticate(promptInfo)
     }
@@ -567,7 +567,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
 
 
 @Composable
-internal fun OptionField(label: String, value: String, options: List<String>, onSelected: (String) -> Unit) {
+internal fun OptionField(label: String, value: String, options: List<Pair<String, String>>, onSelected: (String) -> Unit) {
     var pickerOpen by remember { mutableStateOf(false) }
     Text(label, color = SoftText, fontSize = 13.sp)
     OutlinedButton(
@@ -577,7 +577,7 @@ internal fun OptionField(label: String, value: String, options: List<String>, on
         border = BorderStroke(1.dp, SoftText),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = CardBlue, contentColor = MainText)
     ) {
-        Text(value, color = MainText, modifier = Modifier.fillMaxWidth())
+        Text(options.firstOrNull { it.first == value }?.second ?: value, color = MainText, modifier = Modifier.fillMaxWidth())
         Text("⌄", color = Gold, fontSize = 20.sp)
     }
     if (pickerOpen) {
@@ -587,12 +587,12 @@ internal fun OptionField(label: String, value: String, options: List<String>, on
             title = { Text(label, color = MainText) },
             text = {
                 Column {
-                    options.forEach { option ->
-                        Text(option, color = if (option == value) Gold else MainText, modifier = Modifier.fillMaxWidth().clickable { onSelected(option); pickerOpen = false }.padding(vertical = 12.dp))
+                    options.forEach { (key, display) ->
+                        Text(display, color = if (key == value) Gold else MainText, modifier = Modifier.fillMaxWidth().clickable { onSelected(key); pickerOpen = false }.padding(vertical = 12.dp))
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { pickerOpen = false }) { Text("Chiudi", color = Gold) } }
+            confirmButton = { TextButton(onClick = { pickerOpen = false }) { Text(stringResource(R.string.task_organizer_chiudi), color = Gold) } }
         )
     }
 }

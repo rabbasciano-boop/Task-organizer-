@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -60,7 +61,7 @@ internal fun SettingsHubScreen(signedInAccount: SignedInAccount?, onOpen: (Strin
                     Text(signedInAccount?.email?.firstOrNull()?.uppercase() ?: "U", color = Success, fontWeight = FontWeight.Bold)
                 }
                 Column {
-                    Text(signedInAccount?.displayName ?: "Utente", color = MainText, fontWeight = FontWeight.Bold)
+                    Text(signedInAccount?.displayName ?: stringResource(R.string.home_greeting_default_user), color = MainText, fontWeight = FontWeight.Bold)
                     Text(stringResource(if (signedInAccount == null) R.string.settings_guest else R.string.settings_google_connected), color = SoftText, fontSize = 12.sp)
                 }
             }
@@ -261,6 +262,7 @@ internal fun PinSetupDialog(
     onSave: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
     var currentPin by remember { mutableStateOf("") }
     var newPin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
@@ -270,24 +272,24 @@ internal fun PinSetupDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CardBlue,
-        title = { Text(if (changing) "Cambia il PIN" else "Crea il tuo PIN", color = MainText) },
+        title = { Text(if (changing) stringResource(R.string.settingss_cambia_il_pin) else stringResource(R.string.settingss_crea_il_tuo_pin), color = MainText) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Usa almeno 6 cifre. Il PIN non verrà mai salvato in chiaro.", color = SoftText, fontSize = 13.sp)
+                Text(stringResource(R.string.settingss_usa_almeno_6_cifre_il_pin_non_verra_mai_salva), color = SoftText, fontSize = 13.sp)
                 if (changing) {
-                    PinField("PIN attuale", currentPin) { currentPin = it }
+                    PinField(stringResource(R.string.pin_current_label), currentPin) { currentPin = it }
                 }
-                PinField("Nuovo PIN", newPin) { newPin = it }
-                PinField("Conferma nuovo PIN", confirmPin) { confirmPin = it }
+                PinField(stringResource(R.string.pin_new_label), newPin, showLengthHint = true) { newPin = it }
+                PinField(stringResource(R.string.pin_confirm_new_label), confirmPin) { confirmPin = it }
                 if (error.isNotBlank()) Text(error, color = Danger, fontSize = 13.sp)
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 if (!newPin.matches(Regex("\\d{6,}"))) {
-                    error = "Il PIN deve contenere almeno 6 cifre."
+                    error = resources.getString(R.string.pin_validation_length)
                 } else if (newPin != confirmPin) {
-                    error = "I due PIN non coincidono."
+                    error = resources.getString(R.string.pin_validation_mismatch)
                 } else {
                     working = true
                     scope.launch {
@@ -300,28 +302,28 @@ internal fun PinSetupDialog(
                             }
                             is PinVerification.Locked -> {
                                 working = false
-                                error = "Troppi tentativi. Attendi ${formatLockDelay((verification.untilMillis - System.currentTimeMillis()).coerceAtLeast(0L))} prima di riprovare."
+                                error = resources.getString(R.string.pin_validation_wait, formatLockDelay(resources, (verification.untilMillis - System.currentTimeMillis()).coerceAtLeast(0L)))
                             }
                             is PinVerification.Incorrect -> {
                                 working = false
-                                error = if (verification.delayMillis > 0) "Troppi tentativi. Attendi ${formatLockDelay(verification.delayMillis)} prima di riprovare." else "Il PIN attuale non è corretto."
+                                error = if (verification.delayMillis > 0) resources.getString(R.string.pin_validation_wait, formatLockDelay(resources, verification.delayMillis)) else resources.getString(R.string.pin_validation_current_wrong)
                             }
                         }
                     }
                 }
-            }, enabled = !working) { Text(if (working) "Verifica…" else "Salva", color = Gold) }
+            }, enabled = !working) { Text(if (working) stringResource(R.string.settingss_verifica) else stringResource(R.string.settingss_salva), color = Gold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla", color = SoftText) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settingss_annulla), color = SoftText) } }
     )
 }
 
 @Composable
-private fun PinField(label: String, value: String, onChange: (String) -> Unit) {
+private fun PinField(label: String, value: String, showLengthHint: Boolean = false, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = { entered -> onChange(entered.filter(Char::isDigit).take(12)) },
         label = { Text(label) },
-        placeholder = { Text(if (label == "Nuovo PIN") "Almeno 6 cifre" else "••••••") },
+        placeholder = { Text(if (showLengthHint) stringResource(R.string.settingss_almeno_6_cifre) else "••••••") },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -341,6 +343,7 @@ internal fun AppLockScreen(
     var error by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
 
     Box(
         modifier = Modifier.fillMaxSize().organizerBackground().clickable(onClick = {}),
@@ -357,9 +360,9 @@ internal fun AppLockScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text("✦", color = Gold, fontSize = 34.sp)
-                Text("Task Organizer", color = MainText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("Inserisci il PIN per accedere alle tue attività.", color = SoftText, textAlign = TextAlign.Center)
-                PinField("PIN", pin) { pin = it }
+                Text(stringResource(R.string.settingss_task_organizer), color = MainText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settingss_inserisci_il_pin_per_accedere_alle_tue_attivi), color = SoftText, textAlign = TextAlign.Center)
+                PinField(stringResource(R.string.pin_label), pin) { pin = it }
                 if (error.isNotBlank()) Text(error, color = Danger, fontSize = 13.sp, textAlign = TextAlign.Center)
                 Button(
                     onClick = {
@@ -373,13 +376,13 @@ internal fun AppLockScreen(
                             }
                             is PinVerification.Incorrect -> {
                                 error = if (result.delayMillis > 0) {
-                                    "Troppi tentativi. Attendi ${formatLockDelay(result.delayMillis)} prima di riprovare."
+                                    resources.getString(R.string.pin_validation_wait, formatLockDelay(resources, result.delayMillis))
                                 } else {
-                                    "PIN non corretto. Riprova."
+                                    resources.getString(R.string.pin_validation_wrong)
                                 }
                             }
                             is PinVerification.Locked -> {
-                                error = "Troppi tentativi. Attendi ${formatLockDelay((result.untilMillis - System.currentTimeMillis()).coerceAtLeast(0L))} prima di riprovare."
+                                error = resources.getString(R.string.pin_validation_wait, formatLockDelay(resources, (result.untilMillis - System.currentTimeMillis()).coerceAtLeast(0L)))
                             }
                         }
                         working = false
@@ -389,14 +392,14 @@ internal fun AppLockScreen(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-                ) { Text(if (working) "Verifica…" else "Sblocca", fontWeight = FontWeight.Bold) }
+                ) { Text(if (working) stringResource(R.string.settingss_verifica) else stringResource(R.string.settingss_sblocca), fontWeight = FontWeight.Bold) }
                 if (biometricAvailable && security.isBiometricEnabled()) {
                     OutlinedButton(onClick = {
                         onRequestBiometric { success, message ->
                             if (success) onUnlocked() else error = message.orEmpty()
                         }
                     }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
-                        Text("Usa impronta", color = Gold, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.settingss_usa_impronta), color = Gold, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -404,8 +407,9 @@ internal fun AppLockScreen(
     }
 }
 
-private fun formatLockDelay(milliseconds: Long): String {
+private fun formatLockDelay(resources: android.content.res.Resources, milliseconds: Long): String {
     val seconds = ((milliseconds + 999) / 1000).coerceAtLeast(1)
-    return if (seconds < 60) "$seconds secondi" else "${(seconds + 59) / 60} minuti"
+    val value = if (seconds < 60) seconds else (seconds + 59) / 60
+    return resources.getQuantityString(if (seconds < 60) R.plurals.pin_delay_seconds else R.plurals.pin_delay_minutes, value.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), value)
 }
 

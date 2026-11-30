@@ -1,5 +1,7 @@
 package com.example.taskorganizer
 
+import androidx.compose.ui.res.stringResource
+
 import android.net.Uri
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -34,6 +36,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 import java.time.LocalDate
@@ -73,6 +76,7 @@ internal fun TaskOrganizerApp(
     profileId: String
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val store = remember(profileId) { EncryptedTaskStore(context, profileId = profileId) }
     val appScope = rememberCoroutineScope()
     val cleanupScope = (context as? ComponentActivity)?.lifecycleScope ?: appScope
@@ -196,7 +200,7 @@ internal fun TaskOrganizerApp(
                     appScope.launch(Dispatchers.IO) { runCatching { BackupReminder.schedule(context, profileId) } }
                     afterSaved(savedArchive)
                 } else {
-                    storageError = "Non è stato possibile salvare le modifiche. Le tue attività non sono state cambiate: prova di nuovo o libera spazio sul telefono."
+                    storageError = resources.getString(R.string.storage_save_error)
                     onFailure()
                 }
             }
@@ -229,7 +233,7 @@ internal fun TaskOrganizerApp(
                     }
                 }
                 result.onSuccess { saved -> applyArchive(saved); refreshWidgets() }
-                    .onFailure { storageError = context.getString(R.string.work_timer_start_error) }
+                    .onFailure { storageError = resources.getString(R.string.work_timer_start_error) }
                 timerStartPending = false
             }
         }
@@ -393,7 +397,7 @@ internal fun TaskOrganizerApp(
                 runCatching {
                     store.clearAll()
                     LegacyProfileAssociation.deleteAssociatedLegacy(context, profileId)
-                    check(profile.edit().clear().commit()) { "Profilo locale non cancellato" }
+                    check(profile.edit().clear().commit()) { resources.getString(R.string.profile_local_delete_failed) }
                 }
             }
             result.onSuccess {
@@ -415,7 +419,7 @@ internal fun TaskOrganizerApp(
                 refreshWidgets()
                 onFinished(true)
             }.onFailure {
-                storageError = "Non è stato possibile completare la cancellazione dei dati locali. Controlla lo spazio disponibile e riprova."
+                storageError = resources.getString(R.string.storage_clear_error)
                 onFinished(false)
             }
         }
@@ -425,9 +429,9 @@ internal fun TaskOrganizerApp(
         AlertDialog(
             onDismissRequest = { storageError = null },
             containerColor = CardBlue,
-            title = { Text("Salvataggio non riuscito", color = MainText) },
+            title = { Text(stringResource(R.string.task_organizer_app_salvataggio_non_riuscito), color = MainText) },
             text = { Text(message, color = SoftText) },
-            confirmButton = { TextButton(onClick = { storageError = null }) { Text("Va bene", color = Gold) } }
+            confirmButton = { TextButton(onClick = { storageError = null }) { Text(stringResource(R.string.task_organizer_app_va_bene), color = Gold) } }
         )
     }
 
@@ -569,7 +573,7 @@ internal fun TaskOrganizerApp(
                         val until = System.currentTimeMillis() + BACKUP_CARD_SNOOZE
                         appScope.launch {
                             val saved = withContext(Dispatchers.IO) { profile.edit().putLong(BACKUP_CARD_SNOOZED_UNTIL, until).commit() }
-                            if (saved) backupSnoozedUntil = until else storageError = context.getString(R.string.backup_snooze_error)
+                            if (saved) backupSnoozedUntil = until else storageError = resources.getString(R.string.backup_snooze_error)
                         }
                     },
                     onToggleTask = ::toggleTaskById,
@@ -630,7 +634,7 @@ internal fun TaskOrganizerApp(
                                         else applyArchive(updated)
                                     }
                                 }
-                                    .onFailure { storageError = context.getString(R.string.work_timer_draft_save_error) }
+                                    .onFailure { storageError = resources.getString(R.string.work_timer_draft_save_error) }
                             }
                         }
                     },

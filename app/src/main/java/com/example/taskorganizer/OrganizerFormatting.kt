@@ -1,5 +1,6 @@
 package com.example.taskorganizer
 
+import android.content.res.Resources
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.LocalTime
@@ -52,12 +53,12 @@ fun normalizeTime(value: String): String? {
     }.getOrNull()
 }
 
-fun greetingFor(nickname: String): String {
+fun greetingFor(nickname: String, resources: Resources): String {
     val hour = LocalTime.now().hour
-    val greeting = when {
-        hour in 5..13 -> "Buongiorno"
-        hour in 14..19 -> "Buon pomeriggio"
-        else -> "Buonasera"
+    val greetingId = when {
+        hour in 5..13 -> R.string.home_greeting_morning
+        hour in 14..19 -> R.string.home_greeting_afternoon
+        else -> R.string.home_greeting_evening
     }
-    return "$greeting, ${nickname.ifBlank { "Utente" }}"
+    return resources.getString(greetingId, nickname.ifBlank { resources.getString(R.string.home_greeting_default_user) })
 }

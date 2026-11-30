@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 import com.example.taskorganizer.ui.theme.TaskOrganizerTheme
 import java.time.LocalDate
@@ -104,7 +106,7 @@ class QuickTaskUiTest {
                 )
             }
         }
-        compose.onNodeWithText(greetingFor(nickname)).assertIsDisplayed()
+        compose.onNodeWithText(greetingFor(nickname, ApplicationProvider.getApplicationContext<Context>().resources)).assertIsDisplayed()
         compose.onNodeWithText("Aggiungi velocemente").assertIsDisplayed()
     }
 

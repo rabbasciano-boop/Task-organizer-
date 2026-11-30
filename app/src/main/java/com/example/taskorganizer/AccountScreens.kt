@@ -27,12 +27,12 @@ fun AccountProfileScreen(
     var nicknameDraft by remember(nickname) { mutableStateOf(nickname) }
     BackHandler(onBack = onBack)
     PageColumn {
-        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) { Text("← Torna ad Account", color = Gold) }
-        Text("Profilo e accesso", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Gestisci nickname e accesso facoltativo.", color = SoftText)
-        Text("STATO ACCESSO", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) { Text(stringResource(R.string.accounts_torna_ad_account), color = Gold) }
+        Text(stringResource(R.string.accounts_profilo_e_accesso), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.accounts_gestisci_nickname_e_accesso_facoltativo), color = SoftText)
+        Text(stringResource(R.string.accounts_stato_accesso), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         if (signedInAccount == null) {
-            InfoCard("Stai usando l'app come ospite", "Puoi organizzare tutte le attività senza creare un account. L'accesso non invia né carica automaticamente le tue attività.", "Accesso facoltativo")
+            InfoCard(stringResource(R.string.accounts_stai_usando_l_app_come_ospite), stringResource(R.string.accounts_puoi_organizzare_tutte_le_attivita_senza_crea), stringResource(R.string.accounts_accesso_facoltativo))
             Button(
                 onClick = onGoogleSignIn,
                 enabled = !accountWorking,
@@ -41,28 +41,28 @@ fun AccountProfileScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
             ) {
                 if (accountWorking) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = NightBlue, strokeWidth = 2.dp)
-                else Text("Accedi con Google", fontWeight = FontWeight.Bold)
+                else Text(stringResource(R.string.accounts_accedi_con_google), fontWeight = FontWeight.Bold)
             }
         } else {
-            InfoCard("Connessa come ${signedInAccount.displayName}", signedInAccount.email, "Google · Account facoltativo")
+            InfoCard(stringResource(R.string.account_signed_in, signedInAccount.displayName), signedInAccount.email, stringResource(R.string.account_google_optional_label))
         }
-        accountMessage?.let { InfoCard("Accesso", it, "Puoi riprovare") }
-        Text("PROFILO", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        accountMessage?.let { InfoCard(stringResource(R.string.accounts_accesso), it, stringResource(R.string.accounts_puoi_riprovare)) }
+        Text(stringResource(R.string.accounts_profilo), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().clickable { nicknameDialogOpen = true }) {
             Column(modifier = Modifier.padding(18.dp)) {
-                Text("Il tuo nickname", color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.accounts_il_tuo_nickname), color = MainText, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Text(if (nickname.isBlank()) "Tocca qui per sceglierlo" else nickname, color = Gold, fontSize = 15.sp)
+                Text(if (nickname.isBlank()) stringResource(R.string.account_choose_nickname) else nickname, color = Gold, fontSize = 15.sp)
             }
         }
     }
     if (nicknameDialogOpen) {
         AlertDialog(
             onDismissRequest = { nicknameDialogOpen = false }, containerColor = CardBlue,
-            title = { Text("Come vuoi essere chiamata?", color = MainText) },
-            text = { OutlinedTextField(value = nicknameDraft, onValueChange = { nicknameDraft = it }, label = { Text("Nickname") }, singleLine = true, colors = editorFieldColors()) },
-            confirmButton = { TextButton(onClick = { onNicknameChanged(nicknameDraft.trim()); nicknameDialogOpen = false }) { Text("Salva", color = Gold) } },
-            dismissButton = { TextButton(onClick = { nicknameDialogOpen = false }) { Text("Annulla", color = SoftText) } }
+            title = { Text(stringResource(R.string.accounts_come_vuoi_essere_chiamata), color = MainText) },
+            text = { OutlinedTextField(value = nicknameDraft, onValueChange = { nicknameDraft = it }, label = { Text(stringResource(R.string.accounts_nickname)) }, singleLine = true, colors = editorFieldColors()) },
+            confirmButton = { TextButton(onClick = { onNicknameChanged(nicknameDraft.trim()); nicknameDialogOpen = false }) { Text(stringResource(R.string.accounts_salva), color = Gold) } },
+            dismissButton = { TextButton(onClick = { nicknameDialogOpen = false }) { Text(stringResource(R.string.accounts_annulla), color = SoftText) } }
         )
     }
 }
@@ -71,14 +71,14 @@ fun AccountProfileScreen(
 fun PrivacyInfoScreen(onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().organizerBackground()) {
         PageColumn(safeBottom = true, safeTop = true) {
-            Text("Privacy e dati", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.accounts_privacy_e_dati), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.settings_privacy_preparing), color = SoftText)
-            Text("Informazioni sempre disponibili e comprensibili.", color = SoftText)
-            InfoCard("Dati sul telefono", "Attività, note, liste e categorie restano in archivi cifrati distinti per ogni account e per l'ospite. Non vengono inviati agli sviluppatori.", "Locale e cifrato")
-            InfoCard("Account facoltativo", "L'accesso Google serve solo a riconoscere il tuo profilo nell'app. Non carica automaticamente le attività, non attiva backup e non dà accesso ai tuoi file.", "A tua scelta")
-            InfoCard("Backup sotto il tuo controllo", "Puoi creare un file cifrato con password dalle Impostazioni. L'app non lo invia da sola su Drive, OneDrive o su server propri: scegli tu dove conservarlo.", "Manuale e cifrato")
-            InfoCard("Niente tracciamento", "Non vendiamo dati, non mostriamo pubblicità e non analizziamo le tue attività.", "Nessuna pubblicità")
-            InfoCard("Il tuo controllo", "Quando uscirai dall'account potrai scegliere se mantenere o cancellare i dati locali. L'eliminazione dell'account sarà una procedura separata e protetta.", "Decidi tu")
+            Text(stringResource(R.string.accounts_informazioni_sempre_disponibili_e_comprensibi), color = SoftText)
+            InfoCard(stringResource(R.string.accounts_dati_sul_telefono), stringResource(R.string.accounts_attivita_note_liste_e_categorie_restano_in_ar), stringResource(R.string.accounts_locale_e_cifrato))
+            InfoCard(stringResource(R.string.accounts_account_facoltativo), stringResource(R.string.accounts_l_accesso_google_serve_solo_a_riconoscere_il), stringResource(R.string.accounts_a_tua_scelta))
+            InfoCard(stringResource(R.string.accounts_backup_sotto_il_tuo_controllo), stringResource(R.string.accounts_puoi_creare_un_file_cifrato_con_password_dall), stringResource(R.string.accounts_manuale_e_cifrato))
+            InfoCard(stringResource(R.string.accounts_niente_tracciamento), stringResource(R.string.accounts_non_vendiamo_dati_non_mostriamo_pubblicita_e), stringResource(R.string.accounts_nessuna_pubblicita))
+            InfoCard(stringResource(R.string.accounts_il_tuo_controllo), stringResource(R.string.accounts_quando_uscirai_dall_account_potrai_scegliere), stringResource(R.string.accounts_decidi_tu))
             OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)) {
                 Text(stringResource(R.string.settings_back), color = Gold, fontWeight = FontWeight.Bold)
             }

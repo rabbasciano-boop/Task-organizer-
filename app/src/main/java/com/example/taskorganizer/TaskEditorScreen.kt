@@ -53,9 +53,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -79,6 +81,7 @@ internal fun TaskEditorScreen(
     onRequestNotificationPermission: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var title by rememberSaveable(task?.id) { mutableStateOf(task?.title.orEmpty()) }
     var date by rememberSaveable(task?.id) { mutableStateOf(task?.date?.let(::formatItalianDate) ?: LocalDate.now().format(ItalianDateFormatter)) }
     var time by rememberSaveable(task?.id) { mutableStateOf(task?.time.orEmpty()) }
@@ -129,13 +132,13 @@ internal fun TaskEditorScreen(
         val validTime = time.isBlank() || normalizedTime != null
         val validEndTime = endTime.isBlank() || normalizedEndTime != null
         error = when {
-            title.isBlank() -> "Inserisci un titolo."
-            subtaskDraft.isNotBlank() -> context.getString(R.string.subtasks_pending)
-            parsedDate == null -> "La data deve essere nel formato GG-MM-AAAA."
-            !validTime -> "L'orario deve essere nel formato 00:00."
-            !validEndTime -> "L'orario di fine deve essere nel formato 00:00."
-            normalizedTime == null && normalizedEndTime != null -> "Inserisci prima l'orario di inizio."
-            normalizedTime != null && normalizedEndTime != null && normalizedEndTime <= normalizedTime -> "L'orario di fine deve essere successivo all'inizio."
+            title.isBlank() -> resources.getString(R.string.editor_validation_title)
+            subtaskDraft.isNotBlank() -> resources.getString(R.string.subtasks_pending)
+            parsedDate == null -> resources.getString(R.string.editor_validation_date)
+            !validTime -> resources.getString(R.string.editor_validation_start_time)
+            !validEndTime -> resources.getString(R.string.editor_validation_end_time)
+            normalizedTime == null && normalizedEndTime != null -> resources.getString(R.string.editor_validation_start_required)
+            normalizedTime != null && normalizedEndTime != null && normalizedEndTime <= normalizedTime -> resources.getString(R.string.editor_validation_end_after_start)
             else -> ""
         }
         if (error.isBlank()) {
@@ -181,16 +184,16 @@ internal fun TaskEditorScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(onClick = ::requestClose) { Text("×", color = MainText, fontSize = 26.sp) }
-            Text(if (task == null) "Nuova attività" else "Modifica attività", color = MainText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { attemptSave() }) { Text("Salva", color = Gold, fontWeight = FontWeight.Bold) }
+            IconButton(onClick = ::requestClose) { Text(stringResource(R.string.task_editor_label), color = MainText, fontSize = 26.sp) }
+            Text(if (task == null) stringResource(R.string.task_editor_nuova_attivita) else stringResource(R.string.task_editor_modifica_attivita), color = MainText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { attemptSave() }) { Text(stringResource(R.string.task_editor_salva), color = Gold, fontWeight = FontWeight.Bold) }
         }
         if (error.isNotBlank()) {
             Text(error, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), color = Danger, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("ANTEPRIMA CARD LIVE", color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.task_editor_anteprima_card_live), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.size(5.dp))
             TaskEditorPreview(
@@ -215,32 +218,32 @@ internal fun TaskEditorScreen(
         ) {
         Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("TITOLO ATTIVITÀ", color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        OutlinedTextField(value = title, onValueChange = { title = it }, placeholder = { Text("Es. Ripasso capitolo 3") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
-                Text("NOTE · FACOLTATIVE", color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = note, onValueChange = { note = it }, placeholder = { Text("Aggiungi dettagli o cose da ricordare") }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
+                Text(stringResource(R.string.task_editor_titolo_attivita), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(value = title, onValueChange = { title = it }, placeholder = { Text(stringResource(R.string.task_editor_es_ripasso_capitolo_3)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
+                Text(stringResource(R.string.task_editor_note_facoltative), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = note, onValueChange = { note = it }, placeholder = { Text(stringResource(R.string.task_editor_aggiungi_dettagli_o_cose_da_ricordare)) }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
                 TaskColorPicker(selectedColor = cardColor, onSelected = { cardColor = it })
             }
         }
         SubtaskEditor(subtasks, subtaskDraft, { subtaskDraft = it }, { subtasks = it })
         Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("DATA E FASCIA ORARIA", color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.task_editor_data_e_fascia_oraria), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CompactEditorChip("Oggi", date == LocalDate.now().format(ItalianDateFormatter), { date = LocalDate.now().format(ItalianDateFormatter) }, Modifier.weight(1f))
-                    CompactEditorChip("Domani", date == LocalDate.now().plusDays(1).format(ItalianDateFormatter), { date = LocalDate.now().plusDays(1).format(ItalianDateFormatter) }, Modifier.weight(1f))
+                    CompactEditorChip(stringResource(R.string.editor_today), date == LocalDate.now().format(ItalianDateFormatter), { date = LocalDate.now().format(ItalianDateFormatter) }, Modifier.weight(1f))
+                    CompactEditorChip(stringResource(R.string.editor_tomorrow), date == LocalDate.now().plusDays(1).format(ItalianDateFormatter), { date = LocalDate.now().plusDays(1).format(ItalianDateFormatter) }, Modifier.weight(1f))
                     CompactEditorChip("📅 $date", false, { datePickerOpen = true }, Modifier.weight(1f))
                 }
         OutlinedTextField(
             value = date,
             onValueChange = { date = it },
-            label = { Text("Data") },
-            placeholder = { Text("GG-MM-AAAA oppure GG/MM/AAAA") },
+            label = { Text(stringResource(R.string.task_editor_data)) },
+            placeholder = { Text(stringResource(R.string.task_editor_gg_mm_aaaa_oppure_gg_mm_aaaa)) },
             trailingIcon = {
                 IconButton(onClick = { datePickerOpen = true }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_nav_calendar),
-                        contentDescription = "Apri calendario",
+                        contentDescription = stringResource(R.string.editor_open_calendar),
                         tint = Gold
                     )
                 }
@@ -261,48 +264,48 @@ internal fun TaskEditorScreen(
                             date = selectedMillis.toPickerDate().format(ItalianDateFormatter)
                         }
                         datePickerOpen = false
-                    }) { Text("Conferma", color = Gold) }
+                    }) { Text(stringResource(R.string.task_editor_conferma), color = Gold) }
                 },
-                dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text("Annulla", color = SoftText) } },
+                dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text(stringResource(R.string.task_editor_annulla), color = SoftText) } },
                 colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = CardBlue)
             ) {
                 DatePicker(state = datePickerState)
             }
         }
                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeField(label = "Ora inizio", value = time, onValueChange = { time = it })
-                    TimeField(label = "Ora fine", value = endTime, optional = true, onValueChange = { endTime = it })
+                    TimeField(label = stringResource(R.string.editor_start_time), value = time, onValueChange = { time = it })
+                    TimeField(label = stringResource(R.string.editor_end_time), value = endTime, optional = true, onValueChange = { endTime = it })
                 }
             }
         }
         Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Promemoria e sveglia", color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.task_editor_promemoria_e_sveglia), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("Promemoria", color = MainText, fontWeight = FontWeight.SemiBold)
-                Text("Scegli quando ricevere l'avviso", color = SoftText, fontSize = 13.sp)
+                Text(stringResource(R.string.task_editor_promemoria), color = MainText, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.task_editor_scegli_quando_ricevere_l_avviso), color = SoftText, fontSize = 13.sp)
             }
             Switch(checked = reminderEnabled && time.isNotBlank(), onCheckedChange = { reminderEnabled = it }, enabled = time.isNotBlank())
         }
         if (reminderEnabled && time.isNotBlank()) {
             if (!notificationPermissionAllowed) {
-                Text("Le notifiche sono disattivate: puoi comunque salvare l'attività, ma Android non potrà avvisarti.", color = Danger, fontSize = 13.sp)
+                Text(stringResource(R.string.task_editor_le_notifiche_sono_disattivate_puoi_comunque_s), color = Danger, fontSize = 13.sp)
                 OutlinedButton(
                     onClick = onRequestNotificationPermission,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)
-                ) { Text("Attiva notifiche", color = Gold, fontWeight = FontWeight.SemiBold) }
+                ) { Text(stringResource(R.string.task_editor_attiva_notifiche), color = Gold, fontWeight = FontWeight.SemiBold) }
             }
-            val advanceOptions = listOf(0 to "All'orario", 5 to "5 min", 10 to "10 min", 15 to "15 min", 30 to "30 min", 60 to "1 ora", 120 to "2 ore", 1440 to "1 giorno")
-            Text("Avvisami", color = MainText, fontWeight = FontWeight.SemiBold)
+            val advanceOptions = listOf(0 to stringResource(R.string.editor_at_time), 5 to stringResource(R.string.editor_five_minutes), 10 to stringResource(R.string.editor_ten_minutes), 15 to stringResource(R.string.editor_fifteen_minutes), 30 to stringResource(R.string.editor_thirty_minutes), 60 to stringResource(R.string.editor_one_hour), 120 to stringResource(R.string.editor_two_hours), 1440 to stringResource(R.string.editor_one_day))
+            Text(stringResource(R.string.task_editor_avvisami), color = MainText, fontWeight = FontWeight.SemiBold)
             EditorChoiceChips(
                 options = advanceOptions.map { (minutes, label) -> minutes.toString() to label },
                 selectedKey = reminderMinutesBefore.toString(),
                 onSelected = { reminderMinutesBefore = it.toIntOrNull() ?: 15 }
             )
-            val repeatOptions = listOf(0 to "Non ripetere", 5 to "Ogni 5 min", 10 to "Ogni 10 min", 15 to "Ogni 15 min", 30 to "Ogni 30 min", 60 to "Ogni ora")
-            Text("Ripeti avviso", color = MainText, fontWeight = FontWeight.SemiBold)
+            val repeatOptions = listOf(0 to stringResource(R.string.editor_no_repeat), 5 to stringResource(R.string.editor_every_five_minutes), 10 to stringResource(R.string.editor_every_ten_minutes), 15 to stringResource(R.string.editor_every_fifteen_minutes), 30 to stringResource(R.string.editor_every_thirty_minutes), 60 to stringResource(R.string.editor_every_hour))
+            Text(stringResource(R.string.task_editor_ripeti_avviso), color = MainText, fontWeight = FontWeight.SemiBold)
             EditorChoiceChips(
                 options = repeatOptions.map { (minutes, label) -> minutes.toString() to label },
                 selectedKey = reminderRepeatMinutes.toString(),
@@ -311,8 +314,8 @@ internal fun TaskEditorScreen(
         }
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Modalità sveglia", color = MainText, fontWeight = FontWeight.SemiBold)
-                Text("Suono e vibrazione per gli impegni importanti", color = SoftText, fontSize = 13.sp)
+                Text(stringResource(R.string.task_editor_modalita_sveglia), color = MainText, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.task_editor_suono_e_vibrazione_per_gli_impegni_importanti), color = SoftText, fontSize = 13.sp)
             }
             Switch(
                 checked = alarmEnabled && reminderEnabled && time.isNotBlank(),
@@ -331,13 +334,13 @@ internal fun TaskEditorScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
-            ) { Text("Consenti sveglie precise", color = Gold, fontWeight = FontWeight.SemiBold) }
+            ) { Text(stringResource(R.string.task_editor_consenti_sveglie_precise), color = Gold, fontWeight = FontWeight.SemiBold) }
         }
             }
         }
         Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Organizzazione", color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.task_editor_organizzazione), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         CategoryField(
             value = category,
             icon = categoryIcon,
@@ -354,17 +357,21 @@ internal fun TaskEditorScreen(
             },
             onDeleteCustomCategory = onDeleteCustomCategory
         )
-        Text("Priorità", color = MainText, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.task_editor_priorita), color = MainText, fontWeight = FontWeight.SemiBold)
         EditorChoiceChips(
-            options = listOf("Bassa" to "🟢 Bassa", "Media" to "🟡 Media", "Alta" to "🔴 Alta"),
+            options = listOf("Bassa" to stringResource(R.string.editor_priority_low), "Media" to stringResource(R.string.editor_priority_medium), "Alta" to stringResource(R.string.editor_priority_high)),
             selectedKey = priority,
             onSelected = { priority = it }
         )
-        val recurrenceOptions = linkedMapOf("none" to "Non ripetere", "daily" to "Ogni giorno", "weekly" to "Ogni settimana", "monthly" to "Ogni mese")
-        Text("Ripetizione", color = MainText, fontWeight = FontWeight.SemiBold)
+        val recurrenceOptions = linkedMapOf("none" to stringResource(R.string.editor_no_repeat), "daily" to stringResource(R.string.editor_every_day), "weekly" to stringResource(R.string.editor_every_week), "monthly" to stringResource(R.string.editor_every_month))
+        Text(stringResource(R.string.task_editor_ripetizione), color = MainText, fontWeight = FontWeight.SemiBold)
         EditorChoiceChips(options = recurrenceOptions.toList(), selectedKey = recurrence, onSelected = { recurrence = it })
         if (category == "Esami") {
-            OptionField("Stato dell'esame", examStatus, listOf("Da prenotare", "Prenotato", "Fatto")) { examStatus = it }
+            OptionField(stringResource(R.string.editor_exam_status), examStatus, listOf(
+                "Da prenotare" to stringResource(R.string.exam_status_to_book),
+                "Prenotato" to stringResource(R.string.exam_status_booked),
+                "Fatto" to stringResource(R.string.exam_status_done)
+            )) { examStatus = it }
         }
             }
         }
@@ -373,8 +380,8 @@ internal fun TaskEditorScreen(
             onClick = { attemptSave() },
             modifier = Modifier.fillMaxWidth().height(54.dp).editorSunsetGlow(RoundedCornerShape(16.dp), strong = true), shape = RoundedCornerShape(16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-        ) { Text("Salva attività", fontWeight = FontWeight.Bold) }
-        TextButton(onClick = ::requestClose, modifier = Modifier.fillMaxWidth()) { Text("Annulla", color = SoftText) }
+        ) { Text(stringResource(R.string.task_editor_salva_attivita), fontWeight = FontWeight.Bold) }
+        TextButton(onClick = ::requestClose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.task_editor_annulla), color = SoftText) }
         }
     }
     }
@@ -382,15 +389,15 @@ internal fun TaskEditorScreen(
         AlertDialog(
             onDismissRequest = { discardDialogOpen = false },
             containerColor = CardBlue,
-            title = { Text("Scartare le modifiche?", color = MainText) },
-            text = { Text("Le modifiche non salvate a questa attività andranno perse.", color = SoftText) },
+            title = { Text(stringResource(R.string.task_editor_scartare_le_modifiche), color = MainText) },
+            text = { Text(stringResource(R.string.task_editor_le_modifiche_non_salvate_a_questa_attivita_an), color = SoftText) },
             confirmButton = {
                 TextButton(onClick = {
                     discardDialogOpen = false
                     onCancel()
-                }) { Text("Scarta", color = Danger) }
+                }) { Text(stringResource(R.string.task_editor_scarta), color = Danger) }
             },
-            dismissButton = { TextButton(onClick = { discardDialogOpen = false }) { Text("Continua a modificare", color = Gold) } }
+            dismissButton = { TextButton(onClick = { discardDialogOpen = false }) { Text(stringResource(R.string.task_editor_continua_a_modificare), color = Gold) } }
         )
     }
 }
@@ -425,22 +432,22 @@ private fun TaskEditorPreview(
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833).copy(alpha = 0.78f) else Color.White
     } else if (cardColor == DefaultCardColor) SoftText else Color(0xFFD8E1EC)
     val reminderText = when (reminderMinutesBefore) {
-        0 -> "All'orario"
-        60 -> "1 ora prima"
-        120 -> "2 ore prima"
-        1440 -> "1 giorno prima"
-        else -> "$reminderMinutesBefore min prima"
+        0 -> stringResource(R.string.editor_at_time)
+        60 -> stringResource(R.string.editor_before_one_hour)
+        120 -> stringResource(R.string.editor_before_two_hours)
+        1440 -> stringResource(R.string.editor_before_one_day)
+        else -> pluralStringResource(R.plurals.editor_before_minutes, reminderMinutesBefore, reminderMinutesBefore)
     }
     Card(modifier = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(previewShape, strong = true).sunsetTaskSurface(cardColor, previewShape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(cardColor, previewShape) else Modifier).sunsetGlow(previewShape, strong = useSunsetGradient), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(listOfNotNull(categoryDisplay(category, categoryIcon), subtaskCount(subtasks)).joinToString(" · "), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (alarmEnabled) Text("⏰ Sveglia", color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    if (alarmEnabled) Text(stringResource(R.string.task_editor_sveglia), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(priority, color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
-            Text(title.ifBlank { "Titolo nuova attività" }, color = previewText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(if (title.isBlank()) stringResource(R.string.editor_preview_title) else title, color = previewText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             if (note.isNotBlank()) Text("📝 $note", color = previewMuted, fontSize = 12.sp, maxLines = 1)
             HorizontalDivider(color = previewMuted.copy(alpha = 0.25f))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -495,8 +502,8 @@ private fun TimeField(label: String, value: String, optional: Boolean = false, o
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
-        placeholder = { Text(if (optional) "00:00 — facoltativo" else "00:00 — formato 24 ore") },
-        trailingIcon = { TextButton(onClick = { pickerOpen = true }) { Text("Scegli", color = Gold) } },
+        placeholder = { Text(if (optional) stringResource(R.string.task_editor_00_00_facoltativo) else stringResource(R.string.task_editor_00_00_formato_24_ore)) },
+        trailingIcon = { TextButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.task_editor_scegli), color = Gold) } },
         modifier = modifier.fillMaxWidth(),
         singleLine = true,
         shape = RoundedCornerShape(16.dp),
@@ -511,15 +518,15 @@ private fun TimeField(label: String, value: String, optional: Boolean = false, o
             AlertDialog(
             onDismissRequest = { pickerOpen = false },
             containerColor = CardBlue,
-            title = { Text("Scegli l'orario", color = MainText) },
+            title = { Text(stringResource(R.string.task_editor_scegli_l_orario), color = MainText) },
             text = { TimePicker(state = pickerState) },
             confirmButton = {
                 TextButton(onClick = {
                     onValueChange(String.format(Locale.ITALY, "%02d:%02d", pickerState.hour, pickerState.minute))
                     pickerOpen = false
-                }) { Text("Conferma", color = Gold) }
+                }) { Text(stringResource(R.string.task_editor_conferma), color = Gold) }
             },
-            dismissButton = { TextButton(onClick = { pickerOpen = false }) { Text("Annulla", color = SoftText) } }
+            dismissButton = { TextButton(onClick = { pickerOpen = false }) { Text(stringResource(R.string.task_editor_annulla), color = SoftText) } }
             )
         }
     }
@@ -528,8 +535,8 @@ private fun TimeField(label: String, value: String, optional: Boolean = false, o
 @Composable
 private fun TaskColorPicker(selectedColor: String, onSelected: (String) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("Colore della card", color = MainText, fontWeight = FontWeight.SemiBold)
-        Text(TaskCardColorOptions.firstOrNull { it.first == selectedColor }?.second ?: "Predefinito", color = SoftText, fontSize = 12.sp)
+        Text(stringResource(R.string.task_editor_colore_della_card), color = MainText, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(TaskCardColorOptions.firstOrNull { it.first == selectedColor }?.second ?: R.string.card_color_default), color = SoftText, fontSize = 12.sp)
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         TaskCardColorOptions.forEach { (color, label) ->
@@ -585,8 +592,8 @@ private fun CategoryField(
     val categories = standardCategories + customCategories.filter { it !in standardCategories }
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text("Categoria", color = MainText, fontWeight = FontWeight.SemiBold)
-        TextButton(onClick = { customDialogOpen = true }) { Text("+ Nuova categoria", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        Text(stringResource(R.string.task_editor_categoria), color = MainText, fontWeight = FontWeight.SemiBold)
+        TextButton(onClick = { customDialogOpen = true }) { Text(stringResource(R.string.task_editor_nuova_categoria), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         categories.chunked(2).forEach { row ->
@@ -612,24 +619,24 @@ private fun CategoryField(
         AlertDialog(
             onDismissRequest = { customDialogOpen = false },
             containerColor = CardBlue,
-            title = { Text("Nuova categoria", color = MainText) },
+            title = { Text(stringResource(R.string.task_editor_nuova_categoria_2), color = MainText) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = customName,
                         onValueChange = { customName = it },
-                        label = { Text("Nome della categoria") },
-                        placeholder = { Text("Es. Salute") },
+                        label = { Text(stringResource(R.string.task_editor_nome_della_categoria)) },
+                        placeholder = { Text(stringResource(R.string.task_editor_es_salute)) },
                         singleLine = true,
                         colors = editorFieldColors()
                     )
-                    Text("Scegli un'icona", color = SoftText, fontSize = 13.sp)
+                    Text(stringResource(R.string.task_editor_scegli_un_icona), color = SoftText, fontSize = 13.sp)
                     CustomCategoryIconPicker(selectedIcon = customIcon, onSelected = { customIcon = it })
                     OutlinedTextField(
                         value = customIcon,
                         onValueChange = { customIcon = it },
-                        label = { Text("Oppure usa una tua emoji") },
-                        placeholder = { Text("Es. 🎧") },
+                        label = { Text(stringResource(R.string.task_editor_oppure_usa_una_tua_emoji)) },
+                        placeholder = { Text(stringResource(R.string.task_editor_es)) },
                         singleLine = true,
                         colors = editorFieldColors()
                     )
@@ -644,24 +651,24 @@ private fun CategoryField(
                         customIcon = CustomCategoryIconOptions.first()
                         customDialogOpen = false
                     }
-                }) { Text("Aggiungi", color = Gold) }
+                }) { Text(stringResource(R.string.task_editor_aggiungi), color = Gold) }
             },
-            dismissButton = { TextButton(onClick = { customDialogOpen = false }) { Text("Annulla", color = SoftText) } }
+            dismissButton = { TextButton(onClick = { customDialogOpen = false }) { Text(stringResource(R.string.task_editor_annulla), color = SoftText) } }
         )
     }
     categoryToDelete?.let { category ->
         AlertDialog(
             onDismissRequest = { categoryToDelete = null },
             containerColor = CardBlue,
-            title = { Text("Eliminare $category?", color = MainText) },
-            text = { Text("La categoria sparirà dall'elenco, ma le attività già associate non verranno cancellate.", color = SoftText) },
+            title = { Text(stringResource(R.string.task_editor_eliminare, category), color = MainText) },
+            text = { Text(stringResource(R.string.task_editor_la_categoria_sparira_dall_elenco_ma_le_attivi), color = SoftText) },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteCustomCategory(category)
                     categoryToDelete = null
-                }) { Text("Elimina", color = Danger) }
+                }) { Text(stringResource(R.string.task_editor_elimina), color = Danger) }
             },
-            dismissButton = { TextButton(onClick = { categoryToDelete = null }) { Text("Annulla", color = SoftText) } }
+            dismissButton = { TextButton(onClick = { categoryToDelete = null }) { Text(stringResource(R.string.task_editor_annulla), color = SoftText) } }
         )
     }
 }

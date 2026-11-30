@@ -1,5 +1,7 @@
 package com.example.taskorganizer
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -55,12 +57,12 @@ fun OpeningScreen() {
         ) {
             Image(
                 painter = painterResource(R.drawable.splash_mark_transparent),
-                contentDescription = "Task Organizer",
+                contentDescription = stringResource(R.string.app_name),
                 modifier = Modifier.size(210.dp),
                 contentScale = ContentScale.Fit
             )
-            Text("Task Organizer", color = MainText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Sto preparando tutto", color = SoftText, fontSize = 13.sp)
+            Text(stringResource(R.string.onboardings_task_organizer), color = MainText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.onboardings_sto_preparando_tutto), color = SoftText, fontSize = 13.sp)
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth(0.46f).height(5.dp),
@@ -76,26 +78,26 @@ fun PrivacyConsentScreen(onContinueAsGuest: () -> Unit) {
     var confirmed by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize().organizerBackground()) {
         PageColumn(safeBottom = true, safeTop = true) {
-            Text("Prima di iniziare", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("La tua privacy viene prima dell'organizzazione.", color = SoftText)
+            Text(stringResource(R.string.onboardings_prima_di_iniziare), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.onboardings_la_tua_privacy_viene_prima_dell_organizzazion), color = SoftText)
             InfoCard(
-                "I tuoi dati restano qui",
-                "Attività, note, liste e categorie restano sul telefono in un archivio cifrato per ogni profilo. Il PIN non viene salvato in chiaro. Questi dati non vengono inviati agli sviluppatori.",
-                "Solo sul telefono"
+                stringResource(R.string.onboardings_i_tuoi_dati_restano_qui),
+                stringResource(R.string.onboardings_attivita_note_liste_e_categorie_restano_sul_t),
+                stringResource(R.string.onboardings_solo_sul_telefono)
             )
             InfoCard(
-                "Account facoltativo",
-                "Puoi accedere con Google oppure continuare come ospite. L'accesso non carica automaticamente le tue attività: il backup cifrato si crea manualmente.",
-                "Potrai decidere in seguito"
+                stringResource(R.string.onboardings_account_facoltativo),
+                stringResource(R.string.onboardings_puoi_accedere_con_google_oppure_continuare_co),
+                stringResource(R.string.onboardings_potrai_decidere_in_seguito)
             )
             InfoCard(
-                "Niente pubblicità o tracciamento",
-                "Non vendiamo dati, non mostriamo pubblicità e non analizziamo le tue attività.",
-                "Trasparenza"
+                stringResource(R.string.onboardings_niente_pubblicita_o_tracciamento),
+                stringResource(R.string.onboardings_non_vendiamo_dati_non_mostriamo_pubblicita_e),
+                stringResource(R.string.onboardings_trasparenza)
             )
             Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
-                Text("Ho letto come vengono trattati i miei dati.", color = MainText, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
+                Text(stringResource(R.string.onboardings_ho_letto_come_vengono_trattati_i_miei_dati), color = MainText, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
             }
             Button(
                 onClick = onContinueAsGuest,
@@ -103,8 +105,8 @@ fun PrivacyConsentScreen(onContinueAsGuest: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-            ) { Text("Continua come ospite", fontWeight = FontWeight.Bold) }
-            Text("Potrai aggiungere un account in qualsiasi momento dalla scheda Account.", color = SoftText, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            ) { Text(stringResource(R.string.onboardings_continua_come_ospite), fontWeight = FontWeight.Bold) }
+            Text(stringResource(R.string.onboardings_potrai_aggiungere_un_account_in_qualsiasi_mom), color = SoftText, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
 }
@@ -115,41 +117,41 @@ fun ArchiveRecoveryScreen(onRetry: () -> Unit, onStartFresh: (onFinished: (Boole
     var recoveryError by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize().organizerBackground()) {
         PageColumn(safeBottom = true, safeTop = true) {
-            Text("Archivio da recuperare", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Task Organizer non riesce a leggere l'archivio locale. Per proteggere le tue attività non abbiamo modificato né cancellato nulla.", color = SoftText)
+            Text(stringResource(R.string.onboardings_archivio_da_recuperare), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.onboardings_task_organizer_non_riesce_a_leggere_l_archivi), color = SoftText)
             InfoCard(
-                "I dati restano al sicuro",
-                "Potrebbe trattarsi di un file danneggiato o di una chiave di sicurezza non più disponibile sul telefono. Puoi riprovare oppure iniziare con un archivio nuovo.",
-                "Nessuna cancellazione automatica"
+                stringResource(R.string.onboardings_i_dati_restano_al_sicuro),
+                stringResource(R.string.onboardings_potrebbe_trattarsi_di_un_file_danneggiato_o_d),
+                stringResource(R.string.onboardings_nessuna_cancellazione_automatica)
             )
             Button(
                 onClick = { recoveryError = false; onRetry() },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-            ) { Text("Riprova", fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.onboardings_riprova), fontWeight = FontWeight.Bold) }
             OutlinedButton(
                 onClick = { showConfirmation = true },
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp)
-            ) { Text("Inizia con un nuovo archivio", color = MainText) }
+            ) { Text(stringResource(R.string.onboardings_inizia_con_un_nuovo_archivio), color = MainText) }
             if (recoveryError) {
-                Text("Non è stato possibile preparare una copia di sicurezza. I tuoi dati non sono stati toccati.", color = Danger, fontSize = 13.sp)
+                Text(stringResource(R.string.onboardings_non_e_stato_possibile_preparare_una_copia_di), color = Danger, fontSize = 13.sp)
             }
         }
     }
     if (showConfirmation) {
         AlertDialog(
             onDismissRequest = { showConfirmation = false },
-            title = { Text("Iniziare da zero?", color = MainText) },
-            text = { Text("Prima conserveremo una copia dell'archivio non leggibile sul telefono. Solo dopo verrà creato un nuovo archivio vuoto.", color = SoftText) },
+            title = { Text(stringResource(R.string.onboardings_iniziare_da_zero), color = MainText) },
+            text = { Text(stringResource(R.string.onboardings_prima_conserveremo_una_copia_dell_archivio_no), color = SoftText) },
             confirmButton = {
                 TextButton(onClick = {
                     showConfirmation = false
                     onStartFresh { succeeded -> recoveryError = !succeeded }
-                }) { Text("Conserva copia e continua", color = Gold) }
+                }) { Text(stringResource(R.string.onboardings_conserva_copia_e_continua), color = Gold) }
             },
-            dismissButton = { TextButton(onClick = { showConfirmation = false }) { Text("Annulla", color = SoftText) } }
+            dismissButton = { TextButton(onClick = { showConfirmation = false }) { Text(stringResource(R.string.onboardings_annulla), color = SoftText) } }
         )
     }
 }

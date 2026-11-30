@@ -81,10 +81,10 @@ class ReminderTimingTest {
     @Test
     fun notificationTextUsesTheActualRemainingTimeAndAvoidsClaimingLateEventsAreNow() {
         val day = 24L * 60 * 60 * 1000
-        assertEquals("Manca un giorno a: Visita", ReminderTiming.notificationText(day, 0, "Visita"))
-        assertEquals("Tra 15 min: Visita", ReminderTiming.notificationText(15 * 60_000L, 0, "Visita"))
-        assertEquals("È il momento di: Visita", ReminderTiming.notificationText(1_000L, 1_000L, "Visita"))
-        assertEquals("Promemoria: Visita", ReminderTiming.notificationText(1_000L, 61_001L, "Visita"))
+        assertEquals("tomorrow: Visita", ReminderTiming.notificationText(day, 0, "Visita", testReminderText))
+        assertEquals("upcoming: minutes 15: Visita", ReminderTiming.notificationText(15 * 60_000L, 0, "Visita", testReminderText))
+        assertEquals("due: Visita", ReminderTiming.notificationText(1_000L, 1_000L, "Visita", testReminderText))
+        assertEquals("late: Visita", ReminderTiming.notificationText(1_000L, 61_001L, "Visita", testReminderText))
     }
 
     @Test
@@ -111,11 +111,23 @@ class ReminderTimingTest {
 
     @Test
     fun formatsTheActualTimeRemaining() {
-        assertEquals("Ora", ReminderTiming.remainingLabel(startAt = 1_000L, now = 1_000L))
-        assertEquals("Tra 10 min", ReminderTiming.remainingLabel(startAt = 600_000L, now = 0L))
-        assertEquals("Tra 1 ora", ReminderTiming.remainingLabel(startAt = 3_600_000L, now = 0L))
-        assertEquals("Tra 1 h e 5 min", ReminderTiming.remainingLabel(startAt = 3_900_000L, now = 0L))
+        assertEquals("now", ReminderTiming.remainingLabel(startAt = 1_000L, now = 1_000L, text = testReminderText))
+        assertEquals("minutes 10", ReminderTiming.remainingLabel(startAt = 600_000L, now = 0L, text = testReminderText))
+        assertEquals("hours 1", ReminderTiming.remainingLabel(startAt = 3_600_000L, now = 0L, text = testReminderText))
+        assertEquals("hours 1 minutes 5", ReminderTiming.remainingLabel(startAt = 3_900_000L, now = 0L, text = testReminderText))
     }
+}
+
+private val testReminderText = object : ReminderText {
+    override fun now() = "now"
+    override fun days(value: Long) = "days $value"
+    override fun minutes(value: Long) = "minutes $value"
+    override fun hours(value: Long) = "hours $value"
+    override fun hoursMinutes(hours: Long, minutes: Long) = "hours $hours minutes $minutes"
+    override fun late(title: String) = "late: $title"
+    override fun due(title: String) = "due: $title"
+    override fun tomorrow(title: String) = "tomorrow: $title"
+    override fun upcoming(label: String, title: String) = "upcoming: $label: $title"
 }
 
 class PinAttemptPolicyTest {
@@ -441,9 +453,12 @@ class TimeLogCalculationTest {
     fun exportsCsvSafelyForQuotesNewlinesAndSpreadsheetFormulas() {
         val csv = workCsv(
             listOf(WorkLogEntry(date = "2026-11-20", startTime = "09:00", endTime = "10:00", notes = "=SUM(A1:A2) \"test\"\nriga due")),
-            rateCents = 1_500L
+            rateCents = 1_500L,
+            header = "Data;Ora inizio;Ora fine;Pausa (min);Ore nette;Tariffa oraria (€);Guadagno (€);Note"
         )
 
+        assertTrue(csv.startsWith("Data;Ora inizio;Ora fine;Pausa (min);Ore nette;Tariffa oraria (€);Guadagno (€);Note\n"))
+        assertTrue(csv.contains("2026-11-20;09:00;10:00;0;1,0;15,0;15,0;"))
         assertTrue(csv.contains("\"'=SUM(A1:A2) \"\"test\"\"\nriga due\""))
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -60,6 +61,7 @@ internal fun BackupScreen(
     onImported: (TaskArchive, (Result<ArchiveRestoreOutcome>) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var exportPassword by remember { mutableStateOf("") }
     var exportConfirmation by remember { mutableStateOf("") }
@@ -75,17 +77,17 @@ internal fun BackupScreen(
         val result = withContext(Dispatchers.IO) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use(::readBackupBytes)
-                    ?: error("Non è stato possibile leggere il file scelto.")
+                    ?: error(resources.getString(R.string.backup_file_read_error))
             }
         }
         working = false
         result.onSuccess {
             importedBytes = it
             importPassword = ""
-            message = "File selezionato. Inserisci la password del backup per controllarlo e ripristinarlo."
+            message = resources.getString(R.string.backup_message_file_selezionato_inserisci_la_password_del_ba)
         }.onFailure {
             importedBytes = null
-            message = "Il file non può essere letto: scegli un backup di Task Organizer integro."
+            message = resources.getString(R.string.backup_message_il_file_non_puo_essere_letto_scegli_un_backup)
         }
         // Clear the hand-off only after the read finishes. Clearing it before this point
         // changes the LaunchedEffect key and cancels the read, leaving the loader visible.
@@ -99,9 +101,9 @@ internal fun BackupScreen(
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }.getOrDefault(false)
             }
             message = if (deleted) {
-                "Backup non creato: la richiesta è stata interrotta e il file vuoto è stato rimosso."
+                resources.getString(R.string.backup_export_interrupted_removed)
             } else {
-                "Backup non creato: la richiesta è stata interrotta. Se vedi un file vuoto nella cartella scelta, puoi eliminarlo."
+                resources.getString(R.string.backup_export_interrupted_keep)
             }
             onExportUriHandled()
             return@LaunchedEffect
@@ -114,7 +116,7 @@ internal fun BackupScreen(
                     context.contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(encrypted)
                         output.flush()
-                    } ?: error("Non è stato possibile creare il file scelto.")
+                    } ?: error(resources.getString(R.string.backup_file_create_error))
                     val savedBytes = context.contentResolver.openInputStream(uri)?.use { input ->
                         val buffer = ByteArray(8 * 1024)
                         var total = 0L
@@ -125,7 +127,7 @@ internal fun BackupScreen(
                         }
                         total
                     } ?: 0L
-                    check(savedBytes > 0L) { "Il file di backup risulta vuoto." }
+                    check(savedBytes > 0L) { resources.getString(R.string.backup_file_empty_error) }
                 } finally {
                     password.fill('\u0000')
                 }
@@ -136,29 +138,29 @@ internal fun BackupScreen(
             exportPassword = ""
             exportConfirmation = ""
             message = if (onExportSucceeded()) {
-                "Backup creato. Conservalo in un luogo sicuro: senza la password non potrà essere recuperato."
+                resources.getString(R.string.backup_export_success)
             } else {
-                context.getString(R.string.backup_saved_reminder_not_recorded)
+                resources.getString(R.string.backup_saved_reminder_not_recorded)
             }
         }.onFailure {
-            message = "Non è stato possibile creare il backup. Controlla lo spazio disponibile e riprova."
+            message = resources.getString(R.string.backup_message_non_e_stato_possibile_creare_il_backup_contro)
         }
         onExportUriHandled()
     }
 
     Box(modifier = Modifier.fillMaxSize().organizerBackground()) {
         PageColumn(safeBottom = true, safeTop = true) {
-            TextButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) { Text("← Torna alle opzioni", color = Gold) }
-            Text("Backup cifrato", color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) { Text(stringResource(R.string.backup_torna_alle_opzioni), color = Gold) }
+            Text(stringResource(R.string.backup_backup_cifrato), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.backup_profile_contents), color = SoftText)
-            InfoCard("La password è solo tua", "Non viene salvata nell'app e non può essere recuperata. Puoi conservare il file dove preferisci, anche su Drive o OneDrive.", "Protetto")
+            InfoCard(stringResource(R.string.backup_la_password_e_solo_tua), stringResource(R.string.backup_non_viene_salvata_nell_app_e_non_puo_essere_r), stringResource(R.string.backup_protetto))
 
-            Text("CREA UNA COPIA", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.backup_crea_una_copia), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = exportPassword,
                 onValueChange = { exportPassword = it },
-                label = { Text("Password del backup") },
-                placeholder = { Text("Almeno 8 caratteri") },
+                label = { Text(stringResource(R.string.backup_password_del_backup)) },
+                placeholder = { Text(stringResource(R.string.backup_almeno_8_caratteri)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -167,9 +169,9 @@ internal fun BackupScreen(
             )
             Text(
                 text = if (exportPassword.length < 8) {
-                    "Scegli almeno 8 caratteri (${exportPassword.length}/8)."
+                    stringResource(R.string.backup_password_length, exportPassword.length)
                 } else {
-                    "Password valida."
+                    stringResource(R.string.backup_password_valid)
                 },
                 color = if (exportPassword.length < 8) SoftText else Success,
                 fontSize = 12.sp
@@ -177,7 +179,7 @@ internal fun BackupScreen(
             OutlinedTextField(
                 value = exportConfirmation,
                 onValueChange = { exportConfirmation = it },
-                label = { Text("Ripeti la password") },
+                label = { Text(stringResource(R.string.backup_ripeti_la_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -186,9 +188,9 @@ internal fun BackupScreen(
             )
             Text(
                 text = when {
-                    exportConfirmation.isEmpty() -> "Ripeti la password per confermarla."
-                    exportConfirmation != exportPassword -> "Le password non coincidono."
-                    else -> "Le password coincidono."
+                    exportConfirmation.isEmpty() -> stringResource(R.string.backup_confirm_password_prompt)
+                    exportConfirmation != exportPassword -> stringResource(R.string.backup_passwords_differ)
+                    else -> stringResource(R.string.backup_passwords_match)
                 },
                 color = when {
                     exportConfirmation.isEmpty() -> SoftText
@@ -197,12 +199,12 @@ internal fun BackupScreen(
                 },
                 fontSize = 12.sp
             )
-            Text("Per una protezione migliore scegli una frase lunga e unica, non una password breve.", color = SoftText, fontSize = 12.sp)
+            Text(stringResource(R.string.backup_per_una_protezione_migliore_scegli_una_frase), color = SoftText, fontSize = 12.sp)
             Button(
                 onClick = {
                     when {
-                        exportPassword.length < 8 -> message = "Scegli una password di almeno 8 caratteri."
-                        exportPassword != exportConfirmation -> message = "Le due password non coincidono."
+                        exportPassword.length < 8 -> message = resources.getString(R.string.backup_message_scegli_una_password_di_almeno_8_caratteri)
+                        exportPassword != exportConfirmation -> message = resources.getString(R.string.backup_message_le_due_password_non_coincidono)
                         else -> {
                             onCreateExport("task-organizer-backup-${LocalDate.now()}.tob", exportPassword.toCharArray())
                         }
@@ -212,17 +214,17 @@ internal fun BackupScreen(
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-            ) { Text("Crea backup", fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.backup_crea_backup), fontWeight = FontWeight.Bold) }
 
             HorizontalDivider(color = CardBlueLight)
-            Text("RIPRISTINA UNA COPIA", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Text("Scegli un file .tob. Se hai il PIN attivo, al rientro dall'archivio Android dovrai sbloccare l'app.", color = SoftText, fontSize = 13.sp)
+            Text(stringResource(R.string.backup_ripristina_una_copia), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.backup_scegli_un_file_tob_se_hai_il_pin_attivo_al_ri), color = SoftText, fontSize = 13.sp)
             OutlinedButton(
                 onClick = onChooseImport,
                 enabled = !working,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 shape = RoundedCornerShape(16.dp)
-            ) { Text("Scegli il backup da ripristinare", color = Gold, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.backup_scegli_il_backup_da_ripristinare), color = Gold, fontWeight = FontWeight.Bold) }
             if (importedBytes != null) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CardBlueLight),
@@ -230,15 +232,15 @@ internal fun BackupScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Backup selezionato", color = MainText, fontWeight = FontWeight.Bold)
-                        Text("Inserisci la password scelta al momento della creazione. Le attività, liste e categorie attuali verranno sostituite.", color = SoftText, fontSize = 13.sp)
+                        Text(stringResource(R.string.backup_backup_selezionato), color = MainText, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.backup_inserisci_la_password_scelta_al_momento_della), color = SoftText, fontSize = 13.sp)
                     }
                 }
                 OutlinedTextField(
                     value = importPassword,
                     onValueChange = { importPassword = it },
-                    label = { Text("Password del backup") },
-                    placeholder = { Text("La password scelta durante la creazione") },
+                    label = { Text(stringResource(R.string.backup_password_del_backup)) },
+                    placeholder = { Text(stringResource(R.string.backup_la_password_scelta_durante_la_creazione)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -247,9 +249,9 @@ internal fun BackupScreen(
                 )
                 Text(
                     text = if (importPassword.length < 8) {
-                        "Inserisci almeno 8 caratteri (${importPassword.length}/8). Non è il PIN dell'app."
+                        stringResource(R.string.backup_import_password_length, importPassword.length)
                     } else {
-                        "Password pronta. Il ripristino sostituirà i dati attuali."
+                        stringResource(R.string.backup_import_password_ready)
                     },
                     color = if (importPassword.length < 8) SoftText else Success,
                     fontSize = 12.sp
@@ -258,7 +260,7 @@ internal fun BackupScreen(
                     onClick = {
                         val data = importedBytes
                         if (importPassword.length < 8 || data == null) {
-                            message = "Inserisci la password usata per creare il backup."
+                            message = resources.getString(R.string.backup_message_inserisci_la_password_usata_per_creare_il_bac)
                         } else {
                             working = true
                             scope.launch {
@@ -279,17 +281,17 @@ internal fun BackupScreen(
                                         working = false
                                         message = if (applied.isSuccess) {
                                             if (applied.getOrThrow().safetyCopyCreated) {
-                                                "Backup ripristinato. Una copia cifrata dei dati precedenti è stata conservata in sicurezza sul telefono."
+                                                resources.getString(R.string.backup_restored_safety_copy)
                                             } else {
-                                                "Backup ripristinato. Promemoria e widget sono stati aggiornati."
+                                                resources.getString(R.string.backup_restored_success)
                                             }
                                         } else {
-                                            "Il backup è valido, ma non è stato possibile applicarlo. I dati attuali non sono stati modificati."
+                                            resources.getString(R.string.backup_restore_error)
                                         }
                                     }
                                 }.onFailure {
                                     working = false
-                                    message = "Password errata oppure backup non valido. I dati attuali non sono stati modificati."
+                                    message = resources.getString(R.string.backup_message_password_errata_oppure_backup_non_valido_i_da)
                                 }
                             }
                         }
@@ -298,7 +300,7 @@ internal fun BackupScreen(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = MainText)
-                ) { Text("Ripristina e sostituisci i dati", fontWeight = FontWeight.Bold) }
+                ) { Text(stringResource(R.string.backup_ripristina_e_sostituisci_i_dati), fontWeight = FontWeight.Bold) }
             }
             if (working) CircularProgressIndicator(color = Gold, modifier = Modifier.align(Alignment.CenterHorizontally))
             message?.let { Text(it, color = SoftText, fontSize = 13.sp) }

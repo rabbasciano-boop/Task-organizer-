@@ -64,7 +64,7 @@ fun CalendarScreen(
     val nextMonthDescription = stringResource(R.string.next_month)
 
     LazyPageColumn {
-        item { Text("Calendario", color = MainText, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
+        item { Text(stringResource(R.string.calendar_calendario), color = MainText, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
         item {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(
@@ -73,7 +73,7 @@ fun CalendarScreen(
                 ) { Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = null, tint = Gold) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(displayedMonth.format(monthFormatter).replaceFirstChar { it.titlecase(Locale.ITALY) }, color = Gold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    TextButton(onClick = { displayedMonthValue = YearMonth.now().toString(); selectedDateValue = LocalDate.now().toString() }) { Text("Oggi", color = SoftText, fontSize = 12.sp) }
+                    TextButton(onClick = { displayedMonthValue = YearMonth.now().toString(); selectedDateValue = LocalDate.now().toString() }) { Text(stringResource(R.string.calendar_oggi), color = SoftText, fontSize = 12.sp) }
                 }
                 TextButton(
                     onClick = { displayedMonthValue = displayedMonth.plusMonths(1).toString() },
@@ -85,8 +85,8 @@ fun CalendarScreen(
             Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(20.dp)) {
                 Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        listOf("L", "M", "M", "G", "V", "S", "D").forEach { day ->
-                            Text(day, modifier = Modifier.weight(1f), color = Gold, fontSize = 12.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                        listOf(R.string.weekday_mon_short, R.string.weekday_tue_short, R.string.weekday_wed_short, R.string.weekday_thu_short, R.string.weekday_fri_short, R.string.weekday_sat_short, R.string.weekday_sun_short).forEach { day ->
+                            Text(stringResource(day), modifier = Modifier.weight(1f), color = Gold, fontSize = 12.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                         }
                     }
                     gridCells.chunked(7).forEach { week ->
@@ -105,7 +105,7 @@ fun CalendarScreen(
         }
         item { Text(formatItalianDate(selectedDate.toString()), color = MainText, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
         if (selectedTasks.isEmpty()) {
-            item { EmptyState("Nessun impegno", "Non hai attività previste per questo giorno.") }
+            item { EmptyState(stringResource(R.string.calendar_nessun_impegno), stringResource(R.string.calendar_non_hai_attivita_previste_per_questo_giorno)) }
         } else {
             items(selectedTasks, key = { it.id }) { task ->
                 CompactTaskCard(task, onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) })
@@ -113,7 +113,7 @@ fun CalendarScreen(
         }
         item {
             OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                Text("+ Nuova attività", color = Gold, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.calendar_nuova_attivita), color = Gold, fontWeight = FontWeight.Bold)
             }
         }
     }

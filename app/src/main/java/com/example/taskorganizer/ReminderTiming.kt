@@ -2,6 +2,18 @@ package com.example.taskorganizer
 
 import kotlin.math.max
 
+internal interface ReminderText {
+    fun now(): String
+    fun days(value: Long): String
+    fun minutes(value: Long): String
+    fun hours(value: Long): String
+    fun hoursMinutes(hours: Long, minutes: Long): String
+    fun late(title: String): String
+    fun due(title: String): String
+    fun tomorrow(title: String): String
+    fun upcoming(label: String, title: String): String
+}
+
 /** Pure reminder calculations, kept separate so they can be tested without Android services. */
 internal object ReminderTiming {
     private const val MAX_SCHEDULED_REMINDERS = 48
@@ -28,26 +40,26 @@ internal object ReminderTiming {
         else allTriggers.take(MAX_SCHEDULED_REMINDERS - 1) + startAt
     }
 
-    fun remainingLabel(startAt: Long, now: Long): String {
+    fun remainingLabel(startAt: Long, now: Long, text: ReminderText): String {
         val remaining = max(0L, startAt - now)
-        if (remaining < MINUTE_MILLIS) return "Ora"
+        if (remaining < MINUTE_MILLIS) return text.now()
         val minutes = (remaining + MINUTE_MILLIS - 1) / MINUTE_MILLIS
         return when {
-            minutes == 1_440L -> "Tra 1 giorno"
-            minutes > 1_440L && minutes % 1_440L == 0L -> "Tra ${minutes / 1_440} giorni"
-            minutes < 60 -> "Tra $minutes min"
-            minutes % 60L == 0L -> "Tra ${minutes / 60} ${if (minutes == 60L) "ora" else "ore"}"
-            else -> "Tra ${minutes / 60} h e ${minutes % 60} min"
+            minutes >= 1_440L && minutes % 1_440L == 0L -> text.days(minutes / 1_440)
+            minutes < 60 -> text.minutes(minutes)
+            minutes % 60L == 0L -> text.hours(minutes / 60)
+            else -> text.hoursMinutes(minutes / 60, minutes % 60)
         }
     }
 
-    fun notificationText(startAt: Long, now: Long, title: String): String {
-        val label = remainingLabel(startAt, now)
+    fun notificationText(startAt: Long, now: Long, title: String, text: ReminderText): String {
+        val remaining = max(0L, startAt - now)
+        val minutes = if (remaining < MINUTE_MILLIS) 0 else (remaining + MINUTE_MILLIS - 1) / MINUTE_MILLIS
         return when {
-            startAt > 0 && now - startAt >= MINUTE_MILLIS -> "Promemoria: $title"
-            label == "Ora" -> "È il momento di: $title"
-            label == "Tra 1 giorno" -> "Manca un giorno a: $title"
-            else -> "$label: $title"
+            startAt > 0 && now - startAt >= MINUTE_MILLIS -> text.late(title)
+            minutes == 0L -> text.due(title)
+            minutes == 1_440L -> text.tomorrow(title)
+            else -> text.upcoming(remainingLabel(startAt, now, text), title)
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.taskorganizer
 
+import androidx.compose.ui.res.stringResource
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -21,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -44,7 +47,11 @@ import kotlinx.coroutines.withContext
 @Composable
 fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit) {
     val context = LocalContext.current
-    val subtaskDescription = if (task.subtasks.isEmpty()) "" else ", " + context.getString(R.string.subtasks_accessibility, task.subtasks.count { it.done }, task.subtasks.size)
+    val resources = LocalResources.current
+    val subtaskDescription = if (task.subtasks.isEmpty()) "" else ", " + resources.getString(R.string.subtasks_accessibility, task.subtasks.count { it.done }, task.subtasks.size)
+    val toggleActionDescription = stringResource(if (task.completed) R.string.home_card_todo_action else R.string.home_card_complete_action)
+    val deleteActionDescription = stringResource(R.string.home_card_delete_action)
+    val taskDescription = stringResource(R.string.home_card_description, task.title, formatTimeRange(task) ?: stringResource(R.string.home_card_no_time), task.category, stringResource(if (task.completed) R.string.home_card_completed else R.string.home_card_todo), subtaskDescription)
     var dragOffset by remember(task.id) { mutableFloatStateOf(0f) }
     val threshold = with(LocalDensity.current) { 88.dp.toPx() }
     val action = when { dragOffset > 12f -> "complete"; dragOffset < -12f -> "delete"; else -> null }
@@ -61,10 +68,10 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
             else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, cardShape) else Modifier).sunsetGlow(cardShape, strong = useSunsetGradient)
         ).semantics {
             customActions = buildList {
-                add(CustomAccessibilityAction(if (task.completed) "Segna come da fare" else "Completa") { onToggle(); true })
-                add(CustomAccessibilityAction("Elimina") { onDelete(); true })
+                add(CustomAccessibilityAction(toggleActionDescription) { onToggle(); true })
+                add(CustomAccessibilityAction(deleteActionDescription) { onDelete(); true })
             }
-            contentDescription = "${task.title}, ${formatTimeRange(task) ?: "senza orario"}, ${task.category}, ${if (task.completed) "completata" else "da fare"}$subtaskDescription"
+            contentDescription = taskDescription
             role = Role.Button
         }.pointerInput(task.id, task.completed) {
             detectHorizontalDragGestures(
@@ -84,14 +91,15 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                 } else {
                     androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_delete), contentDescription = null, tint = MainText, modifier = Modifier.size(20.dp))
                 }
-                Text(if (action == "complete") "Completata" else "Elimina", color = if (action == "complete") NightBlue else MainText, modifier = Modifier.padding(start = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (action == "complete") stringResource(R.string.home_components_completata) else stringResource(R.string.home_components_elimina), color = if (action == "complete") NightBlue else MainText, modifier = Modifier.padding(start = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(categoryIcon(task.category, task.categoryIcon), fontSize = 24.sp)
                 Column(Modifier.weight(1f)) {
                     Text(task.title, color = if (task.completed) mutedColor else titleColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None)
-                    Text(listOfNotNull(formatTimeRange(task), task.category, subtaskCount(task.subtasks)).joinToString(" • ").ifBlank { "Senza orario" }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    val noTimeLabel = stringResource(R.string.home_card_no_time_titlecase)
+                    Text(listOfNotNull(formatTimeRange(task), task.category, subtaskCount(task.subtasks)).joinToString(" • ").ifBlank { noTimeLabel }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
                 Box(Modifier.size(48.dp).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
                     val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
@@ -111,11 +119,12 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
 
 @Composable
 fun AccountAvatar(photoUrl: String?, initial: String, onClick: () -> Unit) {
+    val openAccountDescription = stringResource(R.string.home_open_account_menu)
     var profileImage by remember(photoUrl) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(photoUrl) { profileImage = photoUrl?.let { address -> withContext(Dispatchers.IO) { loadProfileImage(address) } } }
-    Card(colors = CardDefaults.cardColors(containerColor = Success.copy(alpha = 0.14f)), shape = RoundedCornerShape(50.dp), modifier = Modifier.size(42.dp).clickable(onClick = onClick).semantics { contentDescription = "Apri menu account"; role = Role.Button }) {
+    Card(colors = CardDefaults.cardColors(containerColor = Success.copy(alpha = 0.14f)), shape = RoundedCornerShape(50.dp), modifier = Modifier.size(42.dp).clickable(onClick = onClick).semantics { contentDescription = openAccountDescription; role = Role.Button }) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            profileImage?.let { image -> Image(image.asImageBitmap(), "Account Google collegato", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            profileImage?.let { image -> Image(image.asImageBitmap(), stringResource(R.string.home_google_account_connected), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                 ?: Text(initial, color = Success, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }
