@@ -441,10 +441,10 @@ private fun TaskEditorPreview(
     Card(modifier = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(previewShape, strong = true).sunsetTaskSurface(cardColor, previewShape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(cardColor, previewShape) else Modifier).sunsetGlow(previewShape, strong = useSunsetGradient), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(listOfNotNull(categoryDisplay(category, categoryIcon), subtaskCount(subtasks)).joinToString(" · "), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(listOfNotNull(categoryDisplay(LocalResources.current, category, categoryIcon), subtaskCount(subtasks)).joinToString(" · "), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     if (alarmEnabled) Text(stringResource(R.string.task_editor_sveglia), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(priority, color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(priorityLabel(LocalResources.current, priority), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Text(if (title.isBlank()) stringResource(R.string.editor_preview_title) else title, color = previewText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
@@ -608,7 +608,7 @@ private fun CategoryField(
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(categoryDisplay(category, customCategoryIcons[category]), color = if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(categoryDisplay(LocalResources.current, category, customCategoryIcons[category]), color = if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
                 repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }

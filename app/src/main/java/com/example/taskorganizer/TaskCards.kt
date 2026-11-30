@@ -17,6 +17,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,7 +47,7 @@ fun CompactTaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Uni
             Spacer(Modifier.size(4.dp))
             Column(modifier = Modifier.weight(1f).clickable(onClick = onEdit)) {
                 Text(task.title, color = if (useSunsetGradient) taskCardTextColor(task) else if (task.completed) SoftText else MainText, fontWeight = FontWeight.Bold)
-                Text(listOfNotNull(formatTimeRange(task), categoryDisplay(task.category, task.categoryIcon), subtaskCount(task.subtasks)).joinToString(" · "), color = if (useSunsetGradient) taskCardMutedColor(task) else SoftText, fontSize = 13.sp)
+                Text(listOfNotNull(formatTimeRange(task), categoryDisplay(LocalResources.current, task.category, task.categoryIcon), subtaskCount(task.subtasks)).joinToString(" · "), color = if (useSunsetGradient) taskCardMutedColor(task) else SoftText, fontSize = 13.sp)
             }
         }
     }
@@ -82,8 +83,8 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
                     Text("${formatItalianDate(task.date)}${formatTimeRange(task)?.let { " · $it" } ?: ""}", color = mutedColor, fontSize = 13.sp)
                 }
             }
-            Text(listOfNotNull(categoryDisplay(task.category, task.categoryIcon), subtaskCount(task.subtasks), stringResource(R.string.task_card_priority, task.priority.lowercase())).joinToString(" · "), color = cardActionColor ?: Gold, fontSize = 13.sp)
-            task.examStatus?.let { Text(stringResource(R.string.task_cards_esame, it), color = cardActionColor ?: Gold, fontSize = 13.sp) }
+            Text(listOfNotNull(categoryDisplay(LocalResources.current, task.category, task.categoryIcon), subtaskCount(task.subtasks), stringResource(R.string.task_card_priority, priorityLabel(LocalResources.current, task.priority).lowercase())).joinToString(" · "), color = cardActionColor ?: Gold, fontSize = 13.sp)
+            task.examStatus?.let { Text(stringResource(R.string.task_cards_esame, examStatusLabel(LocalResources.current, it)), color = cardActionColor ?: Gold, fontSize = 13.sp) }
             if (task.note.isNotBlank()) Text(task.note, color = mutedColor, fontSize = 14.sp)
             HorizontalDivider(color = if (task.cardColor == DefaultCardColor) CardBlueLight else mutedColor.copy(alpha = 0.25f))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

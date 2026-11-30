@@ -110,6 +110,13 @@
     <string name="exam_status_to_book">Da prenotare</string>
     <string name="exam_status_booked">Prenotato</string>
     <string name="exam_status_done">Fatto</string>
+    <string name="category_study">Studio</string>
+    <string name="category_personal">Personale</string>
+    <string name="category_work">Lavoro</string>
+    <string name="category_exams">Esami</string>
+    <string name="priority_low">Bassa</string>
+    <string name="priority_medium">Media</string>
+    <string name="priority_high">Alta</string>
     <string name="home_card_completed">completata</string>
     <string name="home_card_todo">da fare</string>
     <string name="home_card_description">%1$s, %2$s, %3$s, %4$s%5$s</string>

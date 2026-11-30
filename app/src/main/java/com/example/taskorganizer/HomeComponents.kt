@@ -51,7 +51,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
     val subtaskDescription = if (task.subtasks.isEmpty()) "" else ", " + resources.getString(R.string.subtasks_accessibility, task.subtasks.count { it.done }, task.subtasks.size)
     val toggleActionDescription = stringResource(if (task.completed) R.string.home_card_todo_action else R.string.home_card_complete_action)
     val deleteActionDescription = stringResource(R.string.home_card_delete_action)
-    val taskDescription = stringResource(R.string.home_card_description, task.title, formatTimeRange(task) ?: stringResource(R.string.home_card_no_time), task.category, stringResource(if (task.completed) R.string.home_card_completed else R.string.home_card_todo), subtaskDescription)
+    val taskDescription = stringResource(R.string.home_card_description, task.title, formatTimeRange(task) ?: stringResource(R.string.home_card_no_time), categoryLabel(resources, task.category), stringResource(if (task.completed) R.string.home_card_completed else R.string.home_card_todo), subtaskDescription)
     var dragOffset by remember(task.id) { mutableFloatStateOf(0f) }
     val threshold = with(LocalDensity.current) { 88.dp.toPx() }
     val action = when { dragOffset > 12f -> "complete"; dragOffset < -12f -> "delete"; else -> null }
@@ -99,7 +99,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                 Column(Modifier.weight(1f)) {
                     Text(task.title, color = if (task.completed) mutedColor else titleColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None)
                     val noTimeLabel = stringResource(R.string.home_card_no_time_titlecase)
-                    Text(listOfNotNull(formatTimeRange(task), task.category, subtaskCount(task.subtasks)).joinToString(" • ").ifBlank { noTimeLabel }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    Text(listOfNotNull(formatTimeRange(task), categoryLabel(resources, task.category), subtaskCount(task.subtasks)).joinToString(" • ").ifBlank { noTimeLabel }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
                 Box(Modifier.size(48.dp).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
                     val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC

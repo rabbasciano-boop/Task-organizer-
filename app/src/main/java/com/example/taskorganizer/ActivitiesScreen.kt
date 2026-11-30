@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +31,7 @@ fun ActivitiesScreen(
     onRestoreMany: (Set<String>) -> Unit,
     onPermanentlyDeleteMany: (Set<String>) -> Unit
 ) {
+    val resources = LocalResources.current
     var selectedMonth by rememberSaveable { mutableStateOf("") }
     var selectedCategory by rememberSaveable { mutableStateOf("") }
     var selectedStatus by rememberSaveable { mutableStateOf("all") }
@@ -42,7 +44,7 @@ fun ActivitiesScreen(
     val categoryOptions = listOf("" to stringResource(R.string.activities_all_categories)) + tasks.map { it.category to it.categoryIcon }
         .distinctBy { it.first }
         .sortedBy { it.first }
-        .map { (category, icon) -> category to categoryDisplay(category, icon) }
+        .map { (category, icon) -> category to categoryDisplay(resources, category, icon) }
     val statusOptions = listOf("all" to stringResource(R.string.activities_status_all), "todo" to stringResource(R.string.activities_status_todo), "done" to stringResource(R.string.activities_status_done))
     val taskSnapshot = tasks.toList()
     val sortedTasks = remember(taskSnapshot, selectedMonth, selectedCategory, selectedStatus, searchQuery) {

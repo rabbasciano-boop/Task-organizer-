@@ -327,7 +327,7 @@ object TaskWidgetUpdater {
                     row.setTextColor(R.id.widget_row_title, palette.text)
                     row.setTextColor(R.id.widget_row_meta, palette.muted)
                     row.setTextViewText(R.id.widget_row_title, taskTitleForWidget(context, task, hideTaskTitles))
-                    row.setTextViewText(R.id.widget_row_meta, context.getString(R.string.widget_meta, task.category, task.time ?: context.getString(R.string.widget_no_time)))
+                    row.setTextViewText(R.id.widget_row_meta, context.getString(R.string.widget_meta, categoryLabel(context.resources, task.category), task.time ?: context.getString(R.string.widget_no_time)))
                     row.setTextViewText(R.id.widget_row_toggle, if (task.completed) "✓" else "○")
                     row.setContentDescription(R.id.widget_row_toggle, context.getString(if (task.completed) R.string.widget_mark_todo else R.string.widget_mark_done))
                     row.setTextColor(R.id.widget_row_toggle, if (task.completed) palette.success else palette.accent)
@@ -369,7 +369,7 @@ object TaskWidgetUpdater {
             views.setOnClickPendingIntent(R.id.widget_next_toggle, openAppIntent(context, addNew = true))
         } else {
             views.setTextViewText(R.id.widget_next_title, taskTitleForWidget(context, task, hideTaskTitles))
-            views.setTextViewText(R.id.widget_next_meta, context.getString(R.string.widget_next_meta_text, task.time ?: context.getString(R.string.widget_no_time), task.category))
+            views.setTextViewText(R.id.widget_next_meta, context.getString(R.string.widget_next_meta_text, task.time ?: context.getString(R.string.widget_no_time), categoryLabel(context.resources, task.category)))
             views.setTextViewText(R.id.widget_next_toggle, "○")
             views.setContentDescription(R.id.widget_next_toggle, context.getString(R.string.widget_segna_attivita_come_completata))
             views.setTextColor(R.id.widget_next_toggle, palette.accent)

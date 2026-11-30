@@ -1,5 +1,6 @@
 package com.example.taskorganizer
 
+import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.Modifier
@@ -45,7 +46,33 @@ internal fun categoryIcon(category: String, iconOverride: String? = null): Strin
     else -> "🏷️"
 }
 
-internal fun categoryDisplay(category: String, iconOverride: String? = null): String = "${categoryIcon(category, iconOverride)}  $category"
+internal fun categoryLabelId(category: String): Int? = when (category) {
+    "Studio" -> R.string.category_study
+    "Personale" -> R.string.category_personal
+    "Lavoro" -> R.string.category_work
+    "Esami" -> R.string.category_exams
+    else -> null
+}
+
+internal fun categoryLabel(resources: Resources, category: String): String =
+    categoryLabelId(category)?.let(resources::getString) ?: category
+
+internal fun categoryDisplay(resources: Resources, category: String, iconOverride: String? = null): String =
+    "${categoryIcon(category, iconOverride)}  ${categoryLabel(resources, category)}"
+
+internal fun priorityLabel(resources: Resources, priority: String): String = when (priority) {
+    "Bassa" -> resources.getString(R.string.priority_low)
+    "Media" -> resources.getString(R.string.priority_medium)
+    "Alta" -> resources.getString(R.string.priority_high)
+    else -> priority
+}
+
+internal fun examStatusLabel(resources: Resources, status: String): String = when (status) {
+    "Da prenotare" -> resources.getString(R.string.exam_status_to_book)
+    "Prenotato" -> resources.getString(R.string.exam_status_booked)
+    "Fatto" -> resources.getString(R.string.exam_status_done)
+    else -> status
+}
 
 private fun themedBackgroundBrush(): Brush? = when (OrganizerPalette.currentTheme) {
     OrganizerTheme.AURORA_MIDNIGHT -> Brush.linearGradient(
