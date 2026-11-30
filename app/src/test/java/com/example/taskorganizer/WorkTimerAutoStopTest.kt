@@ -10,6 +10,38 @@ class WorkTimerAutoStopTest {
     private val start = Instant.parse("2026-01-10T08:00:00Z").toEpochMilli()
     private val timer = WorkTimerAutoStop(start + WORK_TIMER_LIMIT_MILLIS, 60, "Appunti", 1000L, 4)
 
+    @Test fun notificationStopSavesOnceAndRetainsNotesAndPause() {
+        val current = timer.copy(breakMinutes = 10, notes = "Nota")
+        val archive = TaskArchive(activeWorkTimerStartedAt = start, activeWorkTimerAutoStop = current)
+        val zone = ZoneId.of("UTC")
+        assertNull(stopWorkTimerFromNotification(archive, start, start + 59_000L, 60_000L, 4, zone))
+        assertNull(stopWorkTimerFromNotification(archive, start + 1, start + 3_600_000L, 3_601_000L, 4, zone))
+        val saved = stopWorkTimerFromNotification(archive, start, start + 3_600_000L, 3_601_000L, 4, zone)!!
+        assertNull(saved.activeWorkTimerStartedAt)
+        assertEquals(1, saved.workLogEntries.size)
+        assertEquals("Nota", saved.workLogEntries.single().notes)
+        assertEquals(50, saved.workLogEntries.sumOf { workMinutes(it.startTime, it.endTime, it.breakMinutes) })
+        assertFalse(saved.workLogEntries.single().autoStopped)
+        assertNull(stopWorkTimerFromNotification(saved, start, start + 3_600_000L, 3_601_000L, 4, zone))
+        val lateDraft = applyWorkTimerDraft(saved, start, 5, "Nota aggiornata")!!
+        assertEquals("Nota aggiornata", lateDraft.workLogEntries.single().notes)
+        assertEquals(5, lateDraft.workLogEntries.single().breakMinutes)
+    }
+
+    @Test fun notificationStopAtDeadlineRecordsAtMostEightHours() {
+        val archive = TaskArchive(activeWorkTimerStartedAt = start, activeWorkTimerAutoStop = timer)
+        val saved = stopWorkTimerFromNotification(archive, start, start + WORK_TIMER_LIMIT_MILLIS * 2, 1000 + WORK_TIMER_LIMIT_MILLIS * 2, 4, ZoneId.of("UTC"))!!
+        assertEquals(420, saved.workLogEntries.sumOf { workMinutes(it.startTime, it.endTime, it.breakMinutes) })
+        assertTrue(saved.workLogEntries.all { it.autoStopped })
+    }
+
+    @Test fun notificationClockUsesElapsedTimeAndRespectsTimerLimit() {
+        assertEquals(3_600_000L, liveTimerElapsed(start, timer, start + 2 * WORK_TIMER_LIMIT_MILLIS, 1000L + 3_600_000L, 4))
+        assertEquals(WORK_TIMER_LIMIT_MILLIS, liveTimerElapsed(start, timer, start + 2 * WORK_TIMER_LIMIT_MILLIS, 0L, 5))
+        assertEquals(0L, liveTimerElapsed(start, null, start - 1000L, 0L, null))
+        assertEquals(5000L, liveTimerElapsed(start, null, start + 5000L, 0L, null))
+    }
+
     @Test fun stopsOnceAndPreservesExistingEntriesAndDraft() {
         val existing = WorkLogEntry(date = "2026-01-09", startTime = "09:00", endTime = "10:00")
         val archive = TaskArchive(workLogEntries = listOf(existing), activeWorkTimerStartedAt = start, activeWorkTimerAutoStop = timer)

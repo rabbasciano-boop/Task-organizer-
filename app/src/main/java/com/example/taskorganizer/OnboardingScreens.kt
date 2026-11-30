@@ -85,7 +85,7 @@ fun PrivacyConsentScreen(onContinueAsGuest: () -> Unit) {
             )
             InfoCard(
                 "Account facoltativo",
-                "Potrai accedere con Google o Microsoft soltanto se vorrai usare backup, calendario o servizi collegati. L'accesso non caricherà automaticamente le tue attività.",
+                "Puoi accedere con Google oppure continuare come ospite. L'accesso non carica automaticamente le tue attività: il backup cifrato si crea manualmente.",
                 "Potrai decidere in seguito"
             )
             InfoCard(

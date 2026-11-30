@@ -1,4 +1,11 @@
 <resources>
+    <string name="work_timer_live_notification_title">Registro ore in corso</string>
+    <string name="work_timer_live_notification_body">Tocca per aprire Task Organizer</string>
+    <string name="work_timer_live_stop">Termina</string>
+    <string name="work_timer_live_too_short">Attendi almeno un minuto prima di terminare.</string>
+    <string name="work_timer_live_save_failed">Salvataggio non riuscito. Apri l’app e riprova.</string>
+    <string name="work_timer_live_saved_title">Registro ore salvato</string>
+    <string name="work_timer_live_saved_body">La registrazione è disponibile nell’app.</string>
     <string name="work_timer_auto_explanation">Il timer si ferma dopo 8 ore e salva la registrazione. Potrai avviarne un altro.</string>
     <string name="work_timer_legacy_explanation">Questo timer è stato avviato prima dell’aggiornamento: fermalo manualmente. I prossimi si fermeranno dopo 8 ore.</string>
     <string name="work_timer_auto_notification_title">Timer fermato automaticamente</string>

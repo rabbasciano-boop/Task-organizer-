@@ -34,8 +34,14 @@ internal fun workTimerRemaining(timer: WorkTimerAutoStop, nowWall: Long, nowElap
 
 /** Split at clock-offset transitions so an eight-hour timer keeps eight actual hours. */
 internal fun autoStoppedWorkEntries(startAt: Long, timer: WorkTimerAutoStop, zone: ZoneId): List<WorkLogEntry> {
+    return timerWorkEntriesForElapsed(startAt, WORK_TIMER_LIMIT_MILLIS, timer, zone, autoStopped = true)
+}
+
+internal fun timerWorkEntriesForElapsed(startAt: Long, durationMillis: Long, timer: WorkTimerAutoStop, zone: ZoneId, autoStopped: Boolean): List<WorkLogEntry> {
+    val wholeMinutes = (durationMillis / 60_000L).coerceIn(0L, 480L)
+    if (wholeMinutes == 0L) return emptyList()
     var cursor = Instant.ofEpochMilli(startAt).truncatedTo(ChronoUnit.MINUTES)
-    val finish = cursor.plusMillis(WORK_TIMER_LIMIT_MILLIS)
+    val finish = cursor.plus(wholeMinutes, ChronoUnit.MINUTES)
     var remainingBreak = timer.breakMinutes.coerceIn(0, 480)
     val entries = mutableListOf<WorkLogEntry>()
     while (cursor.isBefore(finish)) {
@@ -48,7 +54,7 @@ internal fun autoStoppedWorkEntries(startAt: Long, timer: WorkTimerAutoStop, zon
         val part = timerWorkEntries(localStart, localEnd, partBreak, timer.notes)
         check(part.isNotEmpty()) { "Impossibile registrare il timer automaticamente" }
         val firstIndex = entries.size
-        entries += part.mapIndexed { index, entry -> entry.copy(id = autoStoppedWorkEntryId(startAt, firstIndex + index), autoStopped = true) }
+        entries += part.mapIndexed { index, entry -> entry.copy(id = autoStoppedWorkEntryId(startAt, firstIndex + index), autoStopped = autoStopped) }
         remainingBreak -= partBreak
         cursor = end
     }
@@ -73,7 +79,7 @@ internal fun applyWorkTimerDraft(archive: TaskArchive, expectedStart: Long, brea
     if (archive.activeWorkTimerStartedAt == expectedStart && active != null) {
         return archive.copy(activeWorkTimerAutoStop = active.copy(breakMinutes = safeBreak, notes = notes))
     }
-    val parts = (0..3).mapNotNull { index -> archive.workLogEntries.firstOrNull { it.id == autoStoppedWorkEntryId(expectedStart, index) && it.autoStopped } }
+    val parts = (0..3).mapNotNull { index -> archive.workLogEntries.firstOrNull { it.id == autoStoppedWorkEntryId(expectedStart, index) } }
     if (parts.isEmpty() || parts.first().id != autoStoppedWorkEntryId(expectedStart, 0)) return null
     var remainingBreak = safeBreak
     val updated = parts.associate { entry ->
@@ -114,11 +120,13 @@ internal object WorkTimerAutoStopScheduler {
     fun synchronize(context: Context, profile: String) {
         if (!LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return
         val archive = EncryptedTaskStore(context, profileId = profile).load()
-        val startedAt = archive.activeWorkTimerStartedAt ?: return
-        val timer = archive.activeWorkTimerAutoStop ?: return // Existing pre-update timers remain manual.
+        val startedAt = archive.activeWorkTimerStartedAt ?: run { WorkTimerNotification.dismiss(context, profile); return }
+        val timer = archive.activeWorkTimerAutoStop
+        if (timer == null) { WorkTimerNotification.show(context, profile, startedAt, null); return } // Pre-update timers remain manual.
         val remaining = workTimerRemaining(timer, System.currentTimeMillis(), SystemClock.elapsedRealtime(), currentBootCount(context))
         if (remaining == 0L) { finish(context, profile, startedAt); return }
         arm(context, profile, startedAt, timer)
+        WorkTimerNotification.show(context, profile, startedAt, timer)
     }
 
     fun finish(context: Context, profile: String, startedAt: Long) {
@@ -129,6 +137,7 @@ internal object WorkTimerAutoStopScheduler {
             else stopWorkTimerIfDue(archive, startedAt, System.currentTimeMillis(), SystemClock.elapsedRealtime(), currentBootCount(context), ZoneId.systemDefault())
         }
         if (updated == null) { synchronize(context, profile); return }
+        WorkTimerNotification.dismiss(context, profile)
         runCatching { cancel(context, profile, startedAt) }.onFailure { Log.e("WorkTimerAutoStop", "Could not cancel timer alarm", it) }
         runCatching { context.sendBroadcast(Intent(ACTION_ARCHIVE_CHANGED).setPackage(context.packageName).putExtra(EXTRA_CHANGED_PROFILE, profile)) }
             .onFailure { Log.e("WorkTimerAutoStop", "Could not refresh display", it) }

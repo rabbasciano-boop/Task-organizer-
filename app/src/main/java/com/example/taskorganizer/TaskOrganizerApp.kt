@@ -131,7 +131,7 @@ internal fun TaskOrganizerApp(
     LaunchedEffect(profileId) {
         withContext(Dispatchers.IO) { runCatching { BackupReminder.schedule(context, profileId) } }
     }
-    LaunchedEffect(profileId, activeWorkTimerStartedAt, activeWorkTimerAutoStop?.deadlineAt) {
+    LaunchedEffect(profileId, activeWorkTimerStartedAt, activeWorkTimerAutoStop?.deadlineAt, notificationPermissionAllowed) {
         val timer = activeWorkTimerAutoStop
         if (activeWorkTimerStartedAt != null && timer != null) {
             withContext(Dispatchers.IO) { runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) } }
@@ -143,6 +143,10 @@ internal fun TaskOrganizerApp(
                 }
                 kotlinx.coroutines.delay(remaining.coerceAtMost(60_000L))
             }
+        } else if (activeWorkTimerStartedAt == null) {
+            WorkTimerNotification.dismiss(context, profileId)
+        } else {
+            withContext(Dispatchers.IO) { runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) } }
         }
     }
 
@@ -214,7 +218,10 @@ internal fun TaskOrganizerApp(
                             store.update { disk ->
                                 if (disk.activeWorkTimerStartedAt != null || !LocalProfiles.mayAccess(profileId, LocalProfiles.currentId(), LocalProfiles.isSwitching())) disk
                                 else { started = true; disk.copy(activeWorkTimerStartedAt = startWall, activeWorkTimerAutoStop = timer) }
-                            }.also { if (!started) WorkTimerAutoStopScheduler.cancel(context, profileId, startWall) }
+                            }.also {
+                                if (!started) WorkTimerAutoStopScheduler.cancel(context, profileId, startWall)
+                                else runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) }
+                            }
                         } catch (error: Exception) {
                             runCatching { WorkTimerAutoStopScheduler.cancel(context, profileId, startWall) }
                             throw error
@@ -235,7 +242,10 @@ internal fun TaskOrganizerApp(
                 archiveUpdateMutex.withLock {
                     when (val latest = withContext(Dispatchers.IO) {
                         store.loadSafely().also { result ->
-                            if (result is TaskArchiveLoadResult.Loaded) runCatching { BackupReminder.schedule(context, profileId) }
+                            if (result is TaskArchiveLoadResult.Loaded) {
+                                runCatching { BackupReminder.schedule(context, profileId) }
+                                runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) }
+                            }
                         }
                     }) {
                         is TaskArchiveLoadResult.Loaded -> applyArchive(latest.archive)
@@ -389,6 +399,7 @@ internal fun TaskOrganizerApp(
             result.onSuccess {
                 remindersToCancel.forEach { TaskReminderScheduler.cancel(context, it, profileId) }
                 timerToCancel?.let { WorkTimerAutoStopScheduler.cancel(context, profileId, it) }
+                WorkTimerNotification.dismiss(context, profileId)
                 BackupReminder.cancel(context, profileId)
                 backupLastAt = null
                 backupSnoozedUntil = null
@@ -473,6 +484,7 @@ internal fun TaskOrganizerApp(
                                 val restoreOutcome = store.replaceArchiveWithSafetyCopy(importedArchive)
                                 previousTasks.forEach { TaskReminderScheduler.cancel(context, it, profileId) }
                                 importedArchive.tasks.forEach { TaskReminderScheduler.schedule(context, it, profileId) }
+                                runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) }
                                 TaskWidgetUpdater.updateAll(context)
                                 restoreOutcome
                             }
@@ -631,7 +643,10 @@ internal fun TaskOrganizerApp(
                                 disk.copy(workLogEntries = disk.workLogEntries.filterNot { it.id in ids } + recordedEntries, activeWorkTimerStartedAt = null, activeWorkTimerAutoStop = null)
                             }
                         }, onFailure = { onFinished(false) }) {
-                            if (stopped) withContext(Dispatchers.IO) { WorkTimerAutoStopScheduler.cancel(context, profileId, expectedStart) }
+                            if (stopped) withContext(Dispatchers.IO) {
+                                WorkTimerNotification.dismiss(context, profileId)
+                                WorkTimerAutoStopScheduler.cancel(context, profileId, expectedStart)
+                            }
                             onFinished(stopped)
                         }
                     },

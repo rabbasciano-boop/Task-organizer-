@@ -55,6 +55,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/task_organizer_widget_large" />
         </receiver>
+        <receiver android:name=".WorkTimerStopReceiver" android:exported="false" />
         <receiver android:name=".WidgetRefreshReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

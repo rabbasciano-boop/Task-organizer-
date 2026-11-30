@@ -12,9 +12,9 @@ L'app non mostra pubblicità, non vende dati e non usa strumenti di analisi del 
 
 ## Account facoltativo
 
-L'accesso Google è facoltativo. Quando viene usato, l'app può mostrare nell'interfaccia il nome, l'indirizzo email e l'immagine profilo dell'account scelto. Le attività non vengono caricate automaticamente su Firebase, Google Drive o altri servizi online.
+L'accesso Google è facoltativo. Quando viene usato, l'app può mostrare nell'interfaccia il nome, l'indirizzo email e, se disponibile, l'immagine profilo dell'account scelto. Le attività non vengono caricate automaticamente su Firebase, Google Drive o altri servizi online.
 
-L'accesso seleziona il profilo locale corrispondente: uscire mantenendo i dati li conserva sul telefono, senza mostrarli nel profilo ospite o in un altro account. L'accesso Google, da solo, non ripristina i dati su un altro telefono; per conservarli fuori dal dispositivo occorre creare un backup.
+L'accesso seleziona il profilo locale corrispondente: uscire mantenendo i dati li conserva sul telefono, senza mostrarli nel profilo ospite o in un altro account. L'accesso, da solo, non ripristina i dati su un altro telefono; per conservarli fuori dal dispositivo occorre creare un backup.
 
 Il servizio di autenticazione è fornito da Google Firebase Authentication e Google Sign-In, soggetti alle rispettive informative.
 
@@ -36,7 +36,7 @@ L'app può inviare tre messaggi generici per la lista, il Registro ore e il riep
 
 L'utente può cancellare i dati locali dalle opzioni dell'app. L'operazione elimina archivio cifrato, preferenze, widget, file di recupero e chiave di cifratura locale.
 
-L'utente che ha creato un account può eliminarlo dalla sezione Account dell'app, dopo nuova conferma Google. Per richieste di assistenza o eliminazione, contattare **[inserire indirizzo email di assistenza]**.
+L'utente che ha creato un account può eliminarlo dalla sezione Account dell'app, dopo nuova conferma con il fornitore usato per l'accesso. Per richieste di assistenza o eliminazione, contattare **[inserire indirizzo email di assistenza]**.
 
 ## Contatti
 

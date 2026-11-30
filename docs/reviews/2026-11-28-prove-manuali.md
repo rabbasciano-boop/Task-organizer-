@@ -1,5 +1,9 @@
 # Prove manuali da completare — 28 novembre 2026
 
+**Aggiornamento del 30 novembre:** l'utente conferma che le notifiche provate arrivano come previsto. L'avviso per il backup resta da verificare alla scadenza delle due settimane; questa conferma non specifica un nuovo esito della prova dopo il riavvio.
+
+**Timer e telefono bloccato:** dopo l'installazione della notifica live, l'utente conferma che il timer resta attivo quando blocca il telefono e che la notifica resta visibile chiudendo l'app dalle recenti. La prova reale delle otto ore è in corso. Su richiesta dell'utente il pulsante «Termina» è stato installato durante la prova; l'utente conferma che il timer ha continuato a registrare dopo l'aggiornamento. Al termine della prova va verificato il pulsante: deve salvare durata, pause e note una sola volta e rimuovere la notifica live.
+
 Queste prove si riferiscono alla versione con il ricontrollo N1–N3. Usare attività e registrazioni di prova. Non occorre cambiare l'ora del telefono o danneggiare l'archivio: i casi sui tempi lunghi e sugli errori di lettura sono stati simulati dai test automatici, ma la consegna reale resta da osservare.
 
 1. **Inserimento rapido — approvato.**
