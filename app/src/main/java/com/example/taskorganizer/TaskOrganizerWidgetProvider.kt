@@ -129,13 +129,28 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
             Intent.ACTION_DATE_CHANGED,
             "android.intent.action.TIME_SET",
             Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED,
             "com.example.taskorganizer.widget.MIDNIGHT_REFRESH"
         )
         if (action !in expected) return
         val pendingResult = goAsync()
         Thread {
             try {
-                TaskWidgetUpdater.updateAll(context.applicationContext)
+                val appContext = context.applicationContext
+                if (action == Intent.ACTION_LOCALE_CHANGED) {
+                    runCatching { TaskReminderScheduler.ensureNotificationChannels(appContext) }
+                    runCatching {
+                        val profile = LocalProfiles.currentId()
+                        val store = EncryptedTaskStore(appContext, profileId = profile)
+                        if (store.hasArchive()) {
+                            val archive = store.load()
+                            archive.activeWorkTimerStartedAt?.let { startedAt ->
+                                WorkTimerNotification.show(appContext, profile, startedAt, archive.activeWorkTimerAutoStop)
+                            }
+                        }
+                    }
+                }
+                TaskWidgetUpdater.updateAll(appContext)
             } finally {
                 pendingResult.finish()
             }

@@ -99,9 +99,9 @@ object TaskReminderScheduler {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(REMINDER_CHANNEL, context.getString(R.string.notification_reminder_channel), NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(REMINDER_CHANNEL, context.getString(R.string.notification_reminder_channel), manager.getNotificationChannel(REMINDER_CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_HIGH)
         )
-        val alarmChannel = NotificationChannel(ALARM_CHANNEL, context.getString(R.string.notification_alarm_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+        val alarmChannel = NotificationChannel(ALARM_CHANNEL, context.getString(R.string.notification_alarm_channel), manager.getNotificationChannel(ALARM_CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_HIGH).apply {
             description = context.getString(R.string.notification_alarm_description)
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 700)
@@ -111,12 +111,11 @@ object TaskReminderScheduler {
             )
         }
         manager.createNotificationChannel(alarmChannel)
-        if (manager.getNotificationChannel(SUGGESTIONS_CHANNEL) == null) {
-            val importance = if (manager.getNotificationChannel(REMINDER_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
+        val suggestionImportance = manager.getNotificationChannel(SUGGESTIONS_CHANNEL)?.importance
+            ?: if (manager.getNotificationChannel(REMINDER_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
                 NotificationManager.IMPORTANCE_NONE
             } else NotificationManager.IMPORTANCE_DEFAULT
-            manager.createNotificationChannel(NotificationChannel(SUGGESTIONS_CHANNEL, context.getString(R.string.suggestions_channel), importance))
-        }
+        manager.createNotificationChannel(NotificationChannel(SUGGESTIONS_CHANNEL, context.getString(R.string.suggestions_channel), suggestionImportance))
         manager.deleteNotificationChannel("optional_inactivity_reminders")
         manager.deleteNotificationChannel("optional_routine_notices")
     }
