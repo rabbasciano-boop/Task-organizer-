@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,6 +74,10 @@ internal fun TodayScreen(
     onOpenPrivacy: () -> Unit
 ) {
     val resources = LocalResources.current
+    val quickExample = stringResource(R.string.first_steps_example)
+    val quickFocus = remember { FocusRequester() }
+    val homeListState = rememberLazyListState()
+    var reminderGuideOpen by rememberSaveable { mutableStateOf(false) }
     val quickLocale = resources.configuration.locales[0] ?: Locale.ITALIAN
     val uiLocale = organizerLocale(quickLocale)
     val snackbar = remember { SnackbarHostState() }
@@ -176,6 +182,16 @@ internal fun TodayScreen(
             dismissButton = { TextButton(onClick = { confirmQuickReminderAtStart = false }) { Text(stringResource(R.string.reminder_return_to_text), color = SoftText) } }
         )
     }
+    if (reminderGuideOpen) {
+        AlertDialog(
+            onDismissRequest = { reminderGuideOpen = false },
+            containerColor = CardBlue,
+            title = { Text(stringResource(R.string.first_steps_reminder), color = MainText) },
+            text = { Text(stringResource(R.string.first_steps_reminder_guide), color = SoftText) },
+            confirmButton = { TextButton(onClick = { reminderGuideOpen = false; onAdd() }, modifier = Modifier.testTag("first_step_reminder_open")) { Text(stringResource(R.string.first_steps_open_editor), color = Gold) } },
+            dismissButton = { TextButton(onClick = { reminderGuideOpen = false }) { Text(stringResource(R.string.first_steps_cancel), color = SoftText) } }
+        )
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -199,10 +215,21 @@ internal fun TodayScreen(
                 HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() }
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f).widthIn(max = 600.dp).imePadding().testTag("home_activity_list"),
+                    state = homeListState,
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    item { QuickTaskField(quickText, quickDraft, quickNow, quickSaving, { value -> if (quickText != value) { quickText = value; quickId = java.util.UUID.randomUUID().toString() } }, ::submitQuickTask) }
+                    item { QuickTaskField(quickText, quickDraft, quickNow, quickSaving, { value -> if (quickText != value) { quickText = value; quickId = java.util.UUID.randomUUID().toString() } }, ::submitQuickTask, quickFocus) }
+                    if (tasks.isEmpty()) item {
+                        HomeFirstStepsCard(
+                            onAdd = onAdd,
+                            onTryQuick = {
+                                if (quickText.isBlank()) { quickText = quickExample; quickId = java.util.UUID.randomUUID().toString() }
+                                scope.launch { homeListState.animateScrollToItem(0); withFrameNanos { }; runCatching { quickFocus.requestFocus() } }
+                            },
+                            onReminder = { reminderGuideOpen = true }
+                        )
+                    }
                     if (shouldSuggestBackup(tasks.size, backupLastAt, backupSnoozedUntil, backupNow)) item { BackupReminderCard(onOpenBackup, onSnoozeBackup) }
                     item { DailySummaryCard(isToday, completedCount, selectedTasks.size, nextTask?.time) }
                     if (com.example.taskorganizer.ui.theme.OrganizerPalette.currentTheme == com.example.taskorganizer.ui.theme.OrganizerTheme.CARTA_DORATA) item { GoldDivider() }

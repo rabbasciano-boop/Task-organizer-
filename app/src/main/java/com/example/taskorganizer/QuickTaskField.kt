@@ -15,7 +15,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,13 +32,13 @@ import java.util.Locale
 internal enum class QuickTaskSaveResult { SAVED, SAVED_WITHOUT_REMINDER, FAILED }
 
 @Composable
-internal fun QuickTaskField(text: String, draft: QuickTaskDraft?, now: LocalDateTime, saving: Boolean, onTextChange: (String) -> Unit, onSubmit: () -> Unit) {
+internal fun QuickTaskField(text: String, draft: QuickTaskDraft?, now: LocalDateTime, saving: Boolean, onTextChange: (String) -> Unit, onSubmit: () -> Unit, focusRequester: FocusRequester? = null) {
     val enabled = text.isNotBlank() && !saving
     Card(colors = CardDefaults.cardColors(containerColor = CardBlue.copy(alpha = .92f)), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = text, onValueChange = onTextChange, enabled = !saving,
-                modifier = Modifier.fillMaxWidth(), singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("quick_add_input").then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier), singleLine = true,
                 label = { Text(stringResource(R.string.quick_add_label)) },
                 placeholder = { Text(stringResource(R.string.quick_add_hint)) },
                 shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors(),

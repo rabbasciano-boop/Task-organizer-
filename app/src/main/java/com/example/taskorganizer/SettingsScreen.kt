@@ -78,6 +78,7 @@ fun SettingsScreen(
             onBack = ::goBack
         )
         "information" -> InformationSettingsScreen(onBack = ::goBack)
+        "howItWorks" -> HowItWorksScreen(onBack = ::goBack)
         "terms" -> SettingsPlaceholderScreen(title = androidx.compose.ui.res.stringResource(R.string.settings_terms_title), onBack = ::goBack)
         "support" -> SettingsPlaceholderScreen(title = androidx.compose.ui.res.stringResource(R.string.settings_support_title), onBack = ::goBack)
         "privacy" -> PrivacyInfoScreen(onBack = ::goBack)

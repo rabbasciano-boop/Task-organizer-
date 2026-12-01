@@ -73,6 +73,7 @@ internal fun SettingsHubScreen(signedInAccount: SignedInAccount?, onOpen: (Strin
         SettingsNavigationCard("🔒", stringResource(R.string.settings_security_title), stringResource(R.string.settings_security_subtitle)) { onOpen("security") }
         SettingsNavigationCard("ⓘ", stringResource(R.string.settings_information_title), stringResource(R.string.settings_information_subtitle)) { onOpen("information") }
         Text(stringResource(R.string.settings_help_section), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        SettingsNavigationCard("ⓘ", stringResource(R.string.guide_title), stringResource(R.string.guide_subtitle)) { onOpen("howItWorks") }
         SettingsNavigationCard("▤", stringResource(R.string.settings_terms_title), stringResource(R.string.settings_content_preparing)) { onOpen("terms") }
         SettingsNavigationCard("▣", stringResource(R.string.settings_privacy_title), stringResource(R.string.settings_privacy_description), onOpenPrivacy)
         SettingsNavigationCard("?", stringResource(R.string.settings_support_title), stringResource(R.string.settings_content_preparing)) { onOpen("support") }
