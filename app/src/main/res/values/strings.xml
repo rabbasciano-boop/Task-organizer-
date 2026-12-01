@@ -1,4 +1,16 @@
 <resources>
+    <string name="support_navigation_subtitle">Segnala un problema o scrivici</string>
+    <string name="support_intro">Hai bisogno di aiuto?</string>
+    <string name="support_prefill_description">Si apre una bozza email con versione dell’app, versione Android, modello del telefono e lingua. Attività e note non vengono aggiunte. Puoi controllare e modificare il messaggio prima di inviarlo.</string>
+    <string name="support_write">Scrivici</string>
+    <string name="support_email_subject">Task Organizer – segnalazione</string>
+    <string name="support_email_body">Descrivi qui il problema:\n\n\nVersione dell’app: %1$s\nVersione Android: %2$s\nModello del telefono: %3$s\nLingua dell’app: %4$s</string>
+    <string name="support_no_email_title">Nessuna app email disponibile</string>
+    <string name="support_no_email_body">Puoi copiare l’indirizzo e scriverci dal servizio email che preferisci.</string>
+    <string name="support_email_label">Indirizzo assistenza</string>
+    <string name="support_email_copied">Indirizzo copiato</string>
+    <string name="support_copy">Copia indirizzo</string>
+    <string name="support_close">Chiudi</string>
     <string name="first_steps_title">Inizia da qui</string>
     <string name="first_steps_subtitle">Scegli come organizzare il tuo primo impegno.</string>
     <string name="first_steps_add">Aggiungi la prima attività</string>

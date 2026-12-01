@@ -1,6 +1,6 @@
 # Informativa privacy — Task Organizer
 
-> Bozza da pubblicare su un sito web prima della distribuzione su Google Play. Sostituire il contatto tra parentesi quadre prima della pubblicazione.
+> Bozza da verificare e pubblicare su un sito web prima della distribuzione su Google Play.
 
 ## Dati organizzativi
 
@@ -36,10 +36,12 @@ L'app può inviare tre messaggi generici per la lista, il Registro ore e il riep
 
 L'utente può cancellare i dati locali dalle opzioni dell'app. L'operazione elimina archivio cifrato, preferenze, widget, file di recupero e chiave di cifratura locale.
 
-L'utente che ha creato un account può eliminarlo dalla sezione Account dell'app, dopo nuova conferma con il fornitore usato per l'accesso. Per richieste di assistenza o eliminazione, contattare **[inserire indirizzo email di assistenza]**.
+L'utente che ha creato un account può eliminarlo dalla sezione Account dell'app, dopo nuova conferma con il fornitore usato per l'accesso. Per richieste di assistenza o eliminazione, contattare **taskorganizer692@gmail.com**.
 
 ## Contatti
 
-Per domande su privacy e dati personali: **[inserire indirizzo email di assistenza]**.
+Se scegli di scriverci dall'app, la bozza include versione dell'app, versione di Android, modello del telefono e lingua dell'app. Non aggiunge automaticamente attività, note, dati dell'archivio o indirizzo dell'account dell'app. Quando invii l'email, il servizio di posta trasmette anche l'indirizzo del mittente e il contenuto che scegli di scrivere.
+
+Per domande su privacy e dati personali: **taskorganizer692@gmail.com**.
 
 Ultimo aggiornamento della bozza: 28 novembre 2026.

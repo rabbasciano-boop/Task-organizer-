@@ -1,6 +1,6 @@
 # Privacy notice — Task Organizer
 
-> Draft translation for review. Do not publish until the content has been reviewed and the contact details below have been supplied.
+> Draft translation for review. Do not publish until the content has been reviewed.
 
 ## Organizer data
 
@@ -36,10 +36,12 @@ The app may send three general messages for lists, the time log and the weekly s
 
 You can delete local data from the app's options. The operation deletes the encrypted archive, preferences, widgets, recovery files and the local encryption key.
 
-If you created an account, you can delete it from the app's Account section after confirming again with the sign-in provider. For support or deletion requests, contact **[insert support email address]**.
+If you created an account, you can delete it from the app's Account section after confirming again with the sign-in provider. For support or deletion requests, contact **taskorganizer692@gmail.com**.
 
 ## Contact
 
-For questions about privacy and personal data: **[insert support email address]**.
+If you choose to contact us from the app, the email draft includes the app version, Android version, phone model and app language. It does not automatically add tasks, notes, archive data or the app account email address. When you send an email, your email service also transmits the sender's address and any content you choose to write.
+
+For questions about privacy and personal data: **taskorganizer692@gmail.com**.
 
 Draft last updated: 28 November 2026.
