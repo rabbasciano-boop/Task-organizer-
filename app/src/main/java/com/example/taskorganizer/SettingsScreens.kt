@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -171,6 +172,7 @@ internal fun AppearanceSettingsScreen(
         ThemeChoiceCard(OrganizerTheme.AURORA_MIDNIGHT, stringResource(R.string.theme_aurora_midnight), stringResource(R.string.theme_aurora_midnight_description), selectedTheme, onThemeChanged)
         ThemeChoiceCard(OrganizerTheme.SUNSET_GLOW_DARK, stringResource(R.string.theme_sunset_glow_dark), stringResource(R.string.theme_sunset_glow_dark_description), selectedTheme, onThemeChanged)
         ThemeChoiceCard(OrganizerTheme.AGENDA_REALE, stringResource(R.string.theme_agenda_reale), stringResource(R.string.theme_agenda_reale_description), selectedTheme, onThemeChanged)
+        Text(stringResource(R.string.theme_pro_testing_note), color = SoftText, fontSize = 13.sp)
     }
 }
 
@@ -219,6 +221,7 @@ private fun ThemeChoiceCard(
         OrganizerTheme.AGENDA_REALE -> Color(0xFF230B2E)
     }
     val previewText = if (theme.isDark) Color(0xFFF8FAFC) else Color(0xFF14243B)
+    val isPro = theme == OrganizerTheme.SUNSET_GLOW || theme == OrganizerTheme.SUNSET_GLOW_DARK || theme == OrganizerTheme.AGENDA_REALE
     val previewAccent = when (theme) {
         OrganizerTheme.ORIGINAL_DARK -> Color(0xFFD7B46A)
         OrganizerTheme.CARTA_DORATA -> Color(0xFF805C1D)
@@ -236,7 +239,14 @@ private fun ThemeChoiceCard(
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = previewText, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(title, modifier = Modifier.weight(1f, fill = false), color = previewText, fontWeight = FontWeight.Bold)
+                    if (isPro) {
+                        Surface(color = previewAccent.copy(alpha = 0.18f), shape = RoundedCornerShape(8.dp)) {
+                            Text(stringResource(R.string.theme_pro_badge), modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp), color = previewText, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 Text(subtitle, color = previewText.copy(alpha = 0.72f), fontSize = 13.sp)
             }
             Switch(

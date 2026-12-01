@@ -1,4 +1,6 @@
 <resources>
+    <string name="theme_pro_badge">PRO</string>
+    <string name="theme_pro_testing_note">Pro themes are available for free during testing.</string>
     <string name="support_navigation_subtitle">Report a problem or write to us</string>
     <string name="support_intro">Need help?</string>
     <string name="support_prefill_description">An email draft opens with the app version, Android version, phone model and language. Tasks and notes are not added. You can review and edit the message before sending it.</string>
