@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.example.taskorganizer"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
@@ -17,7 +17,7 @@ android {
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.example.taskorganizer.ItalianLocaleTestRunner"
     }
 
     buildTypes {

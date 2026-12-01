@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -83,7 +84,7 @@ internal fun TimeLogScreen(
     var timerSegmentCount by remember { mutableIntStateOf(0) }
     var newlySavedEntry by remember { mutableStateOf<WorkLogEntry?>(null) }
     var timerStopError by remember { mutableStateOf<String?>(null) }
-    val activity = LocalContext.current as FragmentActivity
+    val activity = LocalActivity.current as FragmentActivity
     val undoState = remember(activity, profileId) { ViewModelProvider(activity)["time_log_undo_$profileId", TimeLogUndoViewModel::class.java] }
     val pendingDeletions = undoState.pendingDeletions
     val pendingRestores = undoState.pendingRestores

@@ -8,7 +8,7 @@ import org.junit.Test
 
 class WorkTimerNotificationTest {
     @Test fun liveNotificationShowsChronometerAndAppIconWithoutPrivateNotes() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = italianContext(InstrumentationRegistry.getInstrumentation().targetContext)
         val start = 1_000_000L
         val timer = WorkTimerAutoStop(start + WORK_TIMER_LIMIT_MILLIS, 10, "Nota riservata", 100L, 2)
         val notification = buildLiveTimerNotification(context, "guest", start, timer, start + 20_000L, 20_100L, 2)
@@ -24,7 +24,7 @@ class WorkTimerNotificationTest {
     }
 
     @Test fun oldTimerWithoutSavedDraftDoesNotOfferStopAction() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = italianContext(InstrumentationRegistry.getInstrumentation().targetContext)
         val notification = buildLiveTimerNotification(context, "guest", 1_000_000L, null, 1_020_000L, 20_000L, null)
         assertTrue(notification.actions.isNullOrEmpty())
     }

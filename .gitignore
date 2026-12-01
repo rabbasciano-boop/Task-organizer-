@@ -20,6 +20,10 @@ app/google-services.json
 *.pem
 key.properties
 
+# Encrypted user backups; the synthetic test fixture is the only one tracked
+*.tob
+!app/src/androidTest/assets/legacy_v7_synthetic.tob
+
 # Build outputs and diagnostics
 *.apk
 *.aab
