@@ -13,7 +13,7 @@ Task Organizer è un'app Android locale per attività, calendario, promemoria, l
 ## Requisiti
 
 - Android Studio aggiornato.
-- Android SDK installato; l'app supporta Android 7.0 (API 24) e successivi.
+- Android SDK con la piattaforma **Android 37.2** (`compileSdk`); l'app supporta Android 7.0 (API 24) e successivi.
 - Java 11 configurato da Android Studio.
 - Un progetto Firebase configurato per l'accesso Google, se si vuole usare il login opzionale.
 
@@ -28,19 +28,25 @@ Il file è ignorato da Git per evitare che dati di configurazione vengano pubbli
 
 ## Compilazione locale
 
-Da Android Studio usa **Build > Make Project**, oppure dalla cartella del progetto:
+Da Android Studio usa **Build > Make Project**, oppure dalla cartella del progetto (su Windows usa `.\gradlew.bat` al posto di `./gradlew`):
 
-```powershell
-.\gradlew.bat :app:assembleDebug
+```sh
+./gradlew :app:assembleDebug
 ```
 
-Per eseguire i test JVM:
+Per eseguire i test JVM e il lint:
 
-```powershell
-.\gradlew.bat testDebugUnitTest
+```sh
+./gradlew testDebugUnitTest lintDebug
 ```
 
-I test su dispositivo sono intenzionalmente disattivati: vanno avviati solo su un emulatore o su un dispositivo dedicato, mai sul telefono personale con dati reali.
+I test su dispositivo vanno avviati solo su un emulatore o su un dispositivo dedicato, mai sul telefono personale con dati reali: reinstallano l'app e ne cancellano i dati.
+
+```sh
+./gradlew connectedDebugAndroidTest
+```
+
+I test impostano da soli la lingua italiana dell'app, quindi funzionano con qualsiasi lingua di sistema su Android 13 (API 33) e successivi; sulle versioni precedenti il dispositivo deve essere in italiano. `EncryptedTaskStoreInstrumentedTest` resta disattivato con `@Ignore`.
 
 ## Backup manuale
 

@@ -6,7 +6,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.runtime.mutableStateListOf
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 import com.example.taskorganizer.ui.theme.TaskOrganizerTheme
@@ -40,7 +43,8 @@ class ActivitySearchTest {
         compose.onNodeWithContentDescription("Cancella ricerca").performClick()
         compose.onNodeWithText("CITTA esami").assertDoesNotExist()
         compose.onNodeWithText("Cerca attività").performTextInput("inesistente")
-        compose.onNodeWithText("Nessuna attività trovata per «inesistente»").performScrollTo().assertExists()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Nessuna attività trovata per «inesistente»"))
+        compose.onNodeWithText("Nessuna attività trovata per «inesistente»").assertExists()
     }
 
     @Test fun updatingTheTaskListRefreshesSearchResults() {

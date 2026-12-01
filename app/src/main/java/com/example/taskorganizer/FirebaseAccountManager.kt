@@ -1,5 +1,6 @@
 package com.example.taskorganizer
 
+import android.content.Context
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.credentials.ClearCredentialStateRequest
@@ -27,7 +28,7 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
     private val auth = FirebaseAuth.getInstance()
     private val credentialManager = CredentialManager.create(activity)
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val resultPreferences = activity.applicationContext.getSharedPreferences(ACCOUNT_RESULT_PREFERENCES, ComponentActivity.MODE_PRIVATE)
+    private val resultPreferences = activity.applicationContext.getSharedPreferences(ACCOUNT_RESULT_PREFERENCES, Context.MODE_PRIVATE)
 
     fun currentAccount(): SignedInAccount? = auth.currentUser?.let { user ->
         SignedInAccount(
