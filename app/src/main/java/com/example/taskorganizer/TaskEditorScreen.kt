@@ -584,6 +584,7 @@ private fun CategoryField(
     onAddCustomCategory: (String, String) -> Unit,
     onDeleteCustomCategory: (String) -> Unit
 ) {
+    val resources = LocalResources.current
     var customDialogOpen by remember { mutableStateOf(false) }
     var customName by remember { mutableStateOf("") }
     var customIcon by remember { mutableStateOf(CustomCategoryIconOptions.first()) }
@@ -646,7 +647,9 @@ private fun CategoryField(
                 TextButton(onClick = {
                     val category = customName.trim()
                     if (category.isNotBlank()) {
-                        onAddCustomCategory(category, customIcon.ifBlank { CustomCategoryIconOptions.first() })
+                        val existing = existingCategoryForName(category, categories.map { it to categoryLabel(resources, it) })
+                        if (existing != null) onSelected(existing)
+                        else onAddCustomCategory(category, customIcon.ifBlank { CustomCategoryIconOptions.first() })
                         customName = ""
                         customIcon = CustomCategoryIconOptions.first()
                         customDialogOpen = false

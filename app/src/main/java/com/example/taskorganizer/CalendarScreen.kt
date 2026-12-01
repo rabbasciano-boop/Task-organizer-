@@ -105,7 +105,7 @@ fun CalendarScreen(
                 }
             }
         }
-        item { Text(formatItalianDate(selectedDate.toString()), color = MainText, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
+        item { Text(formatDisplayDate(selectedDate.toString(), uiLocale), color = MainText, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
         if (selectedTasks.isEmpty()) {
             item { EmptyState(stringResource(R.string.calendar_nessun_impegno), stringResource(R.string.calendar_non_hai_attivita_previste_per_questo_giorno)) }
         } else {

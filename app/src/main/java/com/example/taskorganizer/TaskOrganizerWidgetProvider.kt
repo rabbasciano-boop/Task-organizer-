@@ -118,7 +118,24 @@ class TaskOrganizerAgendaWidgetProvider : TaskOrganizerWidgetProvider() {
     override val form = WidgetForm.LARGE
 }
 
+/** Refresh translated surfaces without changing channel settings or saved organizer data. */
+internal fun refreshLocaleSensitiveContent(context: Context) {
+    TaskReminderScheduler.ensureNotificationChannels(context)
+    val profile = LocalProfiles.currentId()
+    val store = EncryptedTaskStore(context, profileId = profile)
+    if (store.hasArchive()) {
+        val archive = store.load()
+        archive.activeWorkTimerStartedAt?.let { startedAt ->
+            WorkTimerNotification.show(context, profile, startedAt, archive.activeWorkTimerAutoStop)
+        }
+    }
+    TaskWidgetUpdater.updateAll(context)
+}
+
 /** Refreshes date-sensitive widget content even when the main app has not been opened. */
+internal const val LOCALE_REFRESH_PREFERENCES = "task_organizer_locale_refresh"
+internal const val LOCALE_REFRESH_LAST_TAGS = "last_language_tags"
+
 class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // Verifica che l'azione ricevuta sia attesa: protegge da intent spoofing
@@ -138,19 +155,16 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
             try {
                 val appContext = context.applicationContext
                 if (action == Intent.ACTION_LOCALE_CHANGED) {
-                    runCatching { TaskReminderScheduler.ensureNotificationChannels(appContext) }
-                    runCatching {
-                        val profile = LocalProfiles.currentId()
-                        val store = EncryptedTaskStore(appContext, profileId = profile)
-                        if (store.hasArchive()) {
-                            val archive = store.load()
-                            archive.activeWorkTimerStartedAt?.let { startedAt ->
-                                WorkTimerNotification.show(appContext, profile, startedAt, archive.activeWorkTimerAutoStop)
+                    val languageTag = appContext.resources.configuration.locales.toLanguageTags()
+                    runCatching { refreshLocaleSensitiveContent(appContext) }
+                        .onSuccess {
+                            if (appContext.resources.configuration.locales.toLanguageTags() == languageTag) {
+                                appContext.getSharedPreferences(LOCALE_REFRESH_PREFERENCES, Context.MODE_PRIVATE)
+                                    .edit().putString(LOCALE_REFRESH_LAST_TAGS, languageTag).apply()
                             }
                         }
-                    }
-                }
-                TaskWidgetUpdater.updateAll(appContext)
+                        .onFailure { TaskWidgetUpdater.updateAll(appContext) }
+                } else TaskWidgetUpdater.updateAll(appContext)
             } finally {
                 pendingResult.finish()
             }

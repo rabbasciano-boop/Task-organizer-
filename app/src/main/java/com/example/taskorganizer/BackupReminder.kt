@@ -40,11 +40,14 @@ internal fun nextBackupRetryAt(retries: Int, now: Long): Long? =
 
 private fun WorkShiftPreset.backupRelevantFields() = listOf(name, startTime, endTime, breakMinutes.toString())
 private val defaultShiftFields = WorkLogSettings().presets.map { it.backupRelevantFields() }
+private val englishDefaultShiftFields = defaultShiftFields.zip(listOf("Morning", "Afternoon", "Full day")) { fields, name ->
+    listOf(name) + fields.drop(1)
+}
 
 internal fun hasDataToBackUp(archive: TaskArchive): Boolean =
     archive.tasks.isNotEmpty() || archive.deletedTasks.isNotEmpty() || archive.listItems.isNotEmpty() ||
         archive.workLogEntries.isNotEmpty() || archive.activeWorkTimerStartedAt != null ||
-        archive.workLogSettings.hourlyRateCents != 0L || archive.workLogSettings.presets.map { it.backupRelevantFields() } != defaultShiftFields ||
+        archive.workLogSettings.hourlyRateCents != 0L || archive.workLogSettings.presets.map { it.backupRelevantFields() }.let { it != defaultShiftFields && it != englishDefaultShiftFields } ||
         archive.customCategories.isNotEmpty() || archive.customCategoryIcons.isNotEmpty()
 
 internal object BackupReminder {
@@ -66,22 +69,26 @@ internal object BackupReminder {
         context.getSystemService(NotificationManager::class.java).cancel(profile, ID)
     }
 
-    @Synchronized fun schedule(context: Context, profile: String, now: Long = System.currentTimeMillis(), notBefore: Long = now + 60_000L) {
+    @Synchronized fun schedule(context: Context, profile: String, now: Long = System.currentTimeMillis(), notBefore: Long = now + 60_000L, snapshot: ArchiveSnapshot? = null) {
         if (!LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return
         if (!TaskReminderScheduler.notificationsAllowed(context)) {
             cancel(context, profile)
             return
         }
-        val prefs = prefs(context, profile)
-        val hasData = hasDataToBackUp(EncryptedTaskStore(context, profileId = profile).load())
-        val hadData = if (prefs.contains(HAD_DATA)) prefs.getBoolean(HAD_DATA, false) else null
-        val baseline = backupBaselineAfterDataChange(prefs.getLong(BASELINE, 0L), hadData, hasData, now)
-        check(prefs.edit().putLong(BASELINE, baseline).putBoolean(HAD_DATA, hasData).remove(RETRY_COUNT).commit())
-        val lastBackup = prefs.getLong(LAST_BACKUP_AT, 0L).takeIf { it > 0 }
-        val lastNotice = prefs.getLong(LAST_NOTICE, 0L).takeIf { it > 0 }
-        val due = maxOf(nextBackupNoticeAt(lastBackup, baseline, lastNotice), notBefore)
-        val pi = pending(context, profile, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
-        context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, pi)
+        val store = EncryptedTaskStore(context, profileId = profile)
+        store.withSnapshotOrReload(snapshot) { archive ->
+            if (!LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return@withSnapshotOrReload
+            val prefs = prefs(context, profile)
+            val hasData = hasDataToBackUp(archive)
+            val hadData = if (prefs.contains(HAD_DATA)) prefs.getBoolean(HAD_DATA, false) else null
+            val baseline = backupBaselineAfterDataChange(prefs.getLong(BASELINE, 0L), hadData, hasData, now)
+            check(prefs.edit().putLong(BASELINE, baseline).putBoolean(HAD_DATA, hasData).remove(RETRY_COUNT).commit())
+            val lastBackup = prefs.getLong(LAST_BACKUP_AT, 0L).takeIf { it > 0 }
+            val lastNotice = prefs.getLong(LAST_NOTICE, 0L).takeIf { it > 0 }
+            val due = maxOf(nextBackupNoticeAt(lastBackup, baseline, lastNotice), notBefore)
+            val pi = pending(context, profile, PendingIntent.FLAG_UPDATE_CURRENT) ?: return@withSnapshotOrReload
+            context.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due, pi)
+        }
     }
 
     @Synchronized fun markBackup(context: Context, profile: String, now: Long = System.currentTimeMillis()) {

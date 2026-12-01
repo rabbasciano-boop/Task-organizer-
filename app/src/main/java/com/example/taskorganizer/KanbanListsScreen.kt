@@ -57,6 +57,7 @@ fun KanbanListsScreen(
     onChange: (OrganizerListItem) -> Unit,
     onDelete: (OrganizerListItem) -> Unit
 ) {
+    val amountLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var activeColumn by rememberSaveable { mutableStateOf("todo") }
     var title by rememberSaveable { mutableStateOf("") }
     var amount by rememberSaveable { mutableStateOf("") }
@@ -116,7 +117,7 @@ fun KanbanListsScreen(
                 if (error.isNotBlank()) Text(error, color = Danger, fontSize = 12.sp)
                 Button(
                     onClick = {
-                        val cents = if (activeColumn == "shopping") parseAmountCents(amount) else null
+                        val cents = if (activeColumn == "shopping") parseAmountCents(amount, amountLocale) else null
                         error = when {
                             title.isBlank() -> emptyError
                             activeColumn == "shopping" && amount.isNotBlank() && cents == null -> amountError

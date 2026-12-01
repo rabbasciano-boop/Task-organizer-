@@ -103,6 +103,9 @@
     <string name="category_work">Work</string>
     <string name="category_exams">Exams</string>
     <string name="category_birthdays">Birthday</string>
+    <string name="shift_default_morning">Morning</string>
+    <string name="shift_default_afternoon">Afternoon</string>
+    <string name="shift_default_full_day">Full day</string>
     <string name="priority_low">Low</string>
     <string name="priority_medium">Medium</string>
     <string name="priority_high">High</string>
@@ -129,7 +132,7 @@
         <item quantity="other">Timer saved in %1$d entries. You can edit the latest here; the others are on the dashboard.</item>
     </plurals>
     <string name="timelog_validation_date_time">Check the date and times: the start and end times must be different.</string>
-    <string name="timelog_validation_rate">Enter a valid rate, for example 15.00.</string>
+    <string name="timelog_validation_rate">Enter a valid rate with at most two decimal places, for example 15.00.</string>
     <string name="timelog_period_week">Week</string>
     <string name="timelog_period_month">Month</string>
     <string name="timelog_period_all">All</string>
@@ -144,7 +147,7 @@
     <string name="kanban_column_doing">In progress</string>
     <string name="kanban_column_done">Done</string>
     <string name="kanban_error_empty">Enter an item first.</string>
-    <string name="kanban_error_amount">Enter a valid amount, for example 3.50.</string>
+    <string name="kanban_error_amount">Enter a valid amount with at most two decimal places, for example 3.50.</string>
     <string name="kanban_tag_shopping">🛒 Shopping</string>
     <string name="kanban_tag_list">📌 List</string>
     <string name="kanban_target">%1$s %2$s</string>
@@ -323,6 +326,7 @@
     <string name="backup_snooze_error">Couldn\'t postpone the reminder. Try again.</string>
     <string name="quick_add_label">Quick add</string>
     <string name="quick_add_hint">E.g. Dentist tomorrow at 6pm</string>
+    <string name="quick_numeric_date_help">For numeric dates, use DD/MM.</string>
     <string name="quick_add_action">Create task</string>
     <string name="quick_preview_title">Title: %1$s</string>
     <string name="quick_time_ambiguous">Time interpreted as %1$s. For the afternoon or evening, enter %2$s.</string>

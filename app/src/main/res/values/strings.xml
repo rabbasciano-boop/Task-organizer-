@@ -115,6 +115,9 @@
     <string name="category_work">Lavoro</string>
     <string name="category_exams">Esami</string>
     <string name="category_birthdays">Compleanni</string>
+    <string name="shift_default_morning">Mattina</string>
+    <string name="shift_default_afternoon">Pomeriggio</string>
+    <string name="shift_default_full_day">Giornata intera</string>
     <string name="priority_low">Bassa</string>
     <string name="priority_medium">Media</string>
     <string name="priority_high">Alta</string>
@@ -151,7 +154,7 @@
     <string name="timelog_saved_entry_message">Registrazione salvata con la pausa e le note inserite. Puoi aggiornarle qui sotto.</string>
     <plurals name="timelog_saved_entries_message"><item quantity="one">Timer salvato in %1$d registrazioni. Qui puoi modificare l\'ultima; le altre sono nella dashboard.</item><item quantity="other">Timer salvato in %1$d registrazioni. Qui puoi modificare l\'ultima; le altre sono nella dashboard.</item></plurals>
     <string name="timelog_validation_date_time">Controlla data e orari: l\'ora di inizio e quella di fine devono essere diverse.</string>
-    <string name="timelog_validation_rate">Inserisci una tariffa valida, per esempio 15,00.</string>
+    <string name="timelog_validation_rate">Inserisci una tariffa valida con al massimo due decimali, per esempio 15,00.</string>
     <string name="timelog_period_week">Settimana</string>
     <string name="timelog_period_month">Mese</string>
     <string name="timelog_period_all">Tutto</string>
@@ -166,7 +169,7 @@
     <string name="kanban_column_doing">In corso</string>
     <string name="kanban_column_done">Fatto</string>
     <string name="kanban_error_empty">Scrivi prima una voce.</string>
-    <string name="kanban_error_amount">Inserisci un importo valido, ad esempio 3,50.</string>
+    <string name="kanban_error_amount">Inserisci un importo valido con al massimo due decimali, ad esempio 3,50.</string>
     <string name="kanban_tag_shopping">🛒 Spesa</string>
     <string name="kanban_tag_list">📌 Lista</string>
     <string name="kanban_target">%1$s %2$s</string>
@@ -298,6 +301,7 @@
     <string name="backup_snooze_error">Non è stato possibile rimandare il promemoria. Riprova.</string>
     <string name="quick_add_label">Aggiungi velocemente</string>
     <string name="quick_add_hint">Es. Dentista domani alle 18</string>
+    <string name="quick_numeric_date_help">Per le date numeriche usa GG/MM.</string>
     <string name="quick_add_action">Crea attività</string>
     <string name="quick_date_today">Oggi</string>
     <string name="quick_date_tomorrow">Domani</string>

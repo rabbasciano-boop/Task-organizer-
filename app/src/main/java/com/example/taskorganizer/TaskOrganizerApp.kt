@@ -192,12 +192,13 @@ internal fun TaskOrganizerApp(
     fun updateArchive(change: (TaskArchive) -> TaskArchive, onFailure: () -> Unit = {}, afterSaved: suspend (TaskArchive) -> Unit = {}) {
         appScope.launch {
             archiveUpdateMutex.withLock {
-                val result = withContext(Dispatchers.IO) { runCatching { store.update(change) } }
-                val savedArchive = result.getOrNull()
+                val result = withContext(Dispatchers.IO) { runCatching { store.updateWithSnapshot(change) } }
+                val savedSnapshot = result.getOrNull()
+                val savedArchive = savedSnapshot?.archive
                 if (savedArchive != null) {
                     applyArchive(savedArchive)
                     refreshWidgets()
-                    appScope.launch(Dispatchers.IO) { runCatching { BackupReminder.schedule(context, profileId) } }
+                    appScope.launch(Dispatchers.IO) { runCatching { BackupReminder.schedule(context, profileId, snapshot = savedSnapshot) } }
                     afterSaved(savedArchive)
                 } else {
                     storageError = resources.getString(R.string.storage_save_error)

@@ -231,7 +231,7 @@ private fun TrashDialog(
                                 Checkbox(checked = task.id in selectedTaskIds, onCheckedChange = { checked -> selectedTaskIds = if (checked) selectedTaskIds + task.id else selectedTaskIds - task.id })
                                 Text(task.title, color = MainText, fontWeight = FontWeight.Bold)
                             }
-                            Text("${formatItalianDate(task.date)}${formatTimeRange(task)?.let { " · $it" } ?: ""}", color = SoftText, fontSize = 12.sp)
+                            Text("${formatDisplayDate(task.date, LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)}${formatTimeRange(task)?.let { " · $it" } ?: ""}", color = SoftText, fontSize = 12.sp)
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 TextButton(onClick = { onRestore(task.id) }) { Text(stringResource(R.string.activities_ripristina), color = Success) }
                                 TextButton(onClick = { permanentDeleteTask = task }) { Text(stringResource(R.string.activities_elimina), color = Danger) }

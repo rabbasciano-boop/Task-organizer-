@@ -436,7 +436,7 @@ private fun TimeLogRateDialog(hourlyRateCents: Long, onDismiss: () -> Unit, onSa
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.time_log_annulla), color = SoftText) } },
         confirmButton = {
             TextButton(onClick = {
-                val cents = parseAmountCents(value)
+                val cents = parseAmountCents(value, uiLocale)
                 if (cents == null) error = invalidRate
                 else onSave(cents)
             }) { Text(stringResource(R.string.time_log_salva), color = Gold, fontWeight = FontWeight.ExtraBold) }
@@ -552,7 +552,7 @@ private fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExpor
         item { Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) { Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(stringResource(R.string.time_log_esporta_report), color = MainText, fontWeight = FontWeight.ExtraBold); Text(stringResource(R.string.time_log_scarica_il_foglio_csv_del_periodo), color = SoftText, fontSize = 12.sp) }; Button(onClick = { onExportCsv("TimeLog_Report_${period}_${LocalDate.now()}.csv", workCsv(filtered, rateCents, csvHeader, csvLocale)) }, shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue), enabled = filtered.isNotEmpty()) { Text(stringResource(R.string.time_log_csv)) } } } }
         item { Text(pluralStringResource(R.plurals.timelog_detail_entries, filtered.size, filtered.size), color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp) }
         if (filtered.isEmpty()) item { EmptyState(stringResource(R.string.time_log_nessun_dato_per_questo_periodo), stringResource(R.string.time_log_aggiungi_una_registrazione_per_visualizzare_l)) }
-        else items(filtered, key = { it.id }) { entry -> Row(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(formatItalianDate(entry.date), color = MainText, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("${entry.startTime} – ${entry.endTime}", color = SoftText, fontSize = 11.sp) }; Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold); Text(localizedCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(82.dp), textAlign = TextAlign.End) } }
+        else items(filtered, key = { it.id }) { entry -> Row(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(formatDisplayDate(entry.date, csvLocale), color = MainText, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("${entry.startTime} – ${entry.endTime}", color = SoftText, fontSize = 11.sp) }; Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold); Text(localizedCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(82.dp), textAlign = TextAlign.End) } }
     }
 }
 
@@ -575,7 +575,7 @@ private fun TimeLogSettingsPage(settings: WorkLogSettings, onSaveSettings: (Work
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(value = rate, onValueChange = { rate = it; rateError = null }, label = { Text(stringResource(R.string.time_log_tariffa_ora)) }, modifier = Modifier.weight(1f), singleLine = true, isError = rateError != null, colors = editorFieldColors())
                         Button(onClick = {
-                            val cents = parseAmountCents(rate)
+                            val cents = parseAmountCents(rate, uiLocale)
                             if (cents == null) rateError = invalidRate
                             else onSaveSettings(settings.copy(hourlyRateCents = cents))
                         }, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) { Text(stringResource(R.string.time_log_salva)) }
@@ -673,7 +673,7 @@ private fun csvText(value: String): String { val safe = if (value.trimStart().fi
 internal fun workCsv(entries: List<WorkLogEntry>, rateCents: Long, header: String, locale: Locale = Locale.ITALY): String = buildString {
     val english = organizerLocale(locale).language == "en"
     val separator = if (english) "," else ";"
-    fun number(value: Double): String = value.toString().let { if (english) it else it.replace('.', ',') }
+    fun number(value: Double): String = String.format(Locale.ROOT, "%.2f", value).let { if (english) it else it.replace('.', ',') }
     append(header).append('\n')
     entries.filter { validWorkLogEntry(it.date, it.startTime, it.endTime) }.sortedBy { it.date }.forEach { entry ->
         val minutes = workMinutes(entry)

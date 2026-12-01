@@ -19,7 +19,7 @@ class QuickTaskParserTest {
             Case("Study Monday 9:30", "Study", "2026-11-30", "09:30"),
             Case("Dinner today at 12am", "Dinner", "2026-11-28", "00:00"),
             Case("Lunch tomorrow at 12 pm", "Lunch", "2026-11-29", "12:00"),
-            Case("Appointment 12/15/2026 at 6pm", "Appointment", "2026-12-15", "18:00")
+            Case("Appointment 15/12/2026 at 6pm", "Appointment", "2026-12-15", "18:00")
         )
         for (case in cases) {
             val actual = parseQuickTask(case.text, now, Locale.US)
@@ -29,8 +29,25 @@ class QuickTaskParserTest {
             org.junit.Assert.assertFalse(case.text, actual.ambiguousHour)
         }
         assertEquals(LocalDate.of(2026, 12, 15), parseQuickTask("Appointment 15/12/2026", now, Locale.UK).date)
+        assertEquals(LocalDate.of(2026, 12, 3), parseQuickTask("Appointment 03/12/2026", now, Locale.US).date)
         org.junit.Assert.assertTrue(parseQuickTask("Dentist tomorrow at 6", now, Locale.UK).ambiguousHour)
         assertEquals("Visit at 25:99", parseQuickTask("Visit at 25:99", now, Locale.UK).title)
+    }
+
+    @Test fun englishSupportsTimeOfDayItalianPhrasesAndKeepsStreetAddresses() {
+        assertEquals(LocalTime.of(20, 0), parseQuickTask("Dinner tonight", now, Locale.UK).time)
+        assertEquals(LocalTime.of(20, 0), parseQuickTask("Dinner this evening", now, Locale.UK).time)
+        val morning = parseQuickTask("Call this morning", LocalDateTime.of(2026, 11, 28, 8, 0), Locale.UK)
+        assertEquals(LocalTime.of(9, 0), morning.time)
+        val italian = parseQuickTask("Dentista domani alle 18", now, Locale.UK)
+        assertEquals(LocalDate.of(2026, 11, 29), italian.date)
+        assertEquals(LocalTime.of(18, 0), italian.time)
+        val address = parseQuickTask("Meet at 5 Main Street", now, Locale.UK)
+        assertEquals("Meet at 5 Main Street", address.title)
+        assertEquals(null, address.time)
+        val named = parseQuickTask("Meet Mar tomorrow at 6pm", now, Locale.UK)
+        assertEquals("Meet Mar", named.title)
+        assertEquals(LocalTime.of(18, 0), named.time)
     }
 
     @Test fun recognizesEveryEnglishWeekdayAndExplicitMeridiem() {

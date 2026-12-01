@@ -45,6 +45,10 @@ class BackupReminderTimingTest {
 
     @Test fun emptyProfileDoesNotNeedBackupNotification() {
         assertFalse(hasDataToBackUp(TaskArchive()))
+        val englishDefaults = WorkLogSettings().let { settings ->
+            settings.copy(presets = settings.presets.zip(listOf("Morning", "Afternoon", "Full day")) { shift, name -> shift.copy(name = name) })
+        }
+        assertFalse(hasDataToBackUp(TaskArchive(workLogSettings = englishDefaults)))
         assertTrue(hasDataToBackUp(TaskArchive(tasks = listOf(OrganizerTask(title = "Prova", date = "2026-11-28")))))
         assertTrue(hasDataToBackUp(TaskArchive(listItems = listOf(OrganizerListItem(title = "Latte")))))
         assertTrue(hasDataToBackUp(TaskArchive(workLogEntries = listOf(WorkLogEntry(date = "2026-11-28", startTime = "09:00", endTime = "10:00")))))

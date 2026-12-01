@@ -1,5 +1,6 @@
 package com.example.taskorganizer
 
+import android.content.Context
 import android.Manifest
 import android.app.NotificationManager
 import android.graphics.Color as AndroidColor
@@ -483,6 +484,20 @@ open class TaskOrganizerActivity : FragmentActivity() {
         notificationPermissionAllowed = TaskReminderScheduler.notificationsAllowed(this)
         InactivityNotifications.markUsed(this)
         RoutineNotifications.rescheduleAll(this)
+        val appContext = applicationContext
+        val languageTag = appContext.resources.configuration.locales.toLanguageTags()
+        val preferences = appContext.getSharedPreferences(LOCALE_REFRESH_PREFERENCES, Context.MODE_PRIVATE)
+        if (preferences.getString(LOCALE_REFRESH_LAST_TAGS, null) != languageTag) {
+            Thread {
+                if (!LocalProfiles.isSwitching()) {
+                    runCatching { refreshLocaleSensitiveContent(appContext) }.onSuccess {
+                        if (appContext.resources.configuration.locales.toLanguageTags() == languageTag) {
+                            preferences.edit().putString(LOCALE_REFRESH_LAST_TAGS, languageTag).apply()
+                        }
+                    }
+                }
+            }.start()
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

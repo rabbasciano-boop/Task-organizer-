@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.Locale
 
 internal enum class QuickTaskSaveResult { SAVED, SAVED_WITHOUT_REMINDER, FAILED }
 
@@ -45,11 +47,14 @@ internal fun QuickTaskField(text: String, draft: QuickTaskDraft?, now: LocalDate
                     }
                 }
             )
+            if (LocalResources.current.configuration.locales[0]?.language == "en") {
+                Text(stringResource(R.string.quick_numeric_date_help), color = SoftText, fontSize = 12.sp)
+            }
             if (draft != null) {
                 val dateLabel = when (draft.date) {
                     LocalDate.now() -> stringResource(R.string.quick_date_today)
                     LocalDate.now().plusDays(1) -> stringResource(R.string.quick_date_tomorrow)
-                    else -> formatItalianDate(draft.date.toString())
+                    else -> formatDisplayDate(draft.date.toString(), LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
                 }
                 val timeLabel = draft.time?.toString() ?: stringResource(R.string.quick_no_time)
                 Text(stringResource(R.string.quick_preview_title, draft.title), color = MainText, fontSize = 13.sp)

@@ -458,7 +458,7 @@ class TimeLogCalculationTest {
         )
 
         assertTrue(csv.startsWith("Data;Ora inizio;Ora fine;Pausa (min);Ore nette;Tariffa oraria (€);Guadagno (€);Note\n"))
-        assertTrue(csv.contains("2026-11-20;09:00;10:00;0;1,0;15,0;15,0;"))
+        assertTrue(csv.contains("2026-11-20;09:00;10:00;0;1,00;15,00;15,00;"))
         assertTrue(csv.contains("\"'=SUM(A1:A2) \"\"test\"\"\nriga due\""))
     }
 
@@ -470,6 +470,6 @@ class TimeLogCalculationTest {
             header = "Date,Start time,End time,Break (min),Net hours,Hourly rate (€),Earnings (€),Notes",
             locale = java.util.Locale.US
         )
-        assertTrue(csv.contains("2026-11-20,09:00,10:30,0,1.5,15.0,22.5,\"'=1,2\""))
+        assertTrue(csv.contains("2026-11-20,09:00,10:30,0,1.50,15.00,22.50,\"'=1,2\""))
     }
 }

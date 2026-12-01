@@ -19,9 +19,13 @@ private val weekdayPattern = Regex("(?iu)(?<![\\p{L}\\d])(luned[iì]|lun|marted[
 private val dayPattern = Regex("(?iu)(?<![\\p{L}\\d])il\\s+(\\d{1,2})(?![\\d/])")
 private val clockPattern = Regex("(?iu)(?<![\\p{L}\\d/])(?:(?:alle|ore|h)\\s*(\\d{1,2})(?:([:.,])(\\d{2}))?|(\\d{1,2}):(\\d{2}))(?!\\d|[/,:.]\\d)")
 private val timeOfDayPattern = Regex("(?iu)(?<![\\p{L}\\d])(stasera|stamattina)(?![\\p{L}\\d])")
+private val italianExplicitClock = Regex("(?iu)(?<![\\p{L}\\d])(?:alle|ore|h)\\s*\\d")
+private val englishExplicitMarker = Regex("(?iu)(?<![\\p{L}\\d])(?:today|tomorrow|tonight|this\\s+(?:morning|evening)|in\\s+\\d+\\s+days?|at\\s+\\d+)(?![\\p{L}\\d])")
 
 internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = Locale.ITALIAN): QuickTaskDraft {
-    if (locale.language == "en") return parseEnglishQuickTask(text, now, locale)
+    if (locale.language == "en" && (englishExplicitMarker.containsMatchIn(text) || listOf(relativePattern, offsetPattern, weekdayPattern, dayPattern, timeOfDayPattern, italianExplicitClock).none { it.containsMatchIn(text) })) {
+        return parseEnglishQuickTask(text, now)
+    }
     val today = now.toLocalDate()
     val consumed = mutableListOf<IntRange>()
     var date: LocalDate? = null

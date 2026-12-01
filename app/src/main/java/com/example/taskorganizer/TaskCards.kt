@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
+import java.util.Locale
 @Composable
 fun CompactTaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit) {
     val toggleDescription = stringResource(if (task.completed) R.string.task_card_mark_todo else R.string.task_card_mark_done, task.title)
@@ -80,7 +81,7 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
                 Spacer(Modifier.size(2.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(task.title, color = if (task.completed) mutedColor else titleColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("${formatItalianDate(task.date)}${formatTimeRange(task)?.let { " · $it" } ?: ""}", color = mutedColor, fontSize = 13.sp)
+                    Text("${formatDisplayDate(task.date, LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)}${formatTimeRange(task)?.let { " · $it" } ?: ""}", color = mutedColor, fontSize = 13.sp)
                 }
             }
             Text(listOfNotNull(categoryDisplay(LocalResources.current, task.category, task.categoryIcon), subtaskCount(task.subtasks), stringResource(R.string.task_card_priority, priorityLabel(LocalResources.current, task.priority).lowercase())).joinToString(" · "), color = cardActionColor ?: Gold, fontSize = 13.sp)

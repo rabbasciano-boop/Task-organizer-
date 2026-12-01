@@ -27,6 +27,12 @@ fun formatItalianDate(isoDate: String): String = runCatching {
     LocalDate.parse(isoDate).format(ItalianDateFormatter)
 }.getOrDefault(isoDate)
 
+fun formatDisplayDate(isoDate: String, locale: Locale): String = runCatching {
+    val effectiveLocale = organizerLocale(locale)
+    if (effectiveLocale.language == "en") LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("d MMM yyyy", effectiveLocale))
+    else formatItalianDate(isoDate)
+}.getOrDefault(isoDate)
+
 fun formatMonthKey(monthKey: String, locale: Locale = Locale.getDefault()): String = runCatching {
     YearMonth.parse(monthKey).format(DateTimeFormatter.ofPattern("MMMM yyyy", organizerLocale(locale)))
 }.getOrDefault(monthKey)
@@ -35,10 +41,15 @@ fun formatTimeRange(task: OrganizerTask): String? = task.time?.let { start ->
     task.endTime?.let { end -> "$start – $end" } ?: start
 }
 
-fun parseAmountCents(value: String): Long? {
+fun parseAmountCents(value: String, locale: Locale = Locale.ITALY): Long? {
     val raw = value.trim().replace("€", "").trim()
-    val withoutThousands = if (raw.matches(Regex("\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?"))) raw.replace(".", "") else raw
-    val entered = withoutThousands.replace(',', '.')
+    val entered = if (organizerLocale(locale).language == "en") {
+        if (!raw.matches(Regex("(?:\\d+|\\d{1,3}(?:,\\d{3})+)(?:\\.\\d{1,2})?"))) return null
+        raw.replace(",", "")
+    } else {
+        val withoutThousands = if (raw.matches(Regex("\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?"))) raw.replace(".", "") else raw
+        withoutThousands.replace(',', '.')
+    }
     if (entered.isBlank() || !entered.matches(Regex("\\d+(\\.\\d{1,2})?"))) return null
     val parts = entered.split('.')
     val euros = parts[0].toLongOrNull() ?: return null

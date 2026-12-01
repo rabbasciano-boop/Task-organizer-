@@ -96,6 +96,12 @@ data class WorkLogSettings(
     )
 )
 
+private fun initialWorkLogSettings(context: Context): WorkLogSettings =
+    WorkLogSettings().let { defaults ->
+        val labels = listOf(R.string.shift_default_morning, R.string.shift_default_afternoon, R.string.shift_default_full_day)
+        defaults.copy(presets = defaults.presets.zip(labels) { preset, label -> preset.copy(name = context.getString(label)) })
+    }
+
 /** A damaged imported entry must never make the whole encrypted archive unreadable. */
 internal fun validWorkLogEntry(date: String, startTime: String, endTime: String): Boolean =
     runCatching { LocalDate.parse(date) }.isSuccess &&
@@ -143,6 +149,8 @@ sealed interface TaskArchiveLoadResult {
 
 data class ArchiveRestoreOutcome(val safetyCopyCreated: Boolean)
 
+internal data class ArchiveSnapshot(val archive: TaskArchive, val revision: Long, val identity: String)
+
 /** Stores the organizer only in the app-private folder, encrypted with an Android Keystore key. */
 class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profileId: String? = null) {
     private val appContext = context.applicationContext
@@ -185,10 +193,18 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
      * Applies a small change to the latest archive while holding the same lock used by the widget.
      * This avoids writing an old in-memory copy over a change made from a widget.
      */
-    fun update(transform: (TaskArchive) -> TaskArchive): TaskArchive = synchronized(archiveLock) {
+    fun update(transform: (TaskArchive) -> TaskArchive): TaskArchive = updateWithSnapshot(transform).archive
+
+    internal fun updateWithSnapshot(transform: (TaskArchive) -> TaskArchive): ArchiveSnapshot = synchronized(archiveLock) {
         val updated = transform(loadUnlocked())
         saveUnlocked(updated)
-        updated
+        ArchiveSnapshot(updated, archiveRevision, dataFile.absolutePath + "|" + keyAlias)
+    }
+
+    /** A stale snapshot is reloaded while holding the same lock used by every archive writer. */
+    internal fun <T> withSnapshotOrReload(snapshot: ArchiveSnapshot?, action: (TaskArchive) -> T): T = synchronized(archiveLock) {
+        val archive = if (snapshot != null && snapshot.identity == dataFile.absolutePath + "|" + keyAlias && snapshot.revision == archiveRevision) snapshot.archive else loadUnlocked()
+        action(archive)
     }
 
     /** Applies a conditional change without rewriting or recreating an archive for a stale action. */
@@ -306,6 +322,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
             // Keep one recovery copy only: it is a last-resort safeguard, not a permanent archive.
             recoveryFiles().filter { it != recoveryFile }.forEach(File::delete)
             atomicFile.delete()
+            archiveRevision++
             true
         } catch (_: Exception) {
             false
@@ -315,7 +332,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     private fun loadUnlocked(): TaskArchive {
         // Never convert an unreadable existing archive into an empty list:
         // otherwise a later save could overwrite the user's real data.
-        if (!hasArchive()) return TaskArchive()
+        if (!hasArchive()) return TaskArchive(workLogSettings = initialWorkLogSettings(appContext))
         return atomicFile.openRead().use { decode(decrypt(it.readBytes())) }
     }
 
@@ -340,6 +357,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
             stream.flush()
             stream.fd.sync()
             atomicFile.finishWrite(stream)
+            archiveRevision++
         } catch (error: Exception) {
             atomicFile.failWrite(stream)
             throw error
@@ -350,6 +368,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     fun clear() {
         synchronized(archiveLock) {
             atomicFile.delete()
+            archiveRevision++
             recoveryFiles().forEach(File::delete)
             restoreSafetyFile.delete()
         }
@@ -359,6 +378,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     fun clearAll() {
         synchronized(archiveLock) {
             atomicFile.delete()
+            archiveRevision++
             recoveryFiles().forEach(File::delete)
             restoreSafetyFile.delete()
             // The encrypted files are already gone, so a Keystore failure must not prevent the
@@ -621,5 +641,6 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         const val BACKUP_ITERATIONS = 310_000
         val BACKUP_MAGIC = byteArrayOf('T'.code.toByte(), 'O'.code.toByte(), 'B'.code.toByte(), 'K'.code.toByte())
         val archiveLock = Any()
+        var archiveRevision = 0L
     }
 }

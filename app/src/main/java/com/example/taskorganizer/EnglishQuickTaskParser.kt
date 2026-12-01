@@ -12,15 +12,17 @@ private val englishRelative = Regex("(?iu)(?<![\\p{L}\\d])(day\\s+after\\s+tomor
 private val englishOffset = Regex("(?iu)(?<![\\p{L}\\d])in\\s+(\\d{1,4})\\s+days?(?![\\p{L}\\d])")
 private val englishWeekday = Regex("(?iu)(?<![\\p{L}\\d])(monday|mon|tuesday|tue|wednesday|wed|thursday|thu|friday|fri|saturday|sat|sunday|sun)(?![\\p{L}\\d])")
 private val englishClock = Regex("(?iu)(?<![\\p{L}\\d/])(?:(?:at\\s+)(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?|(\\d{1,2}):(\\d{2})\\s*(am|pm)?|(\\d{1,2})\\s*(am|pm))(?![\\p{L}\\d/])")
+private val englishTimeOfDay = Regex("(?iu)(?<![\\p{L}\\d])(tonight|this\\s+evening|this\\s+morning)(?![\\p{L}\\d])")
+private val streetSuffix = Regex("(?iu)^\\s*(?:[\\p{L}][\\p{L}'’.-]*\\s+){1,5}(?:street|st\\.?|road|rd\\.?|avenue|ave\\.?|boulevard|blvd\\.?|lane|ln\\.?|drive|dr\\.?)(?!\\p{L})")
 
-internal fun parseEnglishQuickTask(text: String, now: LocalDateTime, locale: Locale): QuickTaskDraft {
+internal fun parseEnglishQuickTask(text: String, now: LocalDateTime): QuickTaskDraft {
     val today = now.toLocalDate()
     val consumed = mutableListOf<IntRange>()
     var date: LocalDate? = null
     englishDate.find(text)?.let { match ->
         val first = match.groupValues[1].toInt()
         val second = match.groupValues[2].toInt()
-        val (month, day) = if (locale.country.equals("US", ignoreCase = true)) first to second else second to first
+        val (day, month) = first to second
         val year = match.groupValues[3]
         date = if (year.isNotEmpty()) runCatching { LocalDate.of(year.toInt(), month, day) }.getOrNull()
         else (0..8).asSequence().mapNotNull { runCatching { LocalDate.of(today.year + it, month, day) }.getOrNull() }.firstOrNull { !it.isBefore(today) }
@@ -58,6 +60,7 @@ internal fun parseEnglishQuickTask(text: String, now: LocalDateTime, locale: Loc
         val numericHour = atHour.ifEmpty { match.groupValues[4] }.ifEmpty { match.groupValues[7] }.toInt()
         val minute = match.groupValues[2].ifEmpty { match.groupValues[5] }.ifEmpty { "0" }.toInt()
         val meridiem = match.groupValues[3].ifEmpty { match.groupValues[6] }.ifEmpty { match.groupValues[8] }.lowercase(Locale.ROOT)
+        if (atHour.isNotEmpty() && match.groupValues[2].isEmpty() && meridiem.isEmpty() && streetSuffix.containsMatchIn(text.substring(match.range.last + 1))) return@let
         val hour = when {
             meridiem.isNotEmpty() && numericHour !in 1..12 -> null
             meridiem == "am" -> numericHour % 12
@@ -68,6 +71,14 @@ internal fun parseEnglishQuickTask(text: String, now: LocalDateTime, locale: Loc
         if (time != null) {
             consumed += match.range
             ambiguousHour = atHour.isNotEmpty() && match.groupValues[2].isEmpty() && meridiem.isEmpty() && numericHour in 1..11
+        }
+    }
+    if (time == null) englishTimeOfDay.find(text)?.let { match ->
+        val morning = match.value.lowercase(Locale.ROOT).replace(Regex("\\s+"), " ") == "this morning"
+        val candidate = if (morning) LocalTime.of(9, 0) else LocalTime.of(20, 0)
+        if (LocalDateTime.of(date ?: today, candidate).isAfter(now)) {
+            time = candidate
+            consumed += match.range
         }
     }
     val explicitDate = date != null
