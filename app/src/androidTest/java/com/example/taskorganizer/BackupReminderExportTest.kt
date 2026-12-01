@@ -3,11 +3,13 @@ package com.example.taskorganizer
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import android.content.Intent
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 import com.example.taskorganizer.ui.theme.TaskOrganizerTheme
 import java.io.File
+import java.io.ByteArrayInputStream
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertEquals
@@ -27,7 +29,7 @@ class BackupReminderExportTest {
             TaskOrganizerTheme(OrganizerTheme.CARTA_DORATA) {
                 BackupScreen(
                     store = store, onBack = {}, pendingImportUri = null, onChooseImport = {}, onImportUriHandled = {},
-                    pendingExportUri = Uri.fromFile(output), onCreateExport = { _, _ -> },
+                    pendingExportUri = Uri.fromFile(output), onCreateExport = { _, _, _ -> },
                     takeExportPassword = { "password-prova".toCharArray() }, onExportUriHandled = { handled.set(true) },
                     onExportSucceeded = { recorded.set(output.length() > 0); true }, onImported = { _, _ -> }
                 )
@@ -47,7 +49,7 @@ class BackupReminderExportTest {
             TaskOrganizerTheme(OrganizerTheme.CARTA_DORATA) {
                 BackupScreen(
                     store = store, onBack = {}, pendingImportUri = null, onChooseImport = {}, onImportUriHandled = {},
-                    pendingExportUri = Uri.parse("content://com.example.taskorganizer.missing/file"), onCreateExport = { _, _ -> },
+                    pendingExportUri = Uri.parse("content://com.example.taskorganizer.missing/file"), onCreateExport = { _, _, _ -> },
                     takeExportPassword = { "password-prova".toCharArray() }, onExportUriHandled = { handled.set(true) },
                     onExportSucceeded = { recorded.set(true); true }, onImported = { _, _ -> }
                 )
@@ -55,6 +57,50 @@ class BackupReminderExportTest {
         }
         compose.waitUntil(30_000) { handled.get() }
         assertFalse(recorded.get())
+    }
+
+    @Test fun savedBackupIsCheckedWithoutChangingDataAndCorruptionIsRejected() = withStore { store, _ ->
+        val password = "password-prova".toCharArray()
+        try {
+            val original = store.load()
+            val backup = store.exportPasswordProtectedBackup(password)
+            verifySavedBackup(ByteArrayInputStream(backup), backup) { store.decodePasswordProtectedBackup(it, password) }
+            assertEquals(original, store.load())
+
+            val corrupted = backup.copyOf().apply { this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte() }
+            assertTrue(runCatching {
+                verifySavedBackup(ByteArrayInputStream(corrupted), backup) { store.decodePasswordProtectedBackup(it, password) }
+            }.isFailure)
+            assertTrue(runCatching {
+                verifySavedBackup(ByteArrayInputStream(corrupted), corrupted) { store.decodePasswordProtectedBackup(it, password) }
+            }.isFailure)
+            val wrongPassword = "password-errata".toCharArray()
+            try {
+                assertTrue(runCatching {
+                    verifySavedBackup(ByteArrayInputStream(backup), backup) { store.decodePasswordProtectedBackup(it, wrongPassword) }
+                }.isFailure)
+            } finally { wrongPassword.fill('\u0000') }
+            assertEquals(original, store.load())
+        } finally { password.fill('\u0000') }
+    }
+
+    @Test fun driveShareContainsOnlyVerifiedEncryptedBackupAndTemporaryReadGrant() = withStore { store, _ ->
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val password = "password-prova".toCharArray()
+        var uri: Uri? = null
+        try {
+            uri = prepareDriveBackup(context, store, password)
+            val encrypted = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            assertEquals("Prova", store.decodePasswordProtectedBackup(encrypted, password).tasks.single().title)
+            val intent = driveBackupIntent(uri)
+            assertEquals("com.google.android.apps.docs", intent.`package`)
+            assertEquals(Intent.ACTION_SEND, intent.action)
+            assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+            assertEquals(0, intent.flags and Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } finally {
+            password.fill('\u0000')
+            uri?.let { context.contentResolver.delete(it, null, null) }
+        }
     }
 
     private fun withStore(block: (EncryptedTaskStore, File) -> Unit) {

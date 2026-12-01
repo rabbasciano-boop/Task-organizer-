@@ -89,7 +89,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
     private var pendingBackupExportUri by mutableStateOf<Uri?>(null)
     private var pendingWorkCsv by mutableStateOf<Pair<String, String>?>(null)
     private lateinit var backupImportLauncher: ActivityResultLauncher<Array<String>>
-    private lateinit var backupExportLauncher: ActivityResultLauncher<String>
+    private lateinit var backupExportLauncher: ActivityResultLauncher<BackupDocumentRequest>
     private lateinit var workCsvExportLauncher: ActivityResultLauncher<String>
     private val uiSession by lazy(LazyThreadSafetyMode.NONE) {
         ViewModelProvider(this, UiSessionViewModelFactory(AppSecurity(this).hasPin()))[UiSessionViewModel::class.java]
@@ -107,7 +107,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
                 if (uri != null) Toast.makeText(this, R.string.profile_import_interrupted, Toast.LENGTH_LONG).show()
             }
         }
-        backupExportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        backupExportLauncher = registerForActivityResult(BackupDocumentContract()) { uri ->
             val owner = uiSession.pendingBackupExportProfile
             if (uri == null || !LocalProfiles.mayAccess(owner, LocalProfiles.currentId(), LocalProfiles.isSwitching())) {
                 uiSession.clearBackupExportPassword()
@@ -371,10 +371,10 @@ open class TaskOrganizerActivity : FragmentActivity() {
                         },
                         onBackupImportHandled = { pendingBackupImportUri = null; uiSession.pendingBackupImportProfile = null },
                         pendingBackupExportUri = pendingBackupExportUri.takeIf { uiSession.pendingBackupExportProfile == profileId },
-                        onCreateBackupExport = { fileName, password ->
+                        onCreateBackupExport = { fileName, password, destination ->
                             uiSession.pendingBackupExportProfile = profileId
                             uiSession.setBackupExportPassword(password)
-                            backupExportLauncher.launch(fileName)
+                            backupExportLauncher.launch(BackupDocumentRequest(fileName, destination))
                         },
                         takeBackupExportPassword = uiSession::takeBackupExportPassword,
                         onBackupExportHandled = { pendingBackupExportUri = null; uiSession.pendingBackupExportProfile = null },
@@ -674,7 +674,7 @@ private fun TaskOrganizerPreview() {
             onOpenBackupImport = {},
             onBackupImportHandled = {},
             pendingBackupExportUri = null,
-            onCreateBackupExport = { _, password -> password.fill('\u0000') },
+            onCreateBackupExport = { _, password, _ -> password.fill('\u0000') },
             takeBackupExportPassword = { null },
             onBackupExportHandled = {},
             onExportWorkCsv = { _, _ -> },

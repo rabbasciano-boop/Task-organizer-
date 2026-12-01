@@ -59,6 +59,7 @@ internal fun TodayScreen(
     onOpenBackup: () -> Unit = {},
     onSnoozeBackup: () -> Unit = {},
     onToggleTask: (String) -> Unit,
+    onToggleSubtask: (String, String, Boolean) -> Unit = { _, _, _ -> },
     onCompleteTask: (String) -> Unit,
     onDeleteTask: (String) -> Unit,
     onRestoreTask: (String) -> Unit,
@@ -214,7 +215,7 @@ internal fun TodayScreen(
                     }
                     if (visibleTasks.isEmpty()) item { EmptyState(stringResource(R.string.home_empty_date), stringResource(if (filter == "completed") R.string.home_empty_completed else R.string.home_empty_planned)) }
                     else items(visibleTasks, key = { it.id }) { task ->
-                        HomeAgendaTaskCard(task, { onToggleTask(task.id) }, { onCompleteTask(task.id) }, { onDeleteTask(task.id); deletedId = task.id }, { onEdit(task) })
+                        HomeAgendaTaskCard(task, { onToggleTask(task.id) }, { onCompleteTask(task.id) }, { onDeleteTask(task.id); deletedId = task.id }, { onEdit(task) }, { stepId, checked -> onToggleSubtask(task.id, stepId, checked) })
                     }
                 }
             }

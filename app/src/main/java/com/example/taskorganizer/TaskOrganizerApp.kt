@@ -68,7 +68,7 @@ internal fun TaskOrganizerApp(
     onOpenBackupImport: () -> Unit,
     onBackupImportHandled: () -> Unit,
     pendingBackupExportUri: Uri?,
-    onCreateBackupExport: (String, CharArray) -> Unit,
+    onCreateBackupExport: (String, CharArray, String) -> Unit,
     takeBackupExportPassword: () -> CharArray?,
     onBackupExportHandled: () -> Unit,
     onExportWorkCsv: (String, String) -> Unit,
@@ -326,6 +326,16 @@ internal fun TaskOrganizerApp(
         }
     }
 
+    fun toggleHomeSubtask(taskId: String, stepId: String, checked: Boolean) {
+        updateArchive(change = { disk ->
+            disk.copy(tasks = disk.tasks.map { current ->
+                if (current.id != taskId) current else current.copy(subtasks = current.subtasks.map { step ->
+                    if (step.id == stepId) step.copy(done = checked) else step
+                })
+            })
+        })
+    }
+
     fun completeTaskById(taskId: String) {
         var becameCompleted = false
         updateArchive(change = { disk ->
@@ -578,6 +588,7 @@ internal fun TaskOrganizerApp(
                         }
                     },
                     onToggleTask = ::toggleTaskById,
+                    onToggleSubtask = ::toggleHomeSubtask,
                     onCompleteTask = ::completeTaskById,
                     onDeleteTask = ::deleteTaskById,
                     onRestoreTask = ::restoreTaskById,

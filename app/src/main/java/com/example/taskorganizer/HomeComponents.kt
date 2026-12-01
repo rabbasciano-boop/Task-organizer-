@@ -9,12 +9,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,6 +31,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -45,7 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit) {
+fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit, onToggleSubtask: (String, Boolean) -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val subtaskDescription = if (task.subtasks.isEmpty()) "" else ", " + resources.getString(R.string.subtasks_accessibility, task.subtasks.count { it.done }, task.subtasks.size)
@@ -53,6 +60,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
     val deleteActionDescription = stringResource(R.string.home_card_delete_action)
     val taskDescription = stringResource(R.string.home_card_description, task.title, formatTimeRange(task) ?: stringResource(R.string.home_card_no_time), categoryLabel(resources, task.category), stringResource(if (task.completed) R.string.home_card_completed else R.string.home_card_todo), subtaskDescription)
     var dragOffset by remember(task.id) { mutableFloatStateOf(0f) }
+    var expanded by rememberSaveable(task.id) { mutableStateOf(false) }
     val threshold = with(LocalDensity.current) { 88.dp.toPx() }
     val action = when { dragOffset > 12f -> "complete"; dragOffset < -12f -> "delete"; else -> null }
     val titleColor = taskCardTextColor(task)
@@ -82,7 +90,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                 onDragEnd = { when { dragOffset >= threshold && !task.completed -> onComplete(); dragOffset <= -threshold -> onDelete() }; dragOffset = 0f },
                 onDragCancel = { dragOffset = 0f }
             )
-        }.clickable(onClick = onEdit)
+        }.clickable(onClick = { expanded = !expanded }).animateContentSize()
     ) {
         if (action != null) {
             Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -100,6 +108,22 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                     Text(task.title, color = if (task.completed) mutedColor else titleColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None)
                     val noTimeLabel = stringResource(R.string.home_card_no_time_titlecase)
                     Text(listOfNotNull(formatTimeRange(task), categoryLabel(resources, task.category), subtaskCount(task.subtasks)).joinToString(" • ").ifBlank { noTimeLabel }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                    if (expanded && task.subtasks.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider(color = mutedColor.copy(alpha = 0.25f))
+                        Spacer(Modifier.height(8.dp))
+                        task.subtasks.forEach { step ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = step.done,
+                                    onCheckedChange = { checked -> onToggleSubtask(step.id, checked) },
+                                    modifier = Modifier.testTag("home_step_${step.id}"),
+                                    colors = CheckboxDefaults.colors(checkedColor = Gold, uncheckedColor = mutedColor, checkmarkColor = NightBlue)
+                                )
+                                Text(step.title, color = if (step.done) mutedColor else titleColor, modifier = Modifier.weight(1f), textDecoration = if (step.done) TextDecoration.LineThrough else TextDecoration.None)
+                            }
+                        }
+                    }
                 }
                 Box(Modifier.size(48.dp).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
                     val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
@@ -112,6 +136,11 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                         Text(if (task.completed) "✓" else "", color = if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
                     }
                 }
+            }
+        }
+        if (expanded) {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = Gold) }
             }
         }
     }
