@@ -71,6 +71,18 @@ fun ActivitiesScreen(
             }
         }
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
+                    Text(stringResource(R.string.activities_nuova_attivita), color = Gold, fontWeight = FontWeight.Bold)
+                }
+                if (deletedTasks.isNotEmpty()) {
+                    OutlinedButton(onClick = { trashOpen = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp)) {
+                        Text(stringResource(R.string.activities_cestino_2, deletedTasks.size), color = Gold, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        item {
             Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(24.dp)) {
                 Row(modifier = Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.SpaceAround) {
                     Stat("${tasks.size}", stringResource(R.string.activities_stat_total))
@@ -103,18 +115,6 @@ fun ActivitiesScreen(
         } else {
             items(sortedTasks, key = { it.id }) { task ->
                 TaskCard(task, onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) }, onDelete = { taskToDeleteId = task.id })
-            }
-        }
-        item {
-            OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                Text(stringResource(R.string.activities_nuova_attivita), color = Gold, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (deletedTasks.isNotEmpty()) {
-            item {
-                OutlinedButton(onClick = { trashOpen = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                    Text(stringResource(R.string.activities_cestino_2, deletedTasks.size), color = Gold, fontWeight = FontWeight.SemiBold)
-                }
             }
         }
     }
