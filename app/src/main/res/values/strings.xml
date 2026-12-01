@@ -244,6 +244,7 @@
     <string name="export_profile_changed">Il profilo è cambiato: esportazione annullata.</string>
     <string name="export_failure_summary">Esportazione non riuscita: riprova dal Riepilogo.</string>
     <string name="export_success">Esportazione completata</string>
+    <string name="export_success_utf8_notice">Esportazione completata in UTF-8 per conservare tutti i caratteri. Google Fogli sul telefono potrebbe mostrarli in modo errato.</string>
     <string name="export_failure">Esportazione non riuscita</string>
     <string name="biometric_use_pin">Usa il PIN</string>
     <string name="account_google_optional_label">Google · Account facoltativo</string>

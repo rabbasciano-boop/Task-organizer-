@@ -128,13 +128,18 @@ open class TaskOrganizerActivity : FragmentActivity() {
                 !LocalProfiles.mayAccess(owner, LocalProfiles.currentId(), LocalProfiles.isSwitching()) -> Toast.makeText(this, R.string.export_profile_changed, Toast.LENGTH_LONG).show()
                 export == null -> Toast.makeText(this, R.string.export_failure_summary, Toast.LENGTH_LONG).show()
                 else -> {
+                    val encoded = encodeWorkCsv(export.second)
                     val written = runCatching {
-                        contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
-                            writer.write('\uFEFF'.code)
-                            writer.write(export.second)
+                        contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(encoded.bytes)
                         } ?: error(getString(R.string.export_open_file_failed))
                     }.isSuccess
-                    Toast.makeText(this, if (written) R.string.export_success else R.string.export_failure, Toast.LENGTH_LONG).show()
+                    val message = when {
+                        !written -> R.string.export_failure
+                        encoded.needsUtf8 -> R.string.export_success_utf8_notice
+                        else -> R.string.export_success
+                    }
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -485,13 +490,13 @@ open class TaskOrganizerActivity : FragmentActivity() {
         InactivityNotifications.markUsed(this)
         RoutineNotifications.rescheduleAll(this)
         val appContext = applicationContext
-        val languageTag = appContext.resources.configuration.locales.toLanguageTags()
+        val languageTag = widgetLocaleContext(appContext).resources.configuration.locales.toLanguageTags()
         val preferences = appContext.getSharedPreferences(LOCALE_REFRESH_PREFERENCES, Context.MODE_PRIVATE)
         if (preferences.getString(LOCALE_REFRESH_LAST_TAGS, null) != languageTag) {
             Thread {
                 if (!LocalProfiles.isSwitching()) {
                     runCatching { refreshLocaleSensitiveContent(appContext) }.onSuccess {
-                        if (appContext.resources.configuration.locales.toLanguageTags() == languageTag) {
+                        if (widgetLocaleContext(appContext).resources.configuration.locales.toLanguageTags() == languageTag) {
                             preferences.edit().putString(LOCALE_REFRESH_LAST_TAGS, languageTag).apply()
                         }
                     }

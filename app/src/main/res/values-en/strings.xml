@@ -218,6 +218,7 @@
     <string name="export_profile_changed">Profile changed: export cancelled.</string>
     <string name="export_failure_summary">Export failed: try again from Summary.</string>
     <string name="export_success">Export complete</string>
+    <string name="export_success_utf8_notice">Exported as UTF-8 to preserve all characters. Google Sheets on your phone may display them incorrectly.</string>
     <string name="export_failure">Export failed</string>
     <string name="biometric_use_pin">Use PIN</string>
     <string name="account_google_optional_label">Google · Optional account</string>

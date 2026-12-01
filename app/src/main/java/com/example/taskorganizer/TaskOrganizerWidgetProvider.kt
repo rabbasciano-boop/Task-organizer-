@@ -1,6 +1,7 @@
 package com.example.taskorganizer
 
 import android.app.AlarmManager
+import android.app.LocaleManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -16,12 +17,53 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.widget.RemoteViews
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 
 enum class WidgetForm { SMALL, MEDIUM, LARGE }
+
+/** App widgets can be rendered by a launcher using the phone's language. */
+internal fun widgetLocaleContext(context: Context): Context {
+    val appContext = context.applicationContext
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return appContext
+    val locales = appContext.getSystemService(LocaleManager::class.java)?.applicationLocales
+    if (locales == null || locales.isEmpty) return appContext
+    val configuration = Configuration(appContext.resources.configuration)
+    configuration.setLocales(locales)
+    return appContext.createConfigurationContext(configuration)
+}
+
+/** Set labels explicitly because the launcher inflates XML using its own language. */
+internal fun bindWidgetLabels(context: Context, views: RemoteViews, form: WidgetForm) {
+    fun label(id: Int, text: Int) = views.setTextViewText(id, context.getString(text))
+    when (form) {
+        WidgetForm.SMALL -> {
+            label(R.id.widget_title, R.string.app_name)
+            label(R.id.widget_progress_label, R.string.widget_progress_today)
+        }
+        WidgetForm.MEDIUM -> {
+            label(R.id.widget_title, R.string.app_name)
+            label(R.id.widget_medium_heading, R.string.widget_medium_heading)
+            label(R.id.widget_add, R.string.widget_add_medium)
+            label(R.id.widget_progress_label, R.string.widget_today_label)
+            label(R.id.widget_week_heading, R.string.widget_week_heading)
+            label(R.id.widget_week_total_label, R.string.widget_week_total_label)
+            label(R.id.widget_week_done_label, R.string.widget_week_done_label)
+            label(R.id.widget_week_todo_label, R.string.widget_week_todo_label)
+        }
+        WidgetForm.LARGE -> {
+            label(R.id.widget_title, R.string.widget_title_today)
+            label(R.id.widget_add, R.string.widget_add_large)
+            label(R.id.widget_filter_all, R.string.widget_filter_all)
+            label(R.id.widget_filter_today, R.string.widget_filter_today)
+            label(R.id.widget_filter_todo, R.string.widget_filter_todo)
+            label(R.id.widget_filter_done, R.string.widget_filter_done)
+        }
+    }
+}
 
 /** Common behavior for the three Home-screen widgets. They use the encrypted local archive only. */
 abstract class TaskOrganizerWidgetProvider : AppWidgetProvider() {
@@ -155,10 +197,10 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
             try {
                 val appContext = context.applicationContext
                 if (action == Intent.ACTION_LOCALE_CHANGED) {
-                    val languageTag = appContext.resources.configuration.locales.toLanguageTags()
+                    val languageTag = widgetLocaleContext(appContext).resources.configuration.locales.toLanguageTags()
                     runCatching { refreshLocaleSensitiveContent(appContext) }
                         .onSuccess {
-                            if (appContext.resources.configuration.locales.toLanguageTags() == languageTag) {
+                            if (widgetLocaleContext(appContext).resources.configuration.locales.toLanguageTags() == languageTag) {
                                 appContext.getSharedPreferences(LOCALE_REFRESH_PREFERENCES, Context.MODE_PRIVATE)
                                     .edit().putString(LOCALE_REFRESH_LAST_TAGS, languageTag).apply()
                             }
@@ -234,7 +276,8 @@ object TaskWidgetUpdater {
         }
     }
 
-    fun updateUnreadable(context: Context, manager: AppWidgetManager, appWidgetId: Int, form: WidgetForm) {
+    fun updateUnreadable(baseContext: Context, manager: AppWidgetManager, appWidgetId: Int, form: WidgetForm) {
+        val context = widgetLocaleContext(baseContext)
         val layout = when (form) {
             WidgetForm.SMALL -> R.layout.widget_small
             WidgetForm.MEDIUM -> R.layout.widget_medium
@@ -243,6 +286,7 @@ object TaskWidgetUpdater {
         val palette = palette(context)
         val views = RemoteViews(context.packageName, layout)
         applyColors(views, layout, palette)
+        bindWidgetLabels(context, views, form)
         views.setTextViewText(R.id.widget_title, context.getString(R.string.widget_task_organizer))
         views.setOnClickPendingIntent(R.id.widget_title, openAppIntent(context, addNew = false))
         views.setOnClickPendingIntent(R.id.widget_add, openAppIntent(context, addNew = false))
@@ -291,7 +335,7 @@ object TaskWidgetUpdater {
     }
 
     fun update(
-        context: Context,
+        baseContext: Context,
         manager: AppWidgetManager,
         appWidgetId: Int,
         form: WidgetForm,
@@ -299,6 +343,7 @@ object TaskWidgetUpdater {
         owner: String,
         switching: Boolean
     ) {
+        val context = widgetLocaleContext(baseContext)
         if (LocalProfiles.currentId() != owner || LocalProfiles.isSwitching() != switching) return
         val layout = when (form) {
             WidgetForm.SMALL -> R.layout.widget_small
@@ -326,6 +371,7 @@ object TaskWidgetUpdater {
         val visibleTasks = widgetTasksForFilter(tasks, activeFilter, today)
         val views = RemoteViews(context.packageName, layout)
         applyColors(views, layout, palette)
+        bindWidgetLabels(context, views, form)
         views.setImageViewBitmap(R.id.widget_ring, progressRing(progress, palette))
         views.setTextViewText(R.id.widget_progress, "$progress%")
         views.setTextViewText(R.id.widget_summary, if (todayTasks.isEmpty()) context.getString(R.string.widget_no_tasks_today) else context.getString(R.string.widget_today_completed, completed, todayTasks.size))
