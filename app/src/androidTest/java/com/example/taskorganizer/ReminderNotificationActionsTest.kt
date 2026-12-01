@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReminderNotificationActionsTest {
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = italianContext(InstrumentationRegistry.getInstrumentation().targetContext)
 
     private fun actions(count: Int): Array<Notification.Action> {
         val source = Intent().putExtra("task_id", "test-task")
