@@ -13,6 +13,8 @@ internal data class QuickTaskDraft(val title: String, val date: LocalDate, val t
 }
 
 private val datePattern = Regex("(?<![\\p{L}\\d/])(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}))?(?![\\d/])")
+private val italianMonths = listOf("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre")
+private val namedDatePattern = Regex("(?iu)(?<![\\p{L}\\d/])(?:il\\s+)?(\\d{1,2})\\s+(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)(?:\\s+(\\d{4}))?(?![\\p{L}\\d])")
 private val relativePattern = Regex("(?iu)(?<![\\p{L}\\d])(dopodomani|domani|oggi)(?![\\p{L}\\d])")
 private val offsetPattern = Regex("(?iu)(?<![\\p{L}\\d])tra\\s+(\\d{1,4})\\s+giorni?(?![\\p{L}\\d])")
 private val weekdayPattern = Regex("(?iu)(?<![\\p{L}\\d])(luned[iì]|lun|marted[iì]|mar|mercoled[iì]|mer|gioved[iì]|gio|venerd[iì]|ven|sabato|sab|domenica|dom)(?![\\p{L}\\d])")
@@ -23,7 +25,7 @@ private val italianExplicitClock = Regex("(?iu)(?<![\\p{L}\\d])(?:alle|ore|h)\\s
 private val englishExplicitMarker = Regex("(?iu)(?<![\\p{L}\\d])(?:today|tomorrow|tonight|this\\s+(?:morning|evening)|in\\s+\\d+\\s+days?|at\\s+\\d+)(?![\\p{L}\\d])")
 
 internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = Locale.ITALIAN): QuickTaskDraft {
-    if (locale.language == "en" && (englishExplicitMarker.containsMatchIn(text) || listOf(relativePattern, offsetPattern, weekdayPattern, dayPattern, timeOfDayPattern, italianExplicitClock).none { it.containsMatchIn(text) })) {
+    if (locale.language == "en" && (englishExplicitMarker.containsMatchIn(text) || listOf(namedDatePattern, relativePattern, offsetPattern, weekdayPattern, dayPattern, timeOfDayPattern, italianExplicitClock).none { it.containsMatchIn(text) })) {
         return parseEnglishQuickTask(text, now)
     }
     val today = now.toLocalDate()
@@ -38,16 +40,25 @@ internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = L
         else (0..8).asSequence().mapNotNull { offset -> runCatching { LocalDate.of(today.year + offset, month, day) }.getOrNull() }.firstOrNull { !it.isBefore(today) }
         if (date != null) consumed += match.range
     }
-    if (date == null) offsetPattern.find(text)?.let { match ->
+    val namedDate = namedDatePattern.find(text)
+    if (date == null) namedDate?.let { match ->
+        val day = match.groupValues[1].toInt()
+        val month = italianMonths.indexOf(match.groupValues[2].lowercase(Locale.ROOT)) + 1
+        val year = match.groupValues[3]
+        date = if (year.isNotEmpty()) runCatching { LocalDate.of(year.toInt(), month, day) }.getOrNull()
+        else (0..8).asSequence().mapNotNull { offset -> runCatching { LocalDate.of(today.year + offset, month, day) }.getOrNull() }.firstOrNull { !it.isBefore(today) }
+        if (date != null) consumed += match.range
+    }
+    if (date == null && namedDate == null) offsetPattern.find(text)?.let { match ->
         val offset = match.groupValues[1].toLongOrNull()
         date = offset?.let { runCatching { today.plusDays(it) }.getOrNull() }
         if (date != null) consumed += match.range
     }
-    if (date == null) relativePattern.find(text)?.let { match ->
+    if (date == null && namedDate == null) relativePattern.find(text)?.let { match ->
         date = today.plusDays(when (match.value.lowercase(Locale.ROOT)) { "domani" -> 1; "dopodomani" -> 2; else -> 0 }.toLong())
         consumed += match.range
     }
-    if (date == null) weekdayPattern.findAll(text).firstOrNull { match ->
+    if (date == null && namedDate == null) weekdayPattern.findAll(text).firstOrNull { match ->
         match.value.length > 3 || match.value.first().isLowerCase() || text.substring(0, match.range.first).isBlank()
     }?.let { match ->
         val day = when (match.value.lowercase(Locale.ROOT).take(3)) {
@@ -58,7 +69,7 @@ internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = L
         date = today.with(TemporalAdjusters.next(day))
         consumed += match.range
     }
-    if (date == null) dayPattern.find(text)?.let { match ->
+    if (date == null && namedDate == null) dayPattern.find(text)?.let { match ->
         val day = match.groupValues[1].toInt()
         date = (0L..12L).asSequence().mapNotNull { offset ->
             val month = YearMonth.from(today).plusMonths(offset)

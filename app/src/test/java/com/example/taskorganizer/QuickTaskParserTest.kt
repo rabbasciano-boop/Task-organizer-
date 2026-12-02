@@ -10,6 +10,25 @@ import org.junit.Test
 class QuickTaskParserTest {
     private val now = LocalDateTime.of(2026, 11, 28, 14, 15)
 
+    @Test fun recognizesItalianNamedMonthsWithOrWithoutArticle() {
+        for (text in listOf("Dentista 19 dicembre", "Dentista il 19 dicembre", "Dentista 19 DICEMBRE")) {
+            val draft = parseQuickTask(text, now)
+            assertEquals(text, "Dentista", draft.title)
+            assertEquals(text, LocalDate.of(2026, 12, 19), draft.date)
+        }
+        val timed = parseQuickTask("Dentista 19 dicembre alle 18", now)
+        assertEquals("Dentista", timed.title)
+        assertEquals(LocalDate.of(2026, 12, 19), timed.date)
+        assertEquals(LocalTime.of(18, 0), timed.time)
+        assertEquals(LocalDate.of(2027, 1, 4), parseQuickTask("Visita 4 gennaio", now).date)
+        assertEquals(LocalDate.of(2028, 2, 29), parseQuickTask("Visita 29 febbraio", now).date)
+        assertEquals(LocalDate.of(2025, 12, 19), parseQuickTask("Visita il 19 dicembre 2025", now).date)
+        assertEquals(LocalDate.of(2026, 12, 19), parseQuickTask("Dentista 19 dicembre", now, Locale.UK).date)
+        val invalid = parseQuickTask("Visita il 31 febbraio", now)
+        assertEquals("Visita il 31 febbraio", invalid.title)
+        assertEquals(now.toLocalDate(), invalid.date)
+    }
+
     @Test fun parsesEnglishDatesAndTimesWithoutChangingItalianParsing() {
         data class Case(val text: String, val title: String, val date: String, val time: String?)
         val cases = listOf(
