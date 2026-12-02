@@ -62,6 +62,7 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
     val shape = RoundedCornerShape(20.dp)
     val useSunsetGradient = OrganizerPalette.gradientTaskCards
     val cardActionColor = when {
+        originalChampagne(task.cardColor) -> Color(0xFF24312E)
         lightPastelCards -> if (nordicCards) Color(0xFF183538) else Color(0xFF24312E)
         OrganizerPalette.agendaReale -> Color(0xFF240833)
         OrganizerPalette.sunsetGlow -> Color.White

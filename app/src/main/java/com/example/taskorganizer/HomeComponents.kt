@@ -133,7 +133,11 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                         task.completed && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA -> Modifier.background(goldFoilBrush(), circleShape).border(1.5.dp, Color(0xFF8F6A22), circleShape)
                         OrganizerPalette.sunsetGlow -> Modifier.background(if (task.completed) Color.White else Color.Transparent, circleShape).border(2.dp, Color.White, circleShape)
                         else -> Modifier.background(if (task.completed) Success else CardBlueLight.copy(alpha = .82f), circleShape)
-                    }).then(if (nordic && !task.completed) Modifier.border(2.dp, Color(0xFF08766D), circleShape) else Modifier), contentAlignment = Alignment.Center) {
+                    }).then(when {
+                        nordic && !task.completed -> Modifier.border(2.dp, Color(0xFF08766D), circleShape)
+                        OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA && !task.completed -> Modifier.border(0.8.dp, Color(0xFF8F6A22), circleShape)
+                        else -> Modifier
+                    }), contentAlignment = Alignment.Center) {
                         Text(if (task.completed) "✓" else "", color = if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
                     }
                 }
@@ -141,7 +145,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
         }
         if (expanded) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = if (nordicCards) titleColor else Gold) }
+                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = if (nordicCards || originalChampagne(task.cardColor)) titleColor else Gold) }
             }
         }
     }

@@ -35,6 +35,18 @@ class NordicThemeTest {
 }
 
 class SoftTaskColorTest {
+    @Test fun originalDarkChampagneUsesExistingSavedColorAndReadableSlateSurfaces() {
+        val palette = OrganizerPalette.apply(OrganizerTheme.ORIGINAL_DARK)
+        try {
+            assertTrue(originalChampagne("miele"))
+            assertEquals(Color(0xFFE6D6B2), taskCardBackground("miele"))
+            listOf(palette.card, palette.cardLight).forEach { background ->
+                val ratio = (palette.accent.luminance() + .05f) / (background.luminance() + .05f)
+                assertTrue("Gold on slate contrast $ratio", ratio >= 4.5f)
+            }
+        } finally { OrganizerPalette.apply(OrganizerTheme.ORIGINAL_DARK) }
+    }
+
     @Test fun activityTextRemainsReadableAcrossSoftThemesAndGradientStops() {
         val themes = listOf(OrganizerTheme.ORIGINAL_DARK, OrganizerTheme.CARTA_DORATA, OrganizerTheme.AURORA_MIDNIGHT, OrganizerTheme.AURORA_NORDIC)
         try {

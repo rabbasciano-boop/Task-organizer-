@@ -1,4 +1,5 @@
 <resources>
+    <string name="card_color_champagne">Oro champagne</string>
     <string name="activity_more_actions">Azioni per %1$s</string>
     <string name="activity_hide_actions">Nascondi azioni per %1$s</string>
     <string name="activity_list_heading">Le tue attività</string>

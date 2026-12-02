@@ -52,7 +52,7 @@ data class OrganizerColorPalette(
 }
 
 private fun paletteFor(theme: OrganizerTheme): OrganizerColorPalette = when (theme) {
-    OrganizerTheme.ORIGINAL_DARK -> OrganizerColorPalette(theme, Color(0xFF0D1B2F), Color(0xFF403832), Color(0xFF51463A), Color(0xFFE1B94D), Color(0xFFD9D3C7), Color(0xFFFBF8F1), Color(0xFFE1B94D), Color(0xFF80D6AB), Color(0xFFFFAAA4))
+    OrganizerTheme.ORIGINAL_DARK -> OrganizerColorPalette(theme, Color(0xFF0D1B2F), Color(0xFF2D4351), Color(0xFF334B5B), Color(0xFFE1B94D), Color(0xFFD9D3C7), Color(0xFFFBF8F1), Color(0xFFE1B94D), Color(0xFF80D6AB), Color(0xFFFFAAA4))
     OrganizerTheme.CARTA_DORATA -> OrganizerColorPalette(theme, Color(0xFFF6F0E5), Color(0xFFFFFDF8), Color(0xFFF0E4D0), Color(0xFF805C1D), Color(0xFF4C5864), Color(0xFF14243B), Color(0xFF805C1D), Color(0xFF1E7F57), Color(0xFFB3261E))
     OrganizerTheme.AURORA_MIDNIGHT -> OrganizerColorPalette(theme, Color(0xFF070A18), Color(0xE6171830), Color(0xB3161E3A), Color(0xFF38BDF8), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFFA855F7), Color(0xFF4ADE80), Color(0xFFFCA5A5))
     OrganizerTheme.AURORA_NORDIC -> OrganizerColorPalette(theme, Color(0xFFEEF6F8), Color(0xE6FFFFFF), Color(0xCCFFFFFF), Color(0xFF08766D), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF4F46E5), Color(0xFF176B4D), Color(0xFFB42318))

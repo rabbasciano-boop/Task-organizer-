@@ -212,7 +212,7 @@ private fun ThemeChoiceCard(
     onThemeChanged: (OrganizerTheme) -> Unit
 ) {
     val previewBackground = when (theme) {
-        OrganizerTheme.ORIGINAL_DARK -> Color(0xFF403832)
+        OrganizerTheme.ORIGINAL_DARK -> Color(0xFF2D4351)
         OrganizerTheme.CARTA_DORATA -> Color(0xFFFFFDF8)
         OrganizerTheme.AURORA_MIDNIGHT -> Color(0xFF171E3A)
         OrganizerTheme.AURORA_NORDIC -> Color(0xFFF0F9F8)
