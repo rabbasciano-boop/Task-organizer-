@@ -438,7 +438,7 @@ private fun TaskEditorPreview(
         1440 -> stringResource(R.string.editor_before_one_day)
         else -> pluralStringResource(R.plurals.editor_before_minutes, reminderMinutesBefore, reminderMinutesBefore)
     }
-    Card(modifier = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(previewShape, strong = true).sunsetTaskSurface(cardColor, previewShape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(cardColor, previewShape) else Modifier).nordicTaskSurface(cardColor, previewShape).sunsetGlow(previewShape, strong = useSunsetGradient), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape) {
+    Card(modifier = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(previewShape, strong = true).sunsetTaskSurface(cardColor, previewShape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(cardColor, previewShape) else Modifier).nordicTaskSurface(cardColor, previewShape).sunsetGlow(previewShape, strong = useSunsetGradient), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape, border = nordicTaskBorder) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(listOfNotNull(categoryDisplay(LocalResources.current, category, categoryIcon), subtaskCount(subtasks)).joinToString(" · "), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

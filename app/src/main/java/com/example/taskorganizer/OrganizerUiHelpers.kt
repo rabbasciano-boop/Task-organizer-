@@ -2,15 +2,18 @@ package com.example.taskorganizer
 
 import android.content.res.Resources
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 internal val nordicCards: Boolean get() = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
+internal val nordicTaskBorder: BorderStroke? get() = if (nordicCards) BorderStroke(1.dp, Color(0xFF8BBDB5)) else null
 internal fun Modifier.nordicTaskSurface(color: String, shape: Shape): Modifier =
     if (nordicCards && color == DefaultCardColor) background(Brush.linearGradient(listOf(Color(0xFFDBF1E8), Color(0xFFF7E8EE))), shape) else this
 internal fun taskCardBackground(color: String): Color = if (nordicCards) when (color) {

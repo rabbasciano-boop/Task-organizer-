@@ -70,6 +70,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
     Card(
         colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> if (useSunsetGradient || (nordicCards && task.cardColor == DefaultCardColor)) Color.Transparent else taskCardBackground(task.cardColor) }),
         shape = cardShape,
+        border = if (action == null) nordicTaskBorder else null,
         modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = dragOffset }.then(
             if (action != null) Modifier
             else if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(cardShape, strong = true).sunsetTaskSurface(task.cardColor, cardShape)
