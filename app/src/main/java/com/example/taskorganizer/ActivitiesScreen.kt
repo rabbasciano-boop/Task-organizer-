@@ -13,9 +13,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
@@ -65,26 +68,20 @@ fun ActivitiesScreen(
 
     LazyPageColumn {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.activities_attivita), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.activities_tutto_quello_che_devi_fare_in_un_unico_posto), color = SoftText)
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(16.dp)) {
-                    Text(stringResource(R.string.activities_nuova_attivita), color = Gold, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.activities_attivita), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.activities_tutto_quello_che_devi_fare_in_un_unico_posto), color = SoftText)
                 }
-                if (deletedTasks.isNotEmpty()) {
-                    OutlinedButton(onClick = { trashOpen = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp)) {
-                        Text(stringResource(R.string.activities_cestino_2, deletedTasks.size), color = Gold, fontWeight = FontWeight.SemiBold)
-                    }
+                IconButton(onClick = { trashOpen = true }, enabled = deletedTasks.isNotEmpty()) {
+                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.activities_cestino_2, deletedTasks.size), tint = if (deletedTasks.isNotEmpty()) Gold else SoftText.copy(alpha = .5f))
                 }
             }
         }
+        item { Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) { Text(stringResource(R.string.activities_nuova_attivita), fontWeight = FontWeight.Bold) } }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(24.dp)) {
-                Row(modifier = Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.SpaceAround) {
+                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceAround) {
                     Stat("${tasks.size}", stringResource(R.string.activities_stat_total))
                     Stat("$completed", stringResource(R.string.activities_stat_done))
                     Stat("${tasks.size - completed}", stringResource(R.string.activities_stat_todo))
@@ -93,17 +90,26 @@ fun ActivitiesScreen(
         }
         item { ActivitySearchField(searchQuery) { searchQuery = it } }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(20.dp)) {
-                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.activities_filtra_attivita), color = MainText, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.activities_tocca_una_voce_per_scegliere), color = SoftText, fontSize = 12.sp)
-                    FilterChoice(stringResource(R.string.activities_filter_month), monthOptions.firstOrNull { it.first == selectedMonth }?.second ?: stringResource(R.string.activities_all_months)) { filterOpen = "month" }
-                    FilterChoice(stringResource(R.string.activities_filter_category), categoryOptions.firstOrNull { it.first == selectedCategory }?.second ?: stringResource(R.string.activities_all_categories)) { filterOpen = "category" }
-                    FilterChoice(stringResource(R.string.activities_filter_status), statusOptions.firstOrNull { it.first == selectedStatus }?.second ?: stringResource(R.string.activities_status_all)) { filterOpen = "status" }
+            val month = if (selectedMonth.isEmpty()) stringResource(R.string.activities_filter_month) else monthOptions.firstOrNull { it.first == selectedMonth }?.second ?: stringResource(R.string.activities_all_months)
+            val category = if (selectedCategory.isEmpty()) stringResource(R.string.activities_filter_category) else categoryOptions.firstOrNull { it.first == selectedCategory }?.second ?: stringResource(R.string.activities_all_categories)
+            val status = if (selectedStatus == "all") stringResource(R.string.activities_filter_status) else statusOptions.firstOrNull { it.first == selectedStatus }?.second ?: stringResource(R.string.activities_status_all)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (LocalDensity.current.fontScale > 1.3f || maxWidth < 300.dp) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ActivityFilterChip(month, Modifier.fillMaxWidth()) { filterOpen = "month" }
+                        ActivityFilterChip(category, Modifier.fillMaxWidth()) { filterOpen = "category" }
+                        ActivityFilterChip(status, Modifier.fillMaxWidth()) { filterOpen = "status" }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ActivityFilterChip(month, Modifier.weight(1f)) { filterOpen = "month" }
+                        ActivityFilterChip(category, Modifier.weight(1f)) { filterOpen = "category" }
+                        ActivityFilterChip(status, Modifier.weight(1f)) { filterOpen = "status" }
+                    }
                 }
             }
         }
-        item { Text(pluralStringResource(R.plurals.activities_attivita_mostrate, sortedTasks.size, sortedTasks.size), color = SoftText, fontSize = 13.sp) }
+        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.activity_list_heading), color = MainText, fontWeight = FontWeight.Bold); Text(pluralStringResource(R.plurals.activities_attivita_mostrate, sortedTasks.size, sortedTasks.size), color = SoftText, fontSize = 12.sp) } }
         if (sortedTasks.isEmpty()) {
             item {
                 if (searchQuery.isNotBlank()) {
@@ -114,7 +120,7 @@ fun ActivitiesScreen(
             }
         } else {
             items(sortedTasks, key = { it.id }) { task ->
-                TaskCard(task, onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) }, onDelete = { taskToDeleteId = task.id })
+                ActivityListCard(task, onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) }, onDelete = { taskToDeleteId = task.id })
             }
         }
     }
@@ -174,6 +180,13 @@ fun ActivitiesScreen(
             onRestoreMany = onRestoreMany,
             onPermanentlyDeleteMany = onPermanentlyDeleteMany
         )
+    }
+}
+
+@Composable
+private fun ActivityFilterChip(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp), shape = RoundedCornerShape(13.dp)) {
+        Text(label, color = Gold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -99,7 +99,7 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
 }
 
 @Composable
-private fun TaskCompletionMark(task: OrganizerTask) {
+internal fun TaskCompletionMark(task: OrganizerTask) {
     if (task.completed && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) {
         Box(Modifier.size(28.dp).background(goldFoilBrush(), CircleShape).border(1.5.dp, Color(0xFF8F6A22), CircleShape), contentAlignment = Alignment.Center) {
             Text("✓", color = NightBlue, fontSize = 18.sp, fontWeight = FontWeight.Bold)

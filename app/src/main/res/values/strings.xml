@@ -1,4 +1,7 @@
 <resources>
+    <string name="activity_more_actions">Azioni per %1$s</string>
+    <string name="activity_hide_actions">Nascondi azioni per %1$s</string>
+    <string name="activity_list_heading">Le tue attività</string>
     <string name="theme_pro_badge">PRO</string>
     <string name="theme_pro_testing_note">I temi Pro sono disponibili gratuitamente durante i test.</string>
     <string name="support_navigation_subtitle">Segnala un problema o scrivici</string>
