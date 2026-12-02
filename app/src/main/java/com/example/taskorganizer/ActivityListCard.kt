@@ -28,9 +28,9 @@ internal fun ActivityListCard(task: OrganizerTask, onToggle: () -> Unit, onEdit:
     val gradient = OrganizerPalette.gradientTaskCards
     val titleColor = taskCardTextColor(task)
     val mutedColor = taskCardMutedColor(task)
-    val background = if (gradient || (nordicCards && task.cardColor == DefaultCardColor)) Color.Transparent else taskCardBackground(task.cardColor)
+    val background = if (gradient || usesDefaultTaskGradient(task.cardColor)) Color.Transparent else taskCardBackground(task.cardColor)
     val surface = if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(shape, strong = true).sunsetTaskSurface(task.cardColor, shape)
-        else Modifier.then(if (gradient) Modifier.sunsetTaskSurface(task.cardColor, shape) else Modifier).nordicTaskSurface(task.cardColor, shape).sunsetGlow(shape, strong = gradient)
+        else Modifier.then(if (gradient) Modifier.sunsetTaskSurface(task.cardColor, shape) else Modifier).defaultTaskSurface(task.cardColor, shape).sunsetGlow(shape, strong = gradient)
     Card(modifier = Modifier.fillMaxWidth().then(surface).animateContentSize(), shape = shape, border = nordicTaskBorder, colors = CardDefaults.cardColors(containerColor = background)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

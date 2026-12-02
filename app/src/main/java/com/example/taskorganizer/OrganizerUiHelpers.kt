@@ -13,16 +13,32 @@ import androidx.compose.ui.unit.dp
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 internal val nordicCards: Boolean get() = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
+internal val lightPastelCards: Boolean get() = nordicCards || OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA
 internal val nordicTaskBorder: BorderStroke? get() = if (nordicCards) BorderStroke(1.dp, Color(0xFF8BBDB5)) else null
-internal fun Modifier.nordicTaskSurface(color: String, shape: Shape): Modifier =
-    if (nordicCards && color == DefaultCardColor) background(Brush.linearGradient(listOf(Color(0xFFDBF1E8), Color(0xFFF7E8EE))), shape) else this
-internal fun taskCardBackground(color: String): Color = if (nordicCards) when (color) {
+internal fun defaultTaskGradient(theme: OrganizerTheme): List<Color>? = when (theme) {
+    OrganizerTheme.AURORA_NORDIC -> listOf(Color(0xFFDBF1E8), Color(0xFFF7E8EE))
+    OrganizerTheme.ORIGINAL_DARK -> listOf(Color(0xFF203B5A), Color(0xFF303C45), Color(0xFF6D5427))
+    OrganizerTheme.CARTA_DORATA -> listOf(Color(0xFFFFFDF8), Color(0xFFF4E4BD))
+    OrganizerTheme.AURORA_MIDNIGHT -> listOf(Color(0xFF302248), Color(0xFF233443), Color(0xFF184346))
+    else -> null
+}
+internal fun usesDefaultTaskGradient(color: String): Boolean = color == DefaultCardColor && defaultTaskGradient(OrganizerPalette.currentTheme) != null
+internal fun Modifier.defaultTaskSurface(color: String, shape: Shape): Modifier =
+    if (usesDefaultTaskGradient(color)) background(Brush.linearGradient(defaultTaskGradient(OrganizerPalette.currentTheme)!!), shape) else this
+internal fun taskCardBackground(color: String): Color = if (lightPastelCards) when (color) {
     "oceano" -> Color(0xFFDAE9F4)
     "salvia" -> Color(0xFFD8EEE4)
     "prugna" -> Color(0xFFEAE1F1)
     "corallo" -> Color(0xFFF5DFDF)
     "miele" -> Color(0xFFF3EACF)
     else -> Color(0xFFDBF1E8)
+} else if (OrganizerPalette.currentTheme in setOf(OrganizerTheme.ORIGINAL_DARK, OrganizerTheme.AURORA_MIDNIGHT, OrganizerTheme.SUNSET_GLOW, OrganizerTheme.SUNSET_GLOW_DARK)) when (color) {
+    "oceano" -> Color(0xFF293F4B)
+    "salvia" -> Color(0xFF2E463D)
+    "prugna" -> Color(0xFF443749)
+    "corallo" -> Color(0xFF503A3B)
+    "miele" -> Color(0xFF4A422F)
+    else -> CardBlue
 } else when (color) {
     "oceano" -> Color(0xFF23456E)
     "salvia" -> Color(0xFF245548)
@@ -34,18 +50,21 @@ internal fun taskCardBackground(color: String): Color = if (nordicCards) when (c
 
 internal fun taskCardTextColor(task: OrganizerTask): Color = when {
     nordicCards -> Color(0xFF183538)
+    lightPastelCards -> Color(0xFF24312E)
     OrganizerPalette.gradientTaskCards -> if (OrganizerPalette.agendaReale) Color(0xFF240833) else Color.White
     task.cardColor == DefaultCardColor -> MainText
     else -> Color(0xFFF7F9FC)
 }
 internal fun taskCardMutedColor(task: OrganizerTask): Color = when {
     nordicCards -> Color(0xFF304A4C)
+    lightPastelCards -> Color(0xFF394C49)
     OrganizerPalette.gradientTaskCards -> if (OrganizerPalette.agendaReale) Color(0xFF240833).copy(alpha = 0.78f) else Color.White
     task.cardColor == DefaultCardColor -> SoftText
     else -> Color(0xFFD8E1EC)
 }
 internal fun taskCompletionColor(task: OrganizerTask): Color = when {
     nordicCards -> Color(0xFF08766D)
+    lightPastelCards -> Color(0xFF635021)
     OrganizerPalette.agendaReale -> Color(0xFF240833)
     OrganizerPalette.sunsetGlow -> Color.White
     task.cardColor == DefaultCardColor && task.completed -> Success

@@ -212,7 +212,7 @@ private fun ThemeChoiceCard(
     onThemeChanged: (OrganizerTheme) -> Unit
 ) {
     val previewBackground = when (theme) {
-        OrganizerTheme.ORIGINAL_DARK -> Color(0xFF152036)
+        OrganizerTheme.ORIGINAL_DARK -> Color(0xFF403832)
         OrganizerTheme.CARTA_DORATA -> Color(0xFFFFFDF8)
         OrganizerTheme.AURORA_MIDNIGHT -> Color(0xFF171E3A)
         OrganizerTheme.AURORA_NORDIC -> Color(0xFFF0F9F8)
@@ -223,7 +223,7 @@ private fun ThemeChoiceCard(
     val previewText = if (theme.isDark) Color(0xFFF8FAFC) else Color(0xFF14243B)
     val isPro = theme == OrganizerTheme.SUNSET_GLOW || theme == OrganizerTheme.SUNSET_GLOW_DARK || theme == OrganizerTheme.AGENDA_REALE
     val previewAccent = when (theme) {
-        OrganizerTheme.ORIGINAL_DARK -> Color(0xFFD7B46A)
+        OrganizerTheme.ORIGINAL_DARK -> Color(0xFFE1B94D)
         OrganizerTheme.CARTA_DORATA -> Color(0xFF805C1D)
         OrganizerTheme.AURORA_MIDNIGHT -> Color(0xFF38BDF8)
         OrganizerTheme.AURORA_NORDIC -> Color(0xFF08766D)

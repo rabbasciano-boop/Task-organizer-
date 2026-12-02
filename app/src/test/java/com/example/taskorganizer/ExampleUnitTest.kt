@@ -34,6 +34,39 @@ class NordicThemeTest {
     }
 }
 
+class SoftTaskColorTest {
+    @Test fun activityTextRemainsReadableAcrossSoftThemesAndGradientStops() {
+        val themes = listOf(OrganizerTheme.ORIGINAL_DARK, OrganizerTheme.CARTA_DORATA, OrganizerTheme.AURORA_MIDNIGHT, OrganizerTheme.AURORA_NORDIC)
+        try {
+            themes.forEach { theme ->
+                OrganizerPalette.apply(theme)
+                val options = listOf("default", "oceano", "salvia", "prugna", "corallo", "miele")
+                options.forEach { option ->
+                    val task = OrganizerTask(title = "Prova", date = "2026-12-02", cardColor = option)
+                    val backgrounds = if (option == "default") requireNotNull(defaultTaskGradient(theme)) else listOf(taskCardBackground(option))
+                    backgrounds.forEach { background ->
+                        listOf(taskCardTextColor(task), taskCardMutedColor(task)).forEach { text ->
+                            val lighter = maxOf(text.luminance(), background.luminance())
+                            val darker = minOf(text.luminance(), background.luminance())
+                            val contrast = (lighter + .05f) / (darker + .05f)
+                            assertTrue("$theme $option contrast $contrast", contrast >= 4.5f)
+                        }
+                    }
+                }
+            }
+        } finally { OrganizerPalette.apply(OrganizerTheme.ORIGINAL_DARK) }
+    }
+
+    @Test fun softenedSunsetRemainsReadableEvenOverWhite() {
+        listOf(Color(0xFFF59E42), Color(0xFFEA6A47), Color(0xFFD94E7A), Color(0xFF155E8D), Color(0xFF6AB692), Color(0xFFB06CCF), Color(0xFFF08AB0), Color(0xFFF0BF57)).forEach { color ->
+            listOf(true, false).forEach { isDefault ->
+                val background = softenedSunsetColor(color, isDefault).compositeOver(Color.White)
+                assertTrue("Sunset contrast for $color", 1.05f / (background.luminance() + .05f) >= 4.5f)
+            }
+        }
+    }
+}
+
 class SunsetContrastTest {
     @Test
     fun whiteTextRemainsReadableOnEverySunsetGradientOverLightBackground() {

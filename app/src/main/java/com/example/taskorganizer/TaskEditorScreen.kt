@@ -424,11 +424,11 @@ private fun TaskEditorPreview(
 ) {
     val useSunsetGradient = com.example.taskorganizer.ui.theme.OrganizerPalette.gradientTaskCards
     val previewShape = RoundedCornerShape(22.dp)
-    val previewBackground = if (useSunsetGradient || (nordicCards && cardColor == DefaultCardColor)) Color.Transparent else taskCardBackground(cardColor).copy(alpha = if (nordicCards) 1f else 0.76f)
-    val previewText = if (nordicCards) Color(0xFF183538) else if (useSunsetGradient) {
+    val previewBackground = if (useSunsetGradient || usesDefaultTaskGradient(cardColor)) Color.Transparent else taskCardBackground(cardColor)
+    val previewText = if (lightPastelCards) if (nordicCards) Color(0xFF183538) else Color(0xFF24312E) else if (useSunsetGradient) {
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833) else Color.White
     } else if (cardColor == DefaultCardColor) MainText else Color(0xFFF7F9FC)
-    val previewMuted = if (nordicCards) Color(0xFF304A4C) else if (useSunsetGradient) {
+    val previewMuted = if (lightPastelCards) if (nordicCards) Color(0xFF304A4C) else Color(0xFF394C49) else if (useSunsetGradient) {
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833).copy(alpha = 0.78f) else Color.White
     } else if (cardColor == DefaultCardColor) SoftText else Color(0xFFD8E1EC)
     val reminderText = when (reminderMinutesBefore) {
@@ -438,7 +438,7 @@ private fun TaskEditorPreview(
         1440 -> stringResource(R.string.editor_before_one_day)
         else -> pluralStringResource(R.plurals.editor_before_minutes, reminderMinutesBefore, reminderMinutesBefore)
     }
-    Card(modifier = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(previewShape, strong = true).sunsetTaskSurface(cardColor, previewShape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(cardColor, previewShape) else Modifier).nordicTaskSurface(cardColor, previewShape).sunsetGlow(previewShape, strong = useSunsetGradient), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape, border = nordicTaskBorder) {
+    Card(modifier = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(previewShape, strong = true).sunsetTaskSurface(cardColor, previewShape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(cardColor, previewShape) else Modifier).defaultTaskSurface(cardColor, previewShape).sunsetGlow(previewShape, strong = useSunsetGradient), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape, border = nordicTaskBorder) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(listOfNotNull(categoryDisplay(LocalResources.current, category, categoryIcon), subtaskCount(subtasks)).joinToString(" · "), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -541,12 +541,12 @@ private fun TaskColorPicker(selectedColor: String, onSelected: (String) -> Unit)
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         TaskCardColorOptions.forEach { (color, label) ->
             Card(
-                modifier = Modifier.size(34.dp).nordicTaskSurface(color, RoundedCornerShape(50)).border(if (selectedColor == color) 2.dp else 0.dp, Gold, RoundedCornerShape(50)).clickable { onSelected(color) },
-                colors = CardDefaults.cardColors(containerColor = if (nordicCards && color == DefaultCardColor) Color.Transparent else taskCardBackground(color)),
+                modifier = Modifier.size(34.dp).defaultTaskSurface(color, RoundedCornerShape(50)).then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow && color == DefaultCardColor) Modifier.sunsetTaskSurface(color, RoundedCornerShape(50)) else Modifier).border(if (selectedColor == color) 2.dp else 0.dp, Gold, RoundedCornerShape(50)).clickable { onSelected(color) },
+                colors = CardDefaults.cardColors(containerColor = if (usesDefaultTaskGradient(color) || (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow && color == DefaultCardColor)) Color.Transparent else taskCardBackground(color)),
                 shape = RoundedCornerShape(50)
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (selectedColor == color) "✓" else "", color = if (nordicCards) Color(0xFF183538) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(if (selectedColor == color) "✓" else "", color = if (lightPastelCards) Color(0xFF183538) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

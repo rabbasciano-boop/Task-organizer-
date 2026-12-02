@@ -48,6 +48,9 @@ internal fun readableSunsetColor(color: Color, alpha: Float): Color {
     return shade.copy(alpha = alpha)
 }
 
+internal fun softenedSunsetColor(color: Color, isDefault: Boolean): Color =
+    readableSunsetColor(lerp(color, Color(0xFF705F59), if (isDefault) .18f else .34f), .88f)
+
 /** Lighten royal card colors enough for the dark labels, even on a dark background. */
 internal fun readableRoyalColor(color: Color): Color {
     var shade = color
@@ -75,7 +78,11 @@ internal fun sunsetTaskBrush(cardColor: String): Brush {
             listOf(Color(0xFFF59E42), Color(0xFFEA6A47), Color(0xFFD94E7A))
         }
     }
-    return Brush.linearGradient(colors.map { if (OrganizerPalette.sunsetGlow) readableSunsetColor(it, .88f) else readableRoyalColor(it) })
+    return Brush.linearGradient(colors.map {
+        if (OrganizerPalette.sunsetGlow) {
+            softenedSunsetColor(it, cardColor == DefaultCardColor)
+        } else readableRoyalColor(it)
+    })
 }
 
 @Composable

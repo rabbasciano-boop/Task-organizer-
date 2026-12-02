@@ -68,13 +68,13 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
     val cardShape = RoundedCornerShape(24.dp)
     val useSunsetGradient = action == null && OrganizerPalette.gradientTaskCards
     Card(
-        colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> if (useSunsetGradient || (nordicCards && task.cardColor == DefaultCardColor)) Color.Transparent else taskCardBackground(task.cardColor) }),
+        colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> if (useSunsetGradient || usesDefaultTaskGradient(task.cardColor)) Color.Transparent else taskCardBackground(task.cardColor) }),
         shape = cardShape,
         border = if (action == null) nordicTaskBorder else null,
         modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = dragOffset }.then(
             if (action != null) Modifier
             else if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(cardShape, strong = true).sunsetTaskSurface(task.cardColor, cardShape)
-            else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, cardShape) else Modifier).nordicTaskSurface(task.cardColor, cardShape).sunsetGlow(cardShape, strong = useSunsetGradient)
+            else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, cardShape) else Modifier).defaultTaskSurface(task.cardColor, cardShape).sunsetGlow(cardShape, strong = useSunsetGradient)
         ).semantics {
             customActions = buildList {
                 add(CustomAccessibilityAction(toggleActionDescription) { onToggle(); true })
