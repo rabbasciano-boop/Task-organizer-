@@ -31,5 +31,6 @@ class OrganizerNavigationTest {
 
         compose.onNodeWithText("Home").assertIsSelected()
         compose.onNodeWithText("Attività").performClick().assertIsSelected()
+        compose.onNodeWithText("Registro").performClick().assertIsSelected()
     }
 }

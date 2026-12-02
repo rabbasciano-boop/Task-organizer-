@@ -21,8 +21,9 @@ enum class OrganizerTheme(val storageKey: String, val isDark: Boolean) {
     AGENDA_REALE("agenda_reale", true);
 
     companion object {
-        fun fromStorage(value: String?, fallbackDark: Boolean): OrganizerTheme =
-            entries.firstOrNull { it.storageKey == value } ?: if (fallbackDark) ORIGINAL_DARK else CARTA_DORATA
+        fun fromStorage(value: String?, fallbackDark: Boolean, legacyThemePresent: Boolean = false): OrganizerTheme =
+            entries.firstOrNull { it.storageKey == value }
+                ?: if (value == null && !legacyThemePresent) AURORA_NORDIC else if (fallbackDark) ORIGINAL_DARK else CARTA_DORATA
     }
 }
 

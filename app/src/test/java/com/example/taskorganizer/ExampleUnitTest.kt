@@ -10,6 +10,29 @@ import java.time.LocalTime
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import com.example.taskorganizer.ui.theme.OrganizerPalette
+import com.example.taskorganizer.ui.theme.OrganizerTheme
+
+class NordicThemeTest {
+    @Test fun newInstallUsesNordicAndExistingChoicesRemainUnchanged() {
+        assertEquals(OrganizerTheme.AURORA_NORDIC, OrganizerTheme.fromStorage(null, false))
+        assertEquals(OrganizerTheme.CARTA_DORATA, OrganizerTheme.fromStorage(null, false, legacyThemePresent = true))
+        assertEquals(OrganizerTheme.ORIGINAL_DARK, OrganizerTheme.fromStorage(null, true, legacyThemePresent = true))
+        assertEquals(OrganizerTheme.SUNSET_GLOW, OrganizerTheme.fromStorage("sunset_glow", false))
+    }
+
+    @Test fun nordicTextIsReadableOnEveryActivityColor() {
+        OrganizerPalette.apply(OrganizerTheme.AURORA_NORDIC)
+        try {
+            val backgrounds = listOf("oceano", "salvia", "prugna", "corallo", "miele").map(::taskCardBackground) +
+                listOf(Color(0xFFDBF1E8), Color(0xFFF7E8EE))
+            for (background in backgrounds) for (text in listOf(Color(0xFF183538), Color(0xFF304A4C))) {
+                val ratio = (background.luminance() + .05f) / (text.luminance() + .05f)
+                assertTrue("Nordic text contrast $ratio is insufficient", ratio >= 4.5f)
+            }
+        } finally { OrganizerPalette.apply(OrganizerTheme.ORIGINAL_DARK) }
+    }
+}
 
 class SunsetContrastTest {
     @Test

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -18,6 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 
@@ -39,7 +42,7 @@ sealed interface OrganizerScreen {
         val all = listOf(Today, Activities, Lists, Calendar, Options, TimeLog)
 
         /** Persistent destinations kept in the bottom bar. */
-        val bottomNavigation = listOf(Today, Activities, Lists, Options)
+        val bottomNavigation = listOf(Today, Activities, Lists, TimeLog, Options)
     }
 }
 
@@ -71,13 +74,10 @@ fun OrganizerNavigationBar(
                 },
                 alwaysShowLabel = false,
                 label = {
-                    Text(
-                        text = label,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1f))) {
+                        Text(text = label, fontSize = 10.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    }
                 },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = selectedColor,

@@ -68,12 +68,12 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
     val cardShape = RoundedCornerShape(24.dp)
     val useSunsetGradient = action == null && OrganizerPalette.gradientTaskCards
     Card(
-        colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> if (useSunsetGradient) Color.Transparent else taskCardBackground(task.cardColor) }),
+        colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> if (useSunsetGradient || (nordicCards && task.cardColor == DefaultCardColor)) Color.Transparent else taskCardBackground(task.cardColor) }),
         shape = cardShape,
         modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = dragOffset }.then(
             if (action != null) Modifier
             else if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(cardShape, strong = true).sunsetTaskSurface(task.cardColor, cardShape)
-            else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, cardShape) else Modifier).sunsetGlow(cardShape, strong = useSunsetGradient)
+            else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, cardShape) else Modifier).nordicTaskSurface(task.cardColor, cardShape).sunsetGlow(cardShape, strong = useSunsetGradient)
         ).semantics {
             customActions = buildList {
                 add(CustomAccessibilityAction(toggleActionDescription) { onToggle(); true })
@@ -97,9 +97,9 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                 if (action == "complete") {
                     Text("✓", color = NightBlue, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 } else {
-                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_delete), contentDescription = null, tint = MainText, modifier = Modifier.size(20.dp))
+                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_delete), contentDescription = null, tint = if (nordicCards) Color.White else MainText, modifier = Modifier.size(20.dp))
                 }
-                Text(if (action == "complete") stringResource(R.string.home_components_completata) else stringResource(R.string.home_components_elimina), color = if (action == "complete") NightBlue else MainText, modifier = Modifier.padding(start = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (action == "complete") stringResource(R.string.home_components_completata) else stringResource(R.string.home_components_elimina), color = if (action == "complete") NightBlue else if (nordicCards) Color.White else MainText, modifier = Modifier.padding(start = 8.dp), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -140,7 +140,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
         }
         if (expanded) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = Gold) }
+                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = if (nordicCards) titleColor else Gold) }
             }
         }
     }

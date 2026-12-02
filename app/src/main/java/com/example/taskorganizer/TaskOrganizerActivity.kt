@@ -147,7 +147,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
         val initialSettings = getSharedPreferences("task_organizer_settings", MODE_PRIVATE)
         val initialTheme = OrganizerTheme.fromStorage(
             initialSettings.getString("theme_mode", null),
-            initialSettings.getBoolean("dark_theme", false)
+            initialSettings.getBoolean("dark_theme", false), initialSettings.contains("dark_theme")
         )
         val initialEffectiveTheme = if (initialSettings.getBoolean("follow_system_theme", false)) systemTheme() else initialTheme
         updateSystemBars(initialEffectiveTheme)
@@ -247,7 +247,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
                 mutableStateOf(
                     OrganizerTheme.fromStorage(
                         preferences.getString("theme_mode", null),
-                        preferences.getBoolean("dark_theme", false)
+                        preferences.getBoolean("dark_theme", false), preferences.contains("dark_theme")
                     )
                 )
             }

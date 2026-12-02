@@ -508,7 +508,9 @@ object TaskWidgetUpdater {
                 "carta_dorata"
             }
         } else {
-            preferences.getString("theme_mode", "original_dark")
+            preferences.getString("theme_mode", if (preferences.contains("dark_theme")) {
+                if (preferences.getBoolean("dark_theme", false)) "original_dark" else "carta_dorata"
+            } else "aurora_nordic")
         }
         return when (mode) {
             "carta_dorata" -> WidgetPalette(Color.rgb(246, 240, 229), Color.rgb(255, 253, 248), Color.rgb(128, 92, 29), Color.rgb(20, 36, 59), Color.rgb(76, 88, 100), Color.rgb(30, 127, 87))

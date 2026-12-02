@@ -7,9 +7,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
-internal fun taskCardBackground(color: String): Color = when (color) {
+internal val nordicCards: Boolean get() = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
+internal fun Modifier.nordicTaskSurface(color: String, shape: Shape): Modifier =
+    if (nordicCards && color == DefaultCardColor) background(Brush.linearGradient(listOf(Color(0xFFDBF1E8), Color(0xFFF7E8EE))), shape) else this
+internal fun taskCardBackground(color: String): Color = if (nordicCards) when (color) {
+    "oceano" -> Color(0xFFDAE9F4)
+    "salvia" -> Color(0xFFD8EEE4)
+    "prugna" -> Color(0xFFEAE1F1)
+    "corallo" -> Color(0xFFF5DFDF)
+    "miele" -> Color(0xFFF3EACF)
+    else -> Color(0xFFDBF1E8)
+} else when (color) {
     "oceano" -> Color(0xFF23456E)
     "salvia" -> Color(0xFF245548)
     "prugna" -> Color(0xFF4A345D)
@@ -19,16 +30,19 @@ internal fun taskCardBackground(color: String): Color = when (color) {
 }
 
 internal fun taskCardTextColor(task: OrganizerTask): Color = when {
+    nordicCards -> Color(0xFF183538)
     OrganizerPalette.gradientTaskCards -> if (OrganizerPalette.agendaReale) Color(0xFF240833) else Color.White
     task.cardColor == DefaultCardColor -> MainText
     else -> Color(0xFFF7F9FC)
 }
 internal fun taskCardMutedColor(task: OrganizerTask): Color = when {
+    nordicCards -> Color(0xFF304A4C)
     OrganizerPalette.gradientTaskCards -> if (OrganizerPalette.agendaReale) Color(0xFF240833).copy(alpha = 0.78f) else Color.White
     task.cardColor == DefaultCardColor -> SoftText
     else -> Color(0xFFD8E1EC)
 }
 internal fun taskCompletionColor(task: OrganizerTask): Color = when {
+    nordicCards -> Color(0xFF08766D)
     OrganizerPalette.agendaReale -> Color(0xFF240833)
     OrganizerPalette.sunsetGlow -> Color.White
     task.cardColor == DefaultCardColor && task.completed -> Success
