@@ -253,10 +253,9 @@ private fun TimeLogHeader(hourlyRateCents: Long, activeTimerStartedAt: Long?, ac
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp).semantics { contentDescription = backDescription }) { Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = null, tint = MainText) }
-            Box(Modifier.size(38.dp).background(Gold, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.ic_nav_time_log), contentDescription = null, tint = NightBlue) }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.time_log_registro_ore), color = MainText, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                Text(stringResource(R.string.time_log_gestione_ore_e_paga), color = SoftText, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.time_log_registro_ore), color = MainText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.time_log_gestione_ore_e_paga), color = SoftText, fontSize = 13.sp)
             }
             if (activeTimerStartedAt != null) TextButton(onClick = onOpenTimer, colors = ButtonDefaults.textButtonColors(contentColor = Danger)) { Text(stringResource(R.string.time_log_in_corso, formatElapsed(elapsed)), fontWeight = FontWeight.ExtraBold, fontSize = 11.sp) }
             else Text(
