@@ -214,7 +214,7 @@ internal fun TodayScreen(
         }
     ) {
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.align(Alignment.TopCenter).fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth().statusBarsPadding().padding(top = 6.dp, bottom = if (keyboardVisible || compactLandscape) 0.dp else 84.dp)) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 6.dp, bottom = if (keyboardVisible || compactLandscape) 0.dp else 84.dp)) {
                 if (!compactLandscape) {
                     HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter)
                     HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() }
