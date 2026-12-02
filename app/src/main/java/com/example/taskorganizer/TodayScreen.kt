@@ -25,6 +25,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -118,6 +120,8 @@ internal fun TodayScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val configuration = LocalConfiguration.current
+    val compactLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.screenHeightDp < 480
     val context = LocalContext.current
     val createTaskDescription = stringResource(R.string.home_create_task_accessibility)
     var quickText by rememberSaveable { mutableStateOf("") }
@@ -210,22 +214,28 @@ internal fun TodayScreen(
         }
     ) {
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 6.dp, bottom = if (keyboardVisible) 0.dp else 84.dp)) {
-                HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter)
-                HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() }
+            Column(Modifier.align(Alignment.TopCenter).fillMaxHeight().widthIn(max = 640.dp).fillMaxWidth().statusBarsPadding().padding(top = 6.dp, bottom = if (keyboardVisible || compactLandscape) 0.dp else 84.dp)) {
+                if (!compactLandscape) {
+                    HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter)
+                    HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() }
+                }
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f).widthIn(max = 600.dp).imePadding().testTag("home_activity_list"),
+                    modifier = Modifier.fillMaxWidth().weight(1f).imePadding().testTag("home_activity_list"),
                     state = homeListState,
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = if (compactLandscape && !keyboardVisible) 84.dp else 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
+                    if (compactLandscape) {
+                        item(key = "landscape_header") { HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter) }
+                        item(key = "landscape_week") { HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() } }
+                    }
                     item { QuickTaskField(quickText, quickDraft, quickNow, quickSaving, { value -> if (quickText != value) { quickText = value; quickId = java.util.UUID.randomUUID().toString() } }, ::submitQuickTask, quickFocus) }
                     if (tasks.isEmpty()) item {
                         HomeFirstStepsCard(
                             onAdd = onAdd,
                             onTryQuick = {
                                 if (quickText.isBlank()) { quickText = quickExample; quickId = java.util.UUID.randomUUID().toString() }
-                                scope.launch { homeListState.animateScrollToItem(0); withFrameNanos { }; runCatching { quickFocus.requestFocus() } }
+                                scope.launch { homeListState.animateScrollToItem(if (compactLandscape) 2 else 0); withFrameNanos { }; runCatching { quickFocus.requestFocus() } }
                             },
                             onReminder = { reminderGuideOpen = true }
                         )
@@ -248,11 +258,11 @@ internal fun TodayScreen(
             }
             val addShape = RoundedCornerShape(18.dp)
             if (!keyboardVisible) Box(
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp).height(52.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp).then(if (compactLandscape) Modifier.size(52.dp) else Modifier.height(52.dp))
                     .then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.gradientTaskCards) Modifier.sunsetGlow(addShape, strong = true).sunsetPrimarySurface(addShape) else Modifier.background(Gold, addShape).sunsetGlow(addShape))
                     .clip(addShape).clickable(onClick = onAdd).semantics { contentDescription = createTaskDescription; role = Role.Button }
-                    .padding(horizontal = 18.dp), contentAlignment = Alignment.Center
-            ) { Row(verticalAlignment = Alignment.CenterVertically) { Text("+", color = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else NightBlue, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text(stringResource(R.string.today_nuova_attivita), Modifier.padding(start = 7.dp), color = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else NightBlue, fontWeight = FontWeight.ExtraBold) } }
+                    .then(if (compactLandscape) Modifier else Modifier.padding(horizontal = 18.dp)), contentAlignment = Alignment.Center
+            ) { Row(verticalAlignment = Alignment.CenterVertically) { Text("+", color = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else NightBlue, fontSize = 22.sp, fontWeight = FontWeight.Bold); if (!compactLandscape) Text(stringResource(R.string.today_nuova_attivita), Modifier.padding(start = 7.dp), color = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else NightBlue, fontWeight = FontWeight.ExtraBold) } }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 84.dp))
         }
     }
@@ -329,8 +339,9 @@ private fun HomeWeekStrip(weekDays: List<LocalDate>, selectedDate: LocalDate, cu
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DailySummaryCard(isToday: Boolean, completed: Int, total: Int, nextTime: String?) {
+internal fun DailySummaryCard(isToday: Boolean, completed: Int, total: Int, nextTime: String?) {
     val progress = if (total == 0) 0f else completed.toFloat() / total
     val summaryShape = RoundedCornerShape(24.dp)
     Column(
@@ -339,7 +350,7 @@ private fun DailySummaryCard(isToday: Boolean, completed: Int, total: Int, nextT
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(if (isToday) R.string.home_today_completion else R.string.home_date_completion, completed, total), color = MainText, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text(if (nextTime != null) stringResource(R.string.home_next_time, nextTime) else stringResource(R.string.home_no_next), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
