@@ -11,12 +11,26 @@ import java.util.Locale
 
 // UI tests assert Italian copy, so pin the app language instead of depending on the device language.
 class ItalianLocaleTestRunner : AndroidJUnitRunner() {
+    private var previousLocales: LocaleList? = null
+
     override fun onCreate(arguments: Bundle?) {
         // shortcut: per-app locales need API 33+, so older devices must run in Italian; switch to an AppCompat locale if that matters.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            targetContext.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags("it-IT")
+            val manager = targetContext.getSystemService(LocaleManager::class.java)
+            previousLocales = manager.applicationLocales
+            manager.applicationLocales = LocaleList.forLanguageTags("it-IT")
         }
         super.onCreate(arguments)
+    }
+
+    override fun finish(resultCode: Int, results: Bundle?) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                previousLocales?.let { targetContext.getSystemService(LocaleManager::class.java).applicationLocales = it }
+            }
+        } finally {
+            super.finish(resultCode, results)
+        }
     }
 }
 

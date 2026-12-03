@@ -40,7 +40,7 @@
     <string name="guide_backup_title">Encrypted backup</string>
     <string name="guide_backup_body">Create a password-protected copy in settings. Keep it outside your phone and keep the password safe: we cannot recover it.</string>
     <string name="guide_work_title">Time log</string>
-    <string name="guide_work_body">Record time with the timer or enter a shift manually. You can export the summary as CSV.</string>
+    <string name="guide_work_body">Record time with the timer or enter a shift manually. You can export the summary as CSV. The file uses Windows-1252 when possible, otherwise UTF-8. When importing, select the appropriate encoding and separator if needed.</string>
     <string name="timelog_time_range">%1$s – %2$s%3$s</string>
     <string name="timelog_overnight_suffix">" (+1 day)"</string>
     <string name="timelog_preset_break_suffix">" · %1$d min break"</string>

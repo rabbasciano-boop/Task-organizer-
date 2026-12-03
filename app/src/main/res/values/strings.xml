@@ -40,7 +40,7 @@
     <string name="guide_backup_title">Backup cifrato</string>
     <string name="guide_backup_body">Crea una copia protetta da password dalle impostazioni. Conservala fuori dal telefono e custodisci la password: non possiamo recuperarla.</string>
     <string name="guide_work_title">Registro ore</string>
-    <string name="guide_work_body">Registra le ore con il timer o inserisci un turno a mano. Puoi esportare il riepilogo in CSV.</string>
+    <string name="guide_work_body">Registra le ore con il timer o inserisci un turno a mano. Puoi esportare il riepilogo in CSV. Il file usa Windows-1252 quando possibile, altrimenti UTF-8. Durante l’importazione, se necessario, scegli la codifica e il separatore corretti.</string>
     <string name="timelog_time_range">%1$s – %2$s%3$s</string>
     <string name="timelog_overnight_suffix">" (+1 giorno)"</string>
     <string name="timelog_preset_break_suffix">" · pausa %1$d min"</string>
