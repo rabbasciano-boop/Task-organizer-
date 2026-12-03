@@ -51,6 +51,8 @@ import com.example.taskorganizer.ui.theme.CartaHeadingFont
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 
+private enum class HomeTopItem { HEADER, WEEK, QUICK }
+
 @Composable
 internal fun TodayScreen(
     tasks: List<OrganizerTask>,
@@ -122,6 +124,7 @@ internal fun TodayScreen(
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val configuration = LocalConfiguration.current
     val compactLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.screenHeightDp < 480
+    val homeTopItems = if (compactLandscape) listOf(HomeTopItem.HEADER, HomeTopItem.WEEK, HomeTopItem.QUICK) else listOf(HomeTopItem.QUICK)
     val context = LocalContext.current
     val createTaskDescription = stringResource(R.string.home_create_task_accessibility)
     var quickText by rememberSaveable { mutableStateOf("") }
@@ -225,17 +228,21 @@ internal fun TodayScreen(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = if (compactLandscape && !keyboardVisible) 84.dp else 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    if (compactLandscape) {
-                        item(key = "landscape_header") { HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter) }
-                        item(key = "landscape_week") { HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() } }
+                    homeTopItems.forEach { topItem ->
+                        item(key = "home_top_${topItem.name}") {
+                            when (topItem) {
+                                HomeTopItem.HEADER -> HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter)
+                                HomeTopItem.WEEK -> HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() }
+                                HomeTopItem.QUICK -> QuickTaskField(quickText, quickDraft, quickNow, quickSaving, { value -> if (quickText != value) { quickText = value; quickId = java.util.UUID.randomUUID().toString() } }, ::submitQuickTask, quickFocus)
+                            }
+                        }
                     }
-                    item { QuickTaskField(quickText, quickDraft, quickNow, quickSaving, { value -> if (quickText != value) { quickText = value; quickId = java.util.UUID.randomUUID().toString() } }, ::submitQuickTask, quickFocus) }
                     if (tasks.isEmpty()) item {
                         HomeFirstStepsCard(
                             onAdd = onAdd,
                             onTryQuick = {
                                 if (quickText.isBlank()) { quickText = quickExample; quickId = java.util.UUID.randomUUID().toString() }
-                                scope.launch { homeListState.animateScrollToItem(if (compactLandscape) 2 else 0); withFrameNanos { }; runCatching { quickFocus.requestFocus() } }
+                                scope.launch { homeListState.animateScrollToItem(homeTopItems.indexOf(HomeTopItem.QUICK)); withFrameNanos { }; runCatching { quickFocus.requestFocus() } }
                             },
                             onReminder = { reminderGuideOpen = true }
                         )

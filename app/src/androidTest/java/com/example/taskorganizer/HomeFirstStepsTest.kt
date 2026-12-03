@@ -2,6 +2,9 @@ package com.example.taskorganizer
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -22,6 +25,25 @@ import org.junit.Test
 
 class HomeFirstStepsTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun quickExampleReachesInputInCompactLandscape() {
+        compose.setContent {
+            val configuration = Configuration(LocalConfiguration.current).apply {
+                orientation = Configuration.ORIENTATION_LANDSCAPE
+                screenHeightDp = 360
+            }
+            CompositionLocalProvider(LocalConfiguration provides configuration) {
+                TaskOrganizerTheme(OrganizerTheme.CARTA_DORATA) {
+                    TodayScreen(emptyList(), "Utente", null, {}, { _, _ -> },
+                        onToggleTask = {}, onCompleteTask = {}, onDeleteTask = {}, onRestoreTask = {}, onEdit = {},
+                        onOpenActivities = {}, onOpenLists = {}, onOpenCalendar = {}, onOpenTimeLog = {}, onManageAccount = {}, onOpenPrivacy = {})
+                }
+            }
+        }
+        compose.onNodeWithTag("home_activity_list").performScrollToNode(hasTestTag("first_step_quick"))
+        compose.onNodeWithTag("first_step_quick").performClick()
+        compose.onNodeWithText("Dentista domani alle 18").assertExists()
+    }
 
     @Test fun exampleOnlyFillsDraftAndGuidanceDisappearsWhenTaskExists() {
         var tasks by mutableStateOf(emptyList<OrganizerTask>())
