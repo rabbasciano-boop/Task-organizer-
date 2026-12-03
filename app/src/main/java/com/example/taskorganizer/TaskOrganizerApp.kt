@@ -406,6 +406,7 @@ internal fun TaskOrganizerApp(
         cleanupScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
+                    cleanDriveBackupCopies(java.io.File(context.cacheDir, "backup-share"), all = true)
                     store.clearAll()
                     LegacyProfileAssociation.deleteAssociatedLegacy(context, profileId)
                     check(profile.edit().clear().commit()) { resources.getString(R.string.profile_local_delete_failed) }

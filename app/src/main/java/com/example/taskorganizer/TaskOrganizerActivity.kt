@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -97,6 +98,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { cleanDriveBackupCopies(java.io.File(cacheDir, "backup-share")) } }
         backupImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val owner = uiSession.pendingBackupImportProfile
             if (uri != null && LocalProfiles.mayAccess(owner, LocalProfiles.currentId(), LocalProfiles.isSwitching())) {

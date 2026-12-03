@@ -22,6 +22,8 @@ Authentication is provided by Google Firebase Authentication and Google Sign-In,
 
 A manual backup creates an encrypted file protected by a password you choose. The app does not retain the password and it cannot be recovered. You choose where to save the file, such as your own Drive or OneDrive storage or external media. The app does not automatically upload the file to its own servers.
 
+Sharing with Drive creates a temporary encrypted copy in the app's cache. Copies older than seven days are removed when the app starts or prepares another backup; deleting local data also removes these copies. Files you saved in Drive or elsewhere remain in your chosen destination.
+
 To remind you to create a copy, the app stores on the phone, separately for each profile, the date of the last backup, the postponed suggestion, the date of the last notice and whether the profile contains data to save. This information is not sent to servers and is not included in the backup file.
 
 ## Notifications and alarms

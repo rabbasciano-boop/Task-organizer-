@@ -90,6 +90,7 @@ class BackupReminderExportTest {
         var uri: Uri? = null
         try {
             uri = prepareDriveBackup(context, store, password)
+            assertTrue(uri.lastPathSegment.orEmpty().contains("task-organizer-backup-${java.time.LocalDate.now()}"))
             val encrypted = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
             assertEquals("Prova", store.decodePasswordProtectedBackup(encrypted, password).tasks.single().title)
             val intent = driveBackupIntent(uri)

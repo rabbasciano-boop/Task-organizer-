@@ -6,8 +6,28 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 private const val DRIVE_PACKAGE = "com.google.android.apps.docs"
+private const val TEMP_BACKUP_RETENTION_MS = 7L * 24 * 60 * 60 * 1000
+
+internal fun cleanDriveBackupCopies(directory: File, now: Long = System.currentTimeMillis(), all: Boolean = false) {
+    if (!directory.exists()) return
+    val files = checkNotNull(directory.listFiles()) { "Cannot list temporary backup directory" }
+    files.filter { it.isFile && (all || (it.lastModified() > 0 && now - it.lastModified() >= TEMP_BACKUP_RETENTION_MS)) }
+        .forEach { check(it.delete() || !it.exists()) { "Cannot delete temporary backup" } }
+}
+
+private fun newDriveBackupFile(directory: File): File {
+    val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
+    for (number in 0..999) {
+        val suffix = if (number == 0) "" else "-$number"
+        val file = File(directory, "task-organizer-backup-$stamp$suffix.tob")
+        if (file.createNewFile()) return file
+    }
+    error("Cannot create a unique temporary backup")
+}
 
 internal fun driveBackupIntent(uri: Uri): Intent = Intent(Intent.ACTION_SEND).apply {
     type = "application/octet-stream"
@@ -25,7 +45,8 @@ internal fun driveCanReceiveBackup(context: Context): Boolean =
 internal fun prepareDriveBackup(context: Context, store: EncryptedTaskStore, password: CharArray): Uri {
     val directory = File(context.cacheDir, "backup-share")
     check(directory.isDirectory || directory.mkdirs())
-    val file = File.createTempFile("task-organizer-backup-", ".tob", directory)
+    runCatching { cleanDriveBackupCopies(directory) }
+    val file = newDriveBackupFile(directory)
     try {
         val encrypted = store.exportPasswordProtectedBackup(password)
         file.outputStream().use { it.write(encrypted) }

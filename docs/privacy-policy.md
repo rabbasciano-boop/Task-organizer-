@@ -22,6 +22,8 @@ Il servizio di autenticazione è fornito da Google Firebase Authentication e Goo
 
 Il backup manuale genera un file cifrato protetto dalla password scelta dall'utente. La password non viene conservata dall'app e non può essere recuperata. L'utente decide dove salvare il file, ad esempio sul proprio spazio Drive, OneDrive o su un supporto esterno. L'app non carica autonomamente il file su server propri.
 
+Per la condivisione con Drive l'app crea una copia cifrata temporanea nella propria cache. Le copie più vecchie di sette giorni vengono eliminate all'avvio o alla preparazione di un nuovo backup; l'eliminazione dei dati locali rimuove anche queste copie. Il file salvato dall'utente su Drive o altrove resta nella destinazione scelta.
+
 Per ricordare di creare una copia, l'app conserva sul telefono, separatamente per ogni profilo, la data dell'ultimo backup creato, il rinvio del suggerimento, la data dell'ultimo avviso e se il profilo contiene dati da salvare. Queste informazioni non vengono inviate a server e non fanno parte del file di backup.
 
 ## Notifiche e sveglie
