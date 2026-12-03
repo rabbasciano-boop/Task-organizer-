@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -18,6 +20,14 @@ import org.junit.Test
 
 class ActivitySearchTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun awaitSearch() = compose.waitUntil(10_000) {
+        compose.onAllNodesWithTag("activity_search_loading").fetchSemanticsNodes().isEmpty()
+    }
+
+    private fun awaitText(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    }
 
     private val tasks = listOf(
         OrganizerTask(id = "one", title = "Visita in Città", date = "2026-11-28", note = "Portare gli esami", category = "Salute"),
@@ -35,14 +45,17 @@ class ActivitySearchTest {
             }
         }
         compose.onNodeWithText("Cerca attività").performTextInput("CITTA esami")
+        awaitText("Visita in Città")
         compose.onNodeWithText("Visita in Città").assertExists()
         compose.onNodeWithText("Comprare pane").assertDoesNotExist()
         restoration.emulateSavedInstanceStateRestore()
+        awaitText("Visita in Città")
         compose.onNodeWithText("CITTA esami").assertExists()
         compose.onNodeWithText("Visita in Città").assertExists()
         compose.onNodeWithContentDescription("Cancella ricerca").performClick()
         compose.onNodeWithText("CITTA esami").assertDoesNotExist()
         compose.onNodeWithText("Cerca attività").performTextInput("inesistente")
+        awaitSearch()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Nessuna attività trovata per «inesistente»"))
         compose.onNodeWithText("Nessuna attività trovata per «inesistente»").assertExists()
     }
@@ -55,8 +68,10 @@ class ActivitySearchTest {
             }
         }
         compose.onNodeWithText("Cerca attività").performTextInput("visita")
+        awaitText("Visita in Città")
         compose.onNodeWithText("Visita in Città").assertExists()
         compose.runOnIdle { items[0] = items[0].copy(title = "Appuntamento") }
+        awaitSearch()
         compose.onNodeWithText("Visita in Città").assertDoesNotExist()
         compose.onNodeWithText("Nessuna attività trovata per «visita»").performScrollTo().assertExists()
     }

@@ -42,4 +42,12 @@ class TaskSearchTest {
         assertTrue(taskMatchesQuery(birthday, "birthday", "Birthday"))
         assertTrue(taskMatchesQuery(birthday, "compleanni", "Birthday"))
     }
+
+    @Test fun indexedSearchMatchesOriginalForAllFields() {
+        val work = OrganizerTask(title = "Città", note = "Rapporto mensile", date = "2026-11-28", category = "Lavoro")
+        val fields = searchableTaskFields(work, "Work")
+        for (query in listOf("", "citta", "work", "LAVORO", "rapporto city", "mensile work", "  CITTA   lavoro ")) {
+            assertTrue(taskMatchesQuery(work, query, "Work") == taskMatchesWords(fields, searchWords(query)))
+        }
+    }
 }

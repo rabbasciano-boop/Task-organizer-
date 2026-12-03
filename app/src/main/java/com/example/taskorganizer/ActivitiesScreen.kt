@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -22,6 +23,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+private data class IndexedActivity(val task: OrganizerTask, val fields: List<String>)
+private data class ActivityIndex(val source: List<OrganizerTask>, val labels: Map<String, String>, val entries: List<IndexedActivity>)
+private data class ActivitySearchResult(val index: ActivityIndex, val query: String, val month: String, val category: String, val status: String, val tasks: List<OrganizerTask>)
 @Composable
 fun ActivitiesScreen(
     tasks: List<OrganizerTask>,
@@ -51,19 +60,36 @@ fun ActivitiesScreen(
         .map { (category, icon) -> category to categoryDisplay(resources, category, icon) }
     val statusOptions = listOf("all" to stringResource(R.string.activities_status_all), "todo" to stringResource(R.string.activities_status_todo), "done" to stringResource(R.string.activities_status_done))
     val taskSnapshot = tasks.toList()
-    val displayedCategories = taskSnapshot.associate { it.category to categoryLabel(resources, it.category) }
-    val sortedTasks = remember(taskSnapshot, selectedMonth, selectedCategory, selectedStatus, searchQuery, displayedCategories) {
-        taskSnapshot.filter { task ->
-                (selectedMonth.isBlank() || task.date.startsWith(selectedMonth)) &&
-                    (selectedCategory.isBlank() || task.category == selectedCategory) &&
-                    taskMatchesQuery(task, searchQuery, displayedCategories.getValue(task.category)) &&
-                    when (selectedStatus) {
-                        "todo" -> !task.completed
-                        "done" -> task.completed
-                        else -> true
-                    }
-            }.sortedWith(compareBy<OrganizerTask> { it.completed }.thenBy { it.date }.thenBy { it.time ?: "99:99" })
+    val displayedCategories = taskSnapshot.map { it.category }.distinct().associateWith { categoryLabel(resources, it) }
+    val index by produceState<ActivityIndex?>(null, taskSnapshot, displayedCategories) {
+        value = null
+        value = withContext(Dispatchers.Default) {
+            val entries = taskSnapshot.sortedWith(compareBy<OrganizerTask> { it.completed }.thenBy { it.date }.thenBy { it.time ?: "99:99" }).map { task ->
+                coroutineContext.ensureActive()
+                IndexedActivity(task, searchableTaskFields(task, displayedCategories.getValue(task.category)))
+            }
+            ActivityIndex(taskSnapshot, displayedCategories, entries)
+        }
     }
+    val currentIndex = index?.takeIf { it.source == taskSnapshot && it.labels == displayedCategories }
+    val result by produceState<ActivitySearchResult?>(null, currentIndex, selectedMonth, selectedCategory, selectedStatus, searchQuery) {
+        val source = currentIndex ?: return@produceState
+        if (searchQuery.isNotBlank()) delay(200)
+        value = withContext(Dispatchers.Default) {
+            val words = searchWords(searchQuery)
+            val filtered = source.entries.mapNotNull { entry ->
+                coroutineContext.ensureActive()
+                val task = entry.task
+                if ((selectedMonth.isBlank() || task.date.startsWith(selectedMonth)) &&
+                    (selectedCategory.isBlank() || task.category == selectedCategory) &&
+                    taskMatchesWords(entry.fields, words) &&
+                    when (selectedStatus) { "todo" -> !task.completed; "done" -> task.completed; else -> true }) task else null
+            }
+            ActivitySearchResult(source, searchQuery, selectedMonth, selectedCategory, selectedStatus, filtered)
+        }
+    }
+    val currentResult = result?.takeIf { it.index === currentIndex && it.query == searchQuery && it.month == selectedMonth && it.category == selectedCategory && it.status == selectedStatus }
+    val sortedTasks = currentResult?.tasks.orEmpty()
     val completed = tasks.count { it.completed }
 
     LazyPageColumn {
@@ -109,8 +135,10 @@ fun ActivitiesScreen(
                 }
             }
         }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.activity_list_heading), color = MainText, fontWeight = FontWeight.Bold); Text(pluralStringResource(R.plurals.activities_attivita_mostrate, sortedTasks.size, sortedTasks.size), color = SoftText, fontSize = 12.sp) } }
-        if (sortedTasks.isEmpty()) {
+        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.activity_list_heading), color = MainText, fontWeight = FontWeight.Bold); if (currentResult != null) Text(pluralStringResource(R.plurals.activities_attivita_mostrate, sortedTasks.size, sortedTasks.size), color = SoftText, fontSize = 12.sp) } }
+        if (currentResult == null) {
+            item { CircularProgressIndicator(modifier = Modifier.size(24.dp).testTag("activity_search_loading"), color = Gold) }
+        } else if (sortedTasks.isEmpty()) {
             item {
                 if (searchQuery.isNotBlank()) {
                     EmptyState(stringResource(R.string.activity_search_no_results, searchQuery.trim()), stringResource(R.string.activity_search_no_results_hint))
