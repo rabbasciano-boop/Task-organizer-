@@ -8,6 +8,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class QuickTaskParserTest {
+    @Test fun invalidNamedDateDoesNotBlockRelativeDateOrBecomeAnotherDay() {
+        val now = LocalDateTime.of(2026, 11, 28, 12, 0)
+        val relative = parseQuickTask("pagare 31 febbraio domani", now)
+        assertEquals(LocalDate.of(2026, 11, 29), relative.date)
+        assertEquals("pagare 31 febbraio", relative.title)
+        val invalid = parseQuickTask("pagare il 31 febbraio", now)
+        assertEquals(now.toLocalDate(), invalid.date)
+        assertEquals("pagare il 31 febbraio", invalid.title)
+    }
     private val now = LocalDateTime.of(2026, 11, 28, 14, 15)
 
     @Test fun recognizesItalianNamedMonthsWithOrWithoutArticle() {

@@ -49,16 +49,16 @@ internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = L
         else (0..8).asSequence().mapNotNull { offset -> runCatching { LocalDate.of(today.year + offset, month, day) }.getOrNull() }.firstOrNull { !it.isBefore(today) }
         if (date != null) consumed += match.range
     }
-    if (date == null && namedDate == null) offsetPattern.find(text)?.let { match ->
+    if (date == null) offsetPattern.find(text)?.let { match ->
         val offset = match.groupValues[1].toLongOrNull()
         date = offset?.let { runCatching { today.plusDays(it) }.getOrNull() }
         if (date != null) consumed += match.range
     }
-    if (date == null && namedDate == null) relativePattern.find(text)?.let { match ->
+    if (date == null) relativePattern.find(text)?.let { match ->
         date = today.plusDays(when (match.value.lowercase(Locale.ROOT)) { "domani" -> 1; "dopodomani" -> 2; else -> 0 }.toLong())
         consumed += match.range
     }
-    if (date == null && namedDate == null) weekdayPattern.findAll(text).firstOrNull { match ->
+    if (date == null) weekdayPattern.findAll(text).firstOrNull { match ->
         match.value.length > 3 || match.value.first().isLowerCase() || text.substring(0, match.range.first).isBlank()
     }?.let { match ->
         val day = when (match.value.lowercase(Locale.ROOT).take(3)) {
@@ -69,7 +69,7 @@ internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = L
         date = today.with(TemporalAdjusters.next(day))
         consumed += match.range
     }
-    if (date == null && namedDate == null) dayPattern.find(text)?.let { match ->
+    if (date == null) dayPattern.findAll(text).firstOrNull { match -> namedDate == null || match.range.last < namedDate.range.first || match.range.first > namedDate.range.last }?.let { match ->
         val day = match.groupValues[1].toInt()
         date = (0L..12L).asSequence().mapNotNull { offset ->
             val month = YearMonth.from(today).plusMonths(offset)
