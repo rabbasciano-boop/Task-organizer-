@@ -28,6 +28,10 @@ Il messaggio già presente avvisa se un backup non è stato verificato e può es
 
 ## Da completare
 
-La versione ottimizzata è stata installata sul Motorola senza disinstallare l'app. L'utente conferma che le attività sono presenti, ricerca e barra funzionano, il nuovo backup è su Drive, il ripristino ha funzionato, i widget si aggiornano, sveglia e azioni «Posticipa» e «Completa» funzionano e uscita/rientro con Google funziona. Restano da verificare rotazione e tastiera. Tablet verticale, accessibilità completa, stato della schermata Backup alla rotazione e pubblicazione rimangono da collaudare. Nessuna prova sintetica garantisce la lettura di un archivio già danneggiato.
+La versione ottimizzata è stata installata sul Motorola senza disinstallare l'app. L'utente conferma che le attività sono presenti, ricerca e barra funzionano, il nuovo backup è su Drive, il ripristino ha funzionato, i widget si aggiornano, sveglia e azioni «Posticipa» e «Completa» funzionano e uscita/rientro con Google funziona. L'utente ha confermato che la Home sul tablet in verticale si vede bene.
+
+La rotazione della schermata Backup faceva perdere il file selezionato. Ora viene conservato soltanto il riferimento al documento e il file cifrato viene riletto; la password non viene salvata e va reinserita. Test automatico con ricreazione della schermata passato sull'Honor; l'utente conferma sul Motorola che il file resta selezionato ruotando. Se il documento non è più accessibile viene mostrato un errore, senza modificare i dati.
+
+Restano da verificare la Home con tastiera e rotazione, accessibilità completa e pubblicazione. Nessuna prova sintetica garantisce la lettura di un archivio già danneggiato.
 
 Un nuovo `lintDebug` ha confermato 15 avvisi SmallSp nei layout dei widget. Le immagini decorative non ricevono descrizioni ridondanti, il simbolo + usa una risorsa e l'assenza di credenziali Google è gestita esplicitamente; i test automatici per i tre layout dei widget sono passati sull'Honor. Non aumentare indiscriminatamente i testi senza verificare ritaglio, contrasto e leggibilità dei tre widget. Questi ultimi interventi sono stati compilati e installati sul Motorola dopo il collaudo descritto sopra: l'utente conferma che attività e widget sono presenti e funzionano anche nell'ultima versione.

@@ -70,6 +70,8 @@ internal fun BackupScreen(
     var exportPassword by remember { mutableStateOf("") }
     var exportConfirmation by remember { mutableStateOf("") }
     var importedBytes by remember { mutableStateOf<ByteArray?>(null) }
+    // Keep only the document reference across rotation; encrypted bytes are reread and passwords are not saved.
+    var selectedImportUri by rememberSaveable { mutableStateOf<String?>(null) }
     var importPassword by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var exportResult by remember { mutableStateOf<String?>(null) }
@@ -82,8 +84,10 @@ internal fun BackupScreen(
     var working by remember { mutableStateOf(false) }
     BackHandler(enabled = working) { }
 
-    LaunchedEffect(pendingImportUri) {
-        val uri = pendingImportUri ?: return@LaunchedEffect
+    val importUriKey = pendingImportUri?.toString() ?: selectedImportUri
+    LaunchedEffect(importUriKey) {
+        val uri = importUriKey?.let(Uri::parse) ?: return@LaunchedEffect
+        selectedImportUri = importUriKey
         working = true
         val result = withContext(Dispatchers.IO) {
             runCatching {
@@ -98,11 +102,12 @@ internal fun BackupScreen(
             message = resources.getString(R.string.backup_message_file_selezionato_inserisci_la_password_del_ba)
         }.onFailure {
             importedBytes = null
+            selectedImportUri = null
             message = resources.getString(R.string.backup_message_il_file_non_puo_essere_letto_scegli_un_backup)
         }
         // Clear the hand-off only after the read finishes. Clearing it before this point
         // changes the LaunchedEffect key and cancels the read, leaving the loader visible.
-        onImportUriHandled()
+        if (pendingImportUri != null) onImportUriHandled()
     }
     LaunchedEffect(pendingExportUri) {
         val uri = pendingExportUri ?: return@LaunchedEffect
@@ -273,7 +278,7 @@ internal fun BackupScreen(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     colors = editorFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("backup_import_password")
                 )
                 Text(
                     text = if (importPassword.length < 8) {
@@ -305,6 +310,7 @@ internal fun BackupScreen(
                                 result.onSuccess { archive ->
                                     importPassword = ""
                                     importedBytes = null
+                                    selectedImportUri = null
                                     onImported(archive) { applied ->
                                         working = false
                                         message = if (applied.isSuccess) {
