@@ -8,6 +8,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
@@ -118,6 +119,9 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
                 } else {
                     onResult(null, activity.getString(R.string.account_google_unsupported))
                 }
+            } catch (error: NoCredentialException) {
+                Log.w("TaskOrganizerAuth", "No Google credential available", error)
+                onResult(null, activity.getString(R.string.account_sign_in_cancelled))
             } catch (error: GetCredentialException) {
                 Log.w("TaskOrganizerAuth", "Google credential request failed", error)
                 onResult(null, activity.getString(R.string.account_sign_in_cancelled))
