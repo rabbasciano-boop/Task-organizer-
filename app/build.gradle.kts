@@ -39,9 +39,13 @@ android {
     androidResources {
         localeFilters += listOf("it", "en")
     }
+    bundle {
+        language { enableSplit = false }
+    }
 }
 
 dependencies {
+    implementation("org.bouncycastle:bcprov-jdk18on:1.80.2")
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(platform(libs.androidx.compose.bom))
     implementation(platform(libs.firebase.bom))

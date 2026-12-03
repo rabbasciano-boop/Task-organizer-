@@ -6,8 +6,6 @@ import android.provider.Settings
 import android.util.Base64
 import java.security.MessageDigest
 import java.security.SecureRandom
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.PBEKeySpec
 
 /** Keeps only a salted, deliberately slow PIN verifier; the PIN itself is never stored. */
 class AppSecurity(context: Context) {
@@ -120,11 +118,11 @@ class AppSecurity(context: Context) {
     }.getOrDefault(-1)
 
     private fun derive(pin: String, salt: ByteArray): ByteArray {
-        val specification = PBEKeySpec(pin.toCharArray(), salt, ITERATIONS, HASH_BITS)
+        val chars = pin.toCharArray()
         return try {
-            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(specification).encoded
+            derivePasswordKey(chars, salt, ITERATIONS, HASH_BITS)
         } finally {
-            specification.clearPassword()
+            chars.fill('\u0000')
         }
     }
 

@@ -15,9 +15,7 @@ import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
-import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 data class Subtask(val id: String = UUID.randomUUID().toString(), val title: String, val done: Boolean = false)
@@ -585,7 +583,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     private fun encrypt(plainText: ByteArray): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, secretKey())
-        val encrypted = cipher.doFinal(plainText)
+        val encrypted = archiveCipherFinal(cipher, plainText)
         return byteArrayOf(cipher.iv.size.toByte()) + cipher.iv + encrypted
     }
 
@@ -597,7 +595,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         val encrypted = encryptedFile.copyOfRange(ivSize + 1, encryptedFile.size)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
-        return cipher.doFinal(encrypted)
+        return archiveCipherFinal(cipher, encrypted)
     }
 
     private fun secretKey(): SecretKey {
@@ -619,15 +617,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     }
 
     private fun backupSecretKey(password: CharArray, salt: ByteArray): SecretKey {
-        val specification = PBEKeySpec(password, salt, BACKUP_ITERATIONS, 256)
-        return try {
-            SecretKeySpec(
-                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(specification).encoded,
-                "AES"
-            )
-        } finally {
-            specification.clearPassword()
-        }
+        return SecretKeySpec(derivePasswordKey(password, salt, BACKUP_ITERATIONS, 256), "AES")
     }
 
     private companion object {
