@@ -5,12 +5,22 @@ import android.content.res.Configuration
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import android.widget.TextView
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WidgetLanguageTest {
+    @Test fun decorativeWidgetImagesAreHiddenFromAccessibility() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        listOf(R.layout.widget_small, R.layout.widget_medium, R.layout.widget_large).forEach { layout ->
+            val root = RemoteViews(context.packageName, layout).apply(context, FrameLayout(context))
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, root.findViewById<View>(R.id.widget_background).importantForAccessibility)
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, root.findViewById<View>(R.id.widget_ring).importantForAccessibility)
+        }
+    }
+
     @Test fun widgetLabelsUseAppLanguageWhenLauncherUsesAnotherLanguage() {
         val app = ApplicationProvider.getApplicationContext<Context>()
         fun withLocale(locale: Locale): Context = app.createConfigurationContext(
