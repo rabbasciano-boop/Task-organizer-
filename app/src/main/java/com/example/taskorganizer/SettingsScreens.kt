@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taskorganizer.ui.theme.OrganizerTheme
+import com.example.taskorganizer.ui.theme.SunsetDuskColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -166,6 +167,7 @@ internal fun AppearanceSettingsScreen(
         Text(stringResource(R.string.light_themes), color = SoftText, fontSize = 13.sp)
         ThemeChoiceCard(OrganizerTheme.CARTA_DORATA, stringResource(R.string.theme_golden_paper), stringResource(R.string.theme_golden_paper_description), selectedTheme, onThemeChanged)
         ThemeChoiceCard(OrganizerTheme.AURORA_NORDIC, stringResource(R.string.theme_aurora_nordic), stringResource(R.string.theme_aurora_nordic_description), selectedTheme, onThemeChanged)
+        ThemeChoiceCard(OrganizerTheme.ATELIER, stringResource(R.string.theme_atelier), stringResource(R.string.theme_atelier_description), selectedTheme, onThemeChanged)
         ThemeChoiceCard(OrganizerTheme.SUNSET_GLOW, stringResource(R.string.theme_sunset_glow), stringResource(R.string.theme_sunset_glow_description), selectedTheme, onThemeChanged)
         Text(stringResource(R.string.dark_themes), color = SoftText, fontSize = 13.sp)
         ThemeChoiceCard(OrganizerTheme.ORIGINAL_DARK, stringResource(R.string.theme_original_dark), stringResource(R.string.theme_original_dark_description), selectedTheme, onThemeChanged)
@@ -216,8 +218,9 @@ private fun ThemeChoiceCard(
         OrganizerTheme.CARTA_DORATA -> Color(0xFFFFFDF8)
         OrganizerTheme.AURORA_MIDNIGHT -> Color(0xFF171E3A)
         OrganizerTheme.AURORA_NORDIC -> Color(0xFFF0F9F8)
-        OrganizerTheme.SUNSET_GLOW -> Color(0xFFFFF6EE)
-        OrganizerTheme.SUNSET_GLOW_DARK -> Color(0xFF211530)
+        OrganizerTheme.ATELIER -> Color(0xFFF4F7FB)
+        OrganizerTheme.SUNSET_GLOW -> Color(0xFFFFFCF9)
+        OrganizerTheme.SUNSET_GLOW_DARK -> SunsetDuskColors.surface
         OrganizerTheme.AGENDA_REALE -> Color(0xFF230B2E)
     }
     val previewText = if (theme.isDark) Color(0xFFF8FAFC) else Color(0xFF14243B)
@@ -227,8 +230,9 @@ private fun ThemeChoiceCard(
         OrganizerTheme.CARTA_DORATA -> Color(0xFF805C1D)
         OrganizerTheme.AURORA_MIDNIGHT -> Color(0xFF38BDF8)
         OrganizerTheme.AURORA_NORDIC -> Color(0xFF08766D)
-        OrganizerTheme.SUNSET_GLOW -> Color(0xFFEA6A47)
-        OrganizerTheme.SUNSET_GLOW_DARK -> Color(0xFFFF7B47)
+        OrganizerTheme.ATELIER -> Color(0xFF2F639D)
+        OrganizerTheme.SUNSET_GLOW -> Color(0xFFE85D3F)
+        OrganizerTheme.SUNSET_GLOW_DARK -> SunsetDuskColors.accent
         OrganizerTheme.AGENDA_REALE -> Color(0xFFFF69B4)
     }
     Card(

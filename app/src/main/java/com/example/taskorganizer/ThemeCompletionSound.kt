@@ -14,6 +14,7 @@ import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.pow
 import kotlin.random.Random
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -82,6 +83,7 @@ internal object ThemeCompletionSound {
         OrganizerTheme.ORIGINAL_DARK -> harpSamples()
         OrganizerTheme.AURORA_MIDNIGHT -> increaseVolume(spaceSamples())
         OrganizerTheme.AURORA_NORDIC -> increaseVolume(snowSamples())
+        OrganizerTheme.ATELIER -> atelierDropSamples()
         OrganizerTheme.SUNSET_GLOW, OrganizerTheme.SUNSET_GLOW_DARK -> increaseVolume(bubbleSamples())
         OrganizerTheme.AGENDA_REALE -> royalMagicSamples()
         OrganizerTheme.CARTA_DORATA -> error("Carta Dorata uses its bundled paper sound")
@@ -106,6 +108,23 @@ internal object ThemeCompletionSound {
         val frequency = 260f + 260f * t
         val envelope = sin(PI * t).toFloat().let { it * it } * (1f - t * 0.35f)
         sin(2.0 * PI * frequency * t * 0.145).toFloat() * envelope * 0.19f
+    }
+
+    /** Recreates the prototype's 520–1040 Hz sine sweep and 380 ms decay. */
+    private fun atelierDropSamples(): ShortArray {
+        var phase = 0.0
+        return render(400) { _, index ->
+            val seconds = index.toDouble() / sampleRate
+            val frequency = if (seconds <= .11) 520.0 * 2.0.pow(seconds / .11)
+                else 1040.0 * .96.pow(((seconds - .11) / .25).coerceIn(0.0, 1.0))
+            phase += 2.0 * PI * frequency / sampleRate
+            val amplitude = when {
+                seconds < .018 -> .0001 + (.22 - .0001) * seconds / .018
+                seconds < .38 -> .22 * (.0001 / .22).pow((seconds - .018) / (.38 - .018))
+                else -> .0001
+            }
+            (sin(phase) * amplitude).toFloat()
+        }
     }
 
     /** A short ascending arpeggio made with gently damped plucked strings. */

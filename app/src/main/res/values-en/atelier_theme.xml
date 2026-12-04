@@ -1,0 +1,10 @@
+<resources>
+    <string name="theme_atelier">Atelier grid paper</string>
+    <string name="theme_atelier_description">Grid paper, ink blue and a watercolour drop</string>
+    <string name="atelier_china">Ink blue gradient</string>
+    <string name="atelier_blue">Powder blue</string>
+    <string name="atelier_sage">Dusty sage</string>
+    <string name="atelier_terracotta">Soft terracotta</string>
+    <string name="atelier_ochre">Sand ochre</string>
+    <string name="atelier_wisteria">Ink wisteria</string>
+</resources>

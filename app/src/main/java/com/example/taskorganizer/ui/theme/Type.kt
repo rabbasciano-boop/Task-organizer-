@@ -20,6 +20,33 @@ val CartaBodyFont = FontFamily(
     Font(R.font.hanken_grotesk_700, FontWeight.Bold)
 )
 
+val AtelierFont = FontFamily(
+    Font(R.font.inter_400, FontWeight.Normal),
+    Font(R.font.inter_500, FontWeight.Medium),
+    Font(R.font.inter_600, FontWeight.SemiBold),
+    Font(R.font.inter_700, FontWeight.Bold),
+    Font(R.font.inter_800, FontWeight.ExtraBold)
+)
+val AtelierTypography: Typography = Typography().let { base ->
+    base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = AtelierFont),
+        displayMedium = base.displayMedium.copy(fontFamily = AtelierFont),
+        displaySmall = base.displaySmall.copy(fontFamily = AtelierFont),
+        headlineLarge = base.headlineLarge.copy(fontFamily = AtelierFont),
+        headlineMedium = base.headlineMedium.copy(fontFamily = AtelierFont),
+        headlineSmall = base.headlineSmall.copy(fontFamily = AtelierFont),
+        titleLarge = base.titleLarge.copy(fontFamily = AtelierFont),
+        titleMedium = base.titleMedium.copy(fontFamily = AtelierFont),
+        titleSmall = base.titleSmall.copy(fontFamily = AtelierFont),
+        bodyLarge = base.bodyLarge.copy(fontFamily = AtelierFont),
+        bodyMedium = base.bodyMedium.copy(fontFamily = AtelierFont),
+        bodySmall = base.bodySmall.copy(fontFamily = AtelierFont),
+        labelLarge = base.labelLarge.copy(fontFamily = AtelierFont),
+        labelMedium = base.labelMedium.copy(fontFamily = AtelierFont),
+        labelSmall = base.labelSmall.copy(fontFamily = AtelierFont)
+    )
+}
+
 val CartaTypography: Typography = Typography().let { base ->
     base.copy(
         displayLarge = base.displayLarge.copy(fontFamily = CartaHeadingFont, fontSynthesis = FontSynthesis.None),

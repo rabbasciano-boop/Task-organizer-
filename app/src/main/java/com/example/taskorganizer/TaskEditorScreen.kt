@@ -59,6 +59,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -425,10 +429,10 @@ private fun TaskEditorPreview(
     val useSunsetGradient = com.example.taskorganizer.ui.theme.OrganizerPalette.gradientTaskCards
     val previewShape = RoundedCornerShape(22.dp)
     val previewBackground = if (useSunsetGradient || usesDefaultTaskGradient(cardColor)) Color.Transparent else taskCardBackground(cardColor)
-    val previewText = if (lightPastelCards || originalChampagne(cardColor)) if (nordicCards) Color(0xFF183538) else Color(0xFF24312E) else if (useSunsetGradient) {
+    val previewText = if (atelierCards) atelierCardText(cardColor) else if (lightPastelCards || originalChampagne(cardColor)) if (nordicCards) Color(0xFF183538) else Color(0xFF24312E) else if (useSunsetGradient) {
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833) else Color.White
     } else if (cardColor == DefaultCardColor) MainText else Color(0xFFF7F9FC)
-    val previewMuted = if (lightPastelCards || originalChampagne(cardColor)) if (nordicCards) Color(0xFF304A4C) else Color(0xFF394C49) else if (useSunsetGradient) {
+    val previewMuted = if (atelierCards) atelierCardText(cardColor).copy(alpha = .9f) else if (lightPastelCards || originalChampagne(cardColor)) if (nordicCards) Color(0xFF304A4C) else Color(0xFF394C49) else if (useSunsetGradient) {
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833).copy(alpha = 0.78f) else Color.White
     } else if (cardColor == DefaultCardColor) SoftText else Color(0xFFD8E1EC)
     val reminderText = when (reminderMinutesBefore) {
@@ -534,19 +538,35 @@ private fun TimeField(label: String, value: String, optional: Boolean = false, o
 
 @Composable
 private fun TaskColorPicker(selectedColor: String, onSelected: (String) -> Unit) {
+    val options = when {
+        atelierCards -> listOf(DefaultCardColor to R.string.atelier_china, "oceano" to R.string.atelier_blue, "salvia" to R.string.atelier_sage, "corallo" to R.string.atelier_terracotta, "miele" to R.string.atelier_ochre, "prugna" to R.string.atelier_wisteria)
+        com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow -> {
+            val isDark = com.example.taskorganizer.ui.theme.OrganizerPalette.currentTheme.isDark
+            listOf(
+                DefaultCardColor to R.string.sunset_color_default,
+                "miele" to if (isDark) R.string.sunset_color_dusk_rose else R.string.sunset_color_gold,
+                "corallo" to R.string.sunset_color_hibiscus,
+                "prugna" to R.string.sunset_color_amethyst,
+                "oceano" to if (isDark) R.string.sunset_color_evening_blue else R.string.sunset_color_teal,
+                "salvia" to R.string.sunset_color_jade
+            )
+        }
+        else -> TaskCardColorOptions
+    }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.task_editor_colore_della_card), color = MainText, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(if (originalChampagne(selectedColor)) R.string.card_color_champagne else TaskCardColorOptions.firstOrNull { it.first == selectedColor }?.second ?: R.string.card_color_default), color = SoftText, fontSize = 12.sp)
+        Text(stringResource(if (originalChampagne(selectedColor)) R.string.card_color_champagne else options.firstOrNull { it.first == selectedColor }?.second ?: R.string.card_color_default), color = SoftText, fontSize = 12.sp)
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TaskCardColorOptions.forEach { (color, label) ->
+        options.forEach { (color, label) ->
+            val colorName = stringResource(if (originalChampagne(color)) R.string.card_color_champagne else label)
             Card(
-                modifier = Modifier.size(34.dp).defaultTaskSurface(color, RoundedCornerShape(50)).then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow && color == DefaultCardColor) Modifier.sunsetTaskSurface(color, RoundedCornerShape(50)) else Modifier).border(if (selectedColor == color) 2.dp else 0.dp, Gold, RoundedCornerShape(50)).clickable { onSelected(color) },
-                colors = CardDefaults.cardColors(containerColor = if (usesDefaultTaskGradient(color) || (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow && color == DefaultCardColor)) Color.Transparent else taskCardBackground(color)),
+                modifier = Modifier.size(34.dp).defaultTaskSurface(color, RoundedCornerShape(50)).then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetTaskSurface(color, RoundedCornerShape(50)) else Modifier).border(if (selectedColor == color) 2.dp else 0.dp, Gold, RoundedCornerShape(50)).clickable { onSelected(color) }.semantics { contentDescription = colorName; selected = selectedColor == color; role = Role.RadioButton },
+                colors = CardDefaults.cardColors(containerColor = if (usesDefaultTaskGradient(color) || com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.Transparent else taskCardBackground(color)),
                 shape = RoundedCornerShape(50)
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (selectedColor == color) "✓" else "", color = if (lightPastelCards || originalChampagne(color)) Color(0xFF183538) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(if (selectedColor == color) "✓" else "", color = if (atelierCards) atelierCardText(color) else if (lightPastelCards || originalChampagne(color)) Color(0xFF183538) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

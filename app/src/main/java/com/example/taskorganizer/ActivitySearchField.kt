@@ -8,6 +8,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -22,7 +23,7 @@ internal fun ActivitySearchField(query: String, onQueryChange: (String) -> Unit)
         placeholder = { Text(stringResource(R.string.activity_search_hint)) },
         singleLine = true,
         shape = RoundedCornerShape(18.dp),
-        colors = compactEditorFieldColors(),
+        colors = if (atelierCards) compactEditorFieldColors().copy(focusedContainerColor = Color(0xFFF9FBFF), unfocusedContainerColor = Color(0xFFF9FBFF)) else compactEditorFieldColors(),
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {

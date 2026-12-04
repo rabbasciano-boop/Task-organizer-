@@ -325,7 +325,7 @@ private fun HomeWeekStrip(weekDays: List<LocalDate>, selectedDate: LocalDate, cu
                     .then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(dayShape, strong = selected) else Modifier)
                     .then(if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.gradientTaskCards) Modifier.sunsetPrimarySurface(dayShape) else Modifier.background(if (selected) Gold else CardBlue.copy(alpha = .88f), dayShape))
                     .then(
-                        if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.border(1.25.dp, sunsetPrimaryBrush(), dayShape)
+                        if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.border(1.25.dp, sunsetBorderBrush(), dayShape)
                         else if (date == currentDate && !selected) Modifier.border(1.dp, Gold, dayShape)
                         else Modifier
                     )
@@ -353,7 +353,7 @@ internal fun DailySummaryCard(isToday: Boolean, completed: Int, total: Int, next
     val summaryShape = RoundedCornerShape(24.dp)
     Column(
         Modifier.fillMaxWidth().then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(summaryShape) else Modifier).background(CardBlue.copy(alpha = .92f), summaryShape)
-            .then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.border(1.5.dp, sunsetPrimaryBrush(), summaryShape) else Modifier)
+            .then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.border(1.5.dp, sunsetBorderBrush(), summaryShape) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

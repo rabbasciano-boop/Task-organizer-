@@ -19,6 +19,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Build
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
+import com.example.taskorganizer.ui.theme.SunsetDuskColors
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
@@ -225,7 +227,8 @@ object TaskWidgetUpdater {
         val accent: Int,
         val text: Int,
         val muted: Int,
-        val success: Int
+        val success: Int,
+        val atelier: Boolean = false
     )
 
     fun updateAll(context: Context): Boolean = synchronized(renderLock) {
@@ -472,7 +475,9 @@ object TaskWidgetUpdater {
     private fun applyColors(views: RemoteViews, layout: Int, palette: WidgetPalette) {
         // Tint the dedicated rounded surface rather than the root view. This preserves
         // the 24dp corners on Android 7–11 as well as on modern Android releases.
-        views.setInt(R.id.widget_background, "setColorFilter", palette.background)
+        views.setViewVisibility(R.id.widget_atelier_background, if (palette.atelier) android.view.View.VISIBLE else android.view.View.GONE)
+        views.setViewVisibility(R.id.widget_background, if (palette.atelier) android.view.View.GONE else android.view.View.VISIBLE)
+        if (!palette.atelier) views.setInt(R.id.widget_background, "setColorFilter", palette.background)
         views.setTextColor(R.id.widget_title, palette.text)
         views.setTextColor(R.id.widget_add, palette.accent)
         views.setTextColor(R.id.widget_progress, palette.text)
@@ -516,8 +521,11 @@ object TaskWidgetUpdater {
             "carta_dorata" -> WidgetPalette(Color.rgb(246, 240, 229), Color.rgb(255, 253, 248), Color.rgb(128, 92, 29), Color.rgb(20, 36, 59), Color.rgb(76, 88, 100), Color.rgb(30, 127, 87))
             "aurora_midnight" -> WidgetPalette(Color.rgb(7, 10, 24), Color.rgb(23, 24, 48), Color.rgb(56, 189, 248), Color.rgb(248, 250, 252), Color.rgb(203, 213, 225), Color.rgb(74, 222, 128))
             "aurora_nordic" -> WidgetPalette(Color.rgb(238, 246, 248), Color.rgb(255, 255, 255), Color.rgb(8, 118, 109), Color.rgb(15, 23, 42), Color.rgb(51, 65, 85), Color.rgb(23, 107, 77))
-            "sunset_glow" -> WidgetPalette(Color.rgb(255, 246, 238), Color.rgb(255, 252, 248), Color.rgb(234, 106, 71), Color.rgb(43, 22, 32), Color.rgb(110, 71, 82), Color.rgb(24, 139, 124))
-            "sunset_glow_dark" -> WidgetPalette(Color.rgb(20, 13, 28), Color.rgb(33, 21, 48), Color.rgb(255, 123, 71), Color.rgb(255, 244, 236), Color.rgb(227, 184, 180), Color.rgb(113, 212, 176))
+            "atelier" -> WidgetPalette(Color.rgb(244, 247, 251), Color.rgb(255, 255, 255), Color.rgb(47, 99, 157), Color.rgb(18, 35, 56), Color.rgb(82, 101, 125), Color.rgb(14, 111, 92), atelier = true)
+            "sunset_glow" -> WidgetPalette(Color.rgb(255, 246, 238), Color.rgb(255, 252, 249), Color.rgb(232, 93, 63), Color.rgb(43, 20, 30), Color.rgb(110, 67, 80), Color.rgb(24, 139, 124))
+            "sunset_glow_dark" -> with(SunsetDuskColors) {
+                WidgetPalette(background.toArgb(), surface.toArgb(), accent.toArgb(), text.toArgb(), muted.toArgb(), success.toArgb())
+            }
             "agenda_reale" -> WidgetPalette(Color.rgb(35, 11, 46), Color.rgb(70, 23, 90), Color.rgb(255, 105, 180), Color.rgb(245, 248, 252), Color.rgb(200, 211, 224), Color.rgb(94, 234, 212))
             else -> WidgetPalette(Color.rgb(13, 27, 47), Color.rgb(45, 67, 81), Color.rgb(225, 185, 77), Color.rgb(251, 248, 241), Color.rgb(217, 211, 199), Color.rgb(128, 214, 171))
         }

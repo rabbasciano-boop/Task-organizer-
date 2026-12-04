@@ -1,0 +1,10 @@
+<resources>
+    <string name="theme_atelier">Atelier a quadretti</string>
+    <string name="theme_atelier_description">Carta a quadretti, blu china e goccia d’acquerello</string>
+    <string name="atelier_china">Blu China sfumato</string>
+    <string name="atelier_blue">Carta da Zucchero</string>
+    <string name="atelier_sage">Salvia Polvere</string>
+    <string name="atelier_terracotta">Terracotta Soft</string>
+    <string name="atelier_ochre">Ocra Sabbia</string>
+    <string name="atelier_wisteria">Glicine Inchiostro</string>
+</resources>

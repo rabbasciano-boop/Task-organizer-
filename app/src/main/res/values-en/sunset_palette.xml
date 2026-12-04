@@ -1,0 +1,10 @@
+<resources>
+    <string name="sunset_color_default">Default</string>
+    <string name="sunset_color_gold">Solar Gold</string>
+    <string name="sunset_color_dusk_rose">Sunset Rose</string>
+    <string name="sunset_color_evening_blue">Evening Blue</string>
+    <string name="sunset_color_hibiscus">Hibiscus</string>
+    <string name="sunset_color_amethyst">Amethyst</string>
+    <string name="sunset_color_teal">Teal</string>
+    <string name="sunset_color_jade">Jade</string>
+</resources>

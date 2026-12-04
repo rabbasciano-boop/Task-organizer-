@@ -1,0 +1,10 @@
+<resources>
+    <string name="sunset_color_default">Predefinito</string>
+    <string name="sunset_color_gold">Oro Solare</string>
+    <string name="sunset_color_dusk_rose">Rosa del tramonto</string>
+    <string name="sunset_color_evening_blue">Blu della sera</string>
+    <string name="sunset_color_hibiscus">Ibisco</string>
+    <string name="sunset_color_amethyst">Ametista</string>
+    <string name="sunset_color_teal">Ottanio</string>
+    <string name="sunset_color_jade">Giada</string>
+</resources>

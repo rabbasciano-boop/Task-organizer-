@@ -4,19 +4,25 @@ import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
+import com.example.taskorganizer.ui.theme.SunsetDuskColors
 internal val nordicCards: Boolean get() = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
+internal val atelierCards: Boolean get() = OrganizerPalette.currentTheme == OrganizerTheme.ATELIER
+internal fun atelierCardText(color: String): Color = if (color == "miele") Color(0xFF122338) else Color.White
 internal val lightPastelCards: Boolean get() = nordicCards || OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA
 internal fun originalChampagne(color: String): Boolean = OrganizerPalette.currentTheme == OrganizerTheme.ORIGINAL_DARK && color == "miele"
 internal val nordicTaskBorder: BorderStroke? get() = if (nordicCards) BorderStroke(1.dp, Color(0xFF8BBDB5)) else null
 internal fun defaultTaskGradient(theme: OrganizerTheme): List<Color>? = when (theme) {
+    OrganizerTheme.ATELIER -> listOf(Color(0xFF162E4D), Color(0xFF234A78), Color(0xFF376B9E))
     OrganizerTheme.AURORA_NORDIC -> listOf(Color(0xFFDBF1E8), Color(0xFFF7E8EE))
     OrganizerTheme.ORIGINAL_DARK -> listOf(Color(0xFF203B5A), Color(0xFF303C45), Color(0xFF6D5427))
     OrganizerTheme.CARTA_DORATA -> listOf(Color(0xFFFFFDF8), Color(0xFFF4E4BD))
@@ -25,8 +31,23 @@ internal fun defaultTaskGradient(theme: OrganizerTheme): List<Color>? = when (th
 }
 internal fun usesDefaultTaskGradient(color: String): Boolean = color == DefaultCardColor && defaultTaskGradient(OrganizerPalette.currentTheme) != null
 internal fun Modifier.defaultTaskSurface(color: String, shape: Shape): Modifier =
-    if (usesDefaultTaskGradient(color)) background(Brush.linearGradient(defaultTaskGradient(OrganizerPalette.currentTheme)!!), shape) else this
-internal fun taskCardBackground(color: String): Color = if (originalChampagne(color)) Color(0xFFE6D6B2) else if (lightPastelCards) when (color) {
+    if (usesDefaultTaskGradient(color)) background(if (atelierCards) Brush.linearGradient(0f to Color(0xFF162E4D), 0.55f to Color(0xFF234A78), 1f to Color(0xFF376B9E)) else Brush.linearGradient(defaultTaskGradient(OrganizerPalette.currentTheme)!!), shape) else this
+internal fun Modifier.atelierFoldedCorner(): Modifier = if (!atelierCards) this else drawWithContent {
+    drawContent()
+    val edge = 13.dp.toPx()
+    val top = Path().apply { moveTo(size.width - edge, 0f); lineTo(size.width, 0f); lineTo(size.width, edge); close() }
+    val bottom = Path().apply { moveTo(size.width - edge, 0f); lineTo(size.width - edge, edge); lineTo(size.width, edge); close() }
+    drawPath(top, Color.White.copy(alpha = .26f))
+    drawPath(bottom, Color.Black.copy(alpha = .20f))
+}
+internal fun taskCardBackground(color: String): Color = if (atelierCards) when (color) {
+    "oceano" -> Color(0xFF3B6E9C)
+    "salvia" -> Color(0xFF3E6B65)
+    "corallo" -> Color(0xFFA65A46)
+    "miele" -> Color(0xFFC48F3F)
+    "prugna" -> Color(0xFF5B4E77)
+    else -> Color(0xFF162E4D)
+} else if (originalChampagne(color)) Color(0xFFE6D6B2) else if (lightPastelCards) when (color) {
     "oceano" -> Color(0xFFDAE9F4)
     "salvia" -> Color(0xFFD8EEE4)
     "prugna" -> Color(0xFFEAE1F1)
@@ -50,6 +71,7 @@ internal fun taskCardBackground(color: String): Color = if (originalChampagne(co
 }
 
 internal fun taskCardTextColor(task: OrganizerTask): Color = when {
+    atelierCards -> atelierCardText(task.cardColor)
     nordicCards -> Color(0xFF183538)
     originalChampagne(task.cardColor) -> Color(0xFF24312E)
     lightPastelCards -> Color(0xFF24312E)
@@ -58,6 +80,7 @@ internal fun taskCardTextColor(task: OrganizerTask): Color = when {
     else -> Color(0xFFF7F9FC)
 }
 internal fun taskCardMutedColor(task: OrganizerTask): Color = when {
+    atelierCards -> atelierCardText(task.cardColor).copy(alpha = .90f)
     nordicCards -> Color(0xFF304A4C)
     originalChampagne(task.cardColor) -> Color(0xFF394C49)
     lightPastelCards -> Color(0xFF394C49)
@@ -66,6 +89,7 @@ internal fun taskCardMutedColor(task: OrganizerTask): Color = when {
     else -> Color(0xFFD8E1EC)
 }
 internal fun taskCompletionColor(task: OrganizerTask): Color = when {
+    atelierCards -> atelierCardText(task.cardColor)
     nordicCards -> Color(0xFF08766D)
     originalChampagne(task.cardColor) -> Color(0xFF514319)
     lightPastelCards -> Color(0xFF635021)
@@ -122,11 +146,12 @@ private fun themedBackgroundBrush(): Brush? = when (OrganizerPalette.currentThem
     OrganizerTheme.AURORA_NORDIC -> Brush.linearGradient(
         colors = listOf(Color(0xFFDDF5F0), Color(0xFFDCE8FF), Color(0xFFF4E4F5), Color(0xFFE1F6F1))
     )
-    OrganizerTheme.SUNSET_GLOW -> Brush.radialGradient(
-        colors = listOf(Color(0xFFFFE4CC), Color(0xFFFFF7F0), Color(0xFFFDE8EC))
-    )
-    OrganizerTheme.SUNSET_GLOW_DARK -> Brush.radialGradient(
-        colors = listOf(Color(0xFF3B1938), Color(0xFF191024), Color(0xFF110B1A))
+    OrganizerTheme.SUNSET_GLOW -> Brush.verticalGradient(0f to Color(0xFFFFEDE0), .52f to Color(0xFFFFF6EE), 1f to Color(0xFFFDE6EC))
+    OrganizerTheme.SUNSET_GLOW_DARK -> Brush.verticalGradient(
+        0f to SunsetDuskColors.sky,
+        .36f to Color(0xFF23223C),
+        .73f to Color(0xFF3B2B44),
+        1f to SunsetDuskColors.background
     )
     OrganizerTheme.AGENDA_REALE -> Brush.verticalGradient(
         colors = listOf(Color(0xFF3A124B), Color(0xFF290C38), Color(0xFF1D0728))
@@ -135,22 +160,23 @@ private fun themedBackgroundBrush(): Brush? = when (OrganizerPalette.currentThem
 }
 
 internal fun Modifier.organizerBackground(): Modifier = when (OrganizerPalette.currentTheme) {
-    OrganizerTheme.SUNSET_GLOW -> drawWithCache {
-        val brush = Brush.radialGradient(
-            colors = listOf(Color(0xFFFFE4CC), Color(0xFFFFF7F0), Color(0xFFFDE8EC)),
-            center = Offset(size.width * 0.12f, 0f),
-            radius = size.height * 1.10f
-        )
-        onDrawBehind { drawRect(brush) }
+    OrganizerTheme.ATELIER -> drawWithCache {
+        val gradient = Brush.verticalGradient(0f to Color(0xFFF4F7FB), .58f to Color(0xFFEBF1F9), 1f to Color(0xFFF0EEF5), endY = size.height)
+        val cell = 14.dp.toPx()
+        val xOffset = 16.dp.toPx()
+        val yOffset = 10.dp.toPx()
+        val stroke = 1.dp.toPx()
+        onDrawBehind {
+            drawRect(gradient)
+            var x = xOffset; var column = 0
+            while (x <= size.width) { drawLine(Color(0xFF2F639D).copy(alpha = if (column % 4 == 0) .16f else .085f), Offset(x, 0f), Offset(x, size.height), stroke); x += cell; column++ }
+            var y = yOffset; var row = 0
+            while (y <= size.height) { drawLine(Color(0xFF2F639D).copy(alpha = if (row % 4 == 0) .16f else .085f), Offset(0f, y), Offset(size.width, y), stroke); y += cell; row++ }
+            drawLine(Color(0xFF2F639D).copy(alpha = .19f), Offset(xOffset, 0f), Offset(xOffset, size.height), stroke)
+        }
     }
-    OrganizerTheme.SUNSET_GLOW_DARK -> drawWithCache {
-        val brush = Brush.radialGradient(
-            colors = listOf(Color(0xFF3B1938), Color(0xFF191024), Color(0xFF110B1A)),
-            center = Offset(size.width * 0.15f, 0f),
-            radius = size.height * 1.10f
-        )
-        onDrawBehind { drawRect(brush) }
-    }
+    OrganizerTheme.SUNSET_GLOW -> background(themedBackgroundBrush()!!)
+    OrganizerTheme.SUNSET_GLOW_DARK -> background(themedBackgroundBrush()!!)
     OrganizerTheme.AGENDA_REALE -> drawWithCache {
         val brush = Brush.verticalGradient(
             colors = listOf(Color(0xFF3A124B), Color(0xFF290C38), Color(0xFF1D0728)),
@@ -166,6 +192,7 @@ internal fun openingHaloBrush(): Brush = when (OrganizerPalette.currentTheme) {
     OrganizerTheme.CARTA_DORATA -> Brush.radialGradient(listOf(Gold.copy(alpha = 0.24f), Color.Transparent))
     OrganizerTheme.AURORA_MIDNIGHT -> Brush.radialGradient(listOf(AccentSecondary.copy(alpha = 0.28f), Gold.copy(alpha = 0.10f), Color.Transparent))
     OrganizerTheme.AURORA_NORDIC -> Brush.radialGradient(listOf(Gold.copy(alpha = 0.18f), AccentSecondary.copy(alpha = 0.10f), Color.Transparent))
+    OrganizerTheme.ATELIER -> Brush.radialGradient(listOf(Gold.copy(alpha = 0.18f), Color.Transparent))
     OrganizerTheme.SUNSET_GLOW -> Brush.radialGradient(listOf(Gold.copy(alpha = 0.30f), AccentSecondary.copy(alpha = 0.13f), Color.Transparent))
     OrganizerTheme.SUNSET_GLOW_DARK -> Brush.radialGradient(listOf(Gold.copy(alpha = 0.32f), AccentSecondary.copy(alpha = 0.22f), Color.Transparent))
     OrganizerTheme.AGENDA_REALE -> Brush.radialGradient(listOf(Color(0xFFFF85C8).copy(alpha = 0.30f), Color(0xFFF5F8FC).copy(alpha = 0.12f), Color.Transparent))

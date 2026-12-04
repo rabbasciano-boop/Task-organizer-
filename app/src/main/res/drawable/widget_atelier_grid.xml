@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp" android:height="256dp" android:viewportWidth="256" android:viewportHeight="256">
+    <path android:fillColor="#FFF4F7FB" android:pathData="M24,0 H232 Q256,0 256,24 V232 Q256,256 232,256 H24 Q0,256 0,232 V24 Q0,0 24,0 Z" />
+    <group>
+        <clip-path android:pathData="M24,0 H232 Q256,0 256,24 V232 Q256,256 232,256 H24 Q0,256 0,232 V24 Q0,0 24,0 Z" />
+        <path android:strokeColor="#162F639D" android:strokeWidth="1" android:fillColor="@android:color/transparent"
+            android:pathData="M16,0 V256 M30,0 V256 M44,0 V256 M58,0 V256 M72,0 V256 M86,0 V256 M100,0 V256 M114,0 V256 M128,0 V256 M142,0 V256 M156,0 V256 M170,0 V256 M184,0 V256 M198,0 V256 M212,0 V256 M226,0 V256 M240,0 V256 M254,0 V256 M0,10 H256 M0,24 H256 M0,38 H256 M0,52 H256 M0,66 H256 M0,80 H256 M0,94 H256 M0,108 H256 M0,122 H256 M0,136 H256 M0,150 H256 M0,164 H256 M0,178 H256 M0,192 H256 M0,206 H256 M0,220 H256 M0,234 H256 M0,248 H256" />
+        <path android:strokeColor="#292F639D" android:strokeWidth="1" android:fillColor="@android:color/transparent"
+            android:pathData="M16,0 V256 M72,0 V256 M128,0 V256 M184,0 V256 M240,0 V256 M0,10 H256 M0,66 H256 M0,122 H256 M0,178 H256 M0,234 H256" />
+    </group>
+</vector>

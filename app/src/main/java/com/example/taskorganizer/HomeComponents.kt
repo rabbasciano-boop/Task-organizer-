@@ -65,7 +65,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
     val action = when { dragOffset > 12f -> "complete"; dragOffset < -12f -> "delete"; else -> null }
     val titleColor = taskCardTextColor(task)
     val mutedColor = taskCardMutedColor(task)
-    val cardShape = RoundedCornerShape(24.dp)
+    val cardShape = RoundedCornerShape(if (atelierCards) 20.dp else 24.dp)
     val useSunsetGradient = action == null && OrganizerPalette.gradientTaskCards
     Card(
         colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> if (useSunsetGradient || usesDefaultTaskGradient(task.cardColor)) Color.Transparent else taskCardBackground(task.cardColor) }),
@@ -91,7 +91,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                 onDragEnd = { when { dragOffset >= threshold && !task.completed -> onComplete(); dragOffset <= -threshold -> onDelete() }; dragOffset = 0f },
                 onDragCancel = { dragOffset = 0f }
             )
-        }.clickable(onClick = { expanded = !expanded }).animateContentSize()
+        }.clickable(onClick = { expanded = !expanded }).animateContentSize().then(if (action == null) Modifier.atelierFoldedCorner() else Modifier)
     ) {
         if (action != null) {
             Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
@@ -119,7 +119,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                                     checked = step.done,
                                     onCheckedChange = { checked -> onToggleSubtask(step.id, checked) },
                                     modifier = Modifier.testTag("home_step_${step.id}"),
-                                    colors = CheckboxDefaults.colors(checkedColor = Gold, uncheckedColor = mutedColor, checkmarkColor = NightBlue)
+                                    colors = CheckboxDefaults.colors(checkedColor = if (atelierCards) titleColor else Gold, uncheckedColor = mutedColor, checkmarkColor = if (atelierCards) taskCardBackground(task.cardColor) else NightBlue)
                                 )
                                 Text(step.title, color = if (step.done) mutedColor else titleColor, modifier = Modifier.weight(1f), textDecoration = if (step.done) TextDecoration.LineThrough else TextDecoration.None)
                             }
@@ -131,6 +131,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                     val circleShape = RoundedCornerShape(50)
                     Box(Modifier.size(28.dp).then(when {
                         task.completed && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA -> Modifier.background(goldFoilBrush(), circleShape).border(1.5.dp, Color(0xFF8F6A22), circleShape)
+                        atelierCards -> Modifier.background(if (task.completed) atelierCardText(task.cardColor) else Color.Transparent, circleShape).border(2.dp, atelierCardText(task.cardColor), circleShape)
                         OrganizerPalette.sunsetGlow -> Modifier.background(if (task.completed) Color.White else Color.Transparent, circleShape).border(2.dp, Color.White, circleShape)
                         else -> Modifier.background(if (task.completed) Success else CardBlueLight.copy(alpha = .82f), circleShape)
                     }).then(when {
@@ -138,14 +139,14 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                         OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA && !task.completed -> Modifier.border(0.8.dp, Color(0xFF8F6A22), circleShape)
                         else -> Modifier
                     }), contentAlignment = Alignment.Center) {
-                        Text(if (task.completed) "✓" else "", color = if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
+                        Text(if (task.completed) "✓" else "", color = if (atelierCards) taskCardBackground(task.cardColor) else if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
         }
         if (expanded) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = if (nordicCards || originalChampagne(task.cardColor)) titleColor else Gold) }
+                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = if (atelierCards || nordicCards || originalChampagne(task.cardColor)) titleColor else Gold) }
             }
         }
     }
