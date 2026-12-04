@@ -45,7 +45,7 @@ private val englishDefaultShiftFields = defaultShiftFields.zip(listOf("Morning",
 }
 
 internal fun hasDataToBackUp(archive: TaskArchive): Boolean =
-    archive.tasks.isNotEmpty() || archive.deletedTasks.isNotEmpty() || archive.listItems.isNotEmpty() ||
+    archive.tasks.isNotEmpty() || archive.deletedTasks.isNotEmpty() || archive.listItems.isNotEmpty() || archive.listGroups.isNotEmpty() ||
         archive.workLogEntries.isNotEmpty() || archive.activeWorkTimerStartedAt != null ||
         archive.workLogSettings.hourlyRateCents != 0L || archive.workLogSettings.presets.map { it.backupRelevantFields() }.let { it != defaultShiftFields && it != englishDefaultShiftFields } ||
         archive.customCategories.isNotEmpty() || archive.customCategoryIcons.isNotEmpty()

@@ -118,6 +118,7 @@ internal fun TaskOrganizerApp(
     val customCategoryIcons = remember(archiveLoadResult) { mutableStateMapOf<String, String>().also { it.putAll(archive.customCategoryIcons) } }
     val deletedTasks = remember(archiveLoadResult) { mutableStateListOf<OrganizerTask>().also { it.addAll(archive.deletedTasks) } }
     val listItems = remember(archiveLoadResult) { mutableStateListOf<OrganizerListItem>().also { it.addAll(archive.listItems) } }
+    val listGroups = remember(archiveLoadResult) { mutableStateListOf<OrganizerListGroup>().also { it.addAll(archive.listGroups) } }
     val workLogEntries = remember(archiveLoadResult) { mutableStateListOf<WorkLogEntry>().also { it.addAll(archive.workLogEntries) } }
     var workLogSettings by remember(archiveLoadResult) { mutableStateOf(archive.workLogSettings) }
     var activeWorkTimerStartedAt by remember(archiveLoadResult) { mutableStateOf(archive.activeWorkTimerStartedAt) }
@@ -178,6 +179,8 @@ internal fun TaskOrganizerApp(
         deletedTasks.addAll(updated.deletedTasks)
         listItems.clear()
         listItems.addAll(updated.listItems)
+        listGroups.clear()
+        listGroups.addAll(updated.listGroups)
         workLogEntries.clear()
         workLogEntries.addAll(updated.workLogEntries)
         workLogSettings = updated.workLogSettings
@@ -424,6 +427,7 @@ internal fun TaskOrganizerApp(
                 customCategories.clear()
                 customCategoryIcons.clear()
                 listItems.clear()
+                listGroups.clear()
                 workLogEntries.clear()
                 workLogSettings = WorkLogSettings()
                 activeWorkTimerStartedAt = null
@@ -602,16 +606,19 @@ internal fun TaskOrganizerApp(
                     onOpenPrivacy = { privacyInfoOpen = true }
                 )
                 OrganizerScreen.Activities -> ActivitiesScreen(tasks, deletedTasks, openNewTask, ::toggleTaskById, openEditTask, ::deleteTaskById, ::restoreTaskById, ::permanentlyDeleteTaskById, ::restoreTasksById, ::permanentlyDeleteTasksById)
-                OrganizerScreen.Lists -> KanbanListsScreen(
+                OrganizerScreen.Lists -> ShoppingListsScreen(
                     items = listItems,
-                    onAdd = { item -> updateArchive(change = { disk -> disk.copy(listItems = disk.listItems + item) }) },
-                    onChange = { item ->
+                    groups = listGroups,
+                    onAdd = { item, onFinished -> updateArchive(change = { disk -> disk.copy(listItems = disk.listItems + item) }, onFailure = { onFinished(false) }, afterSaved = { onFinished(true) }) },
+                    onChange = { id, transform ->
                         updateArchive(change = { disk ->
-                            val index = disk.listItems.indexOfFirst { it.id == item.id }
-                            if (index < 0) disk else disk.copy(listItems = disk.listItems.toMutableList().also { it[index] = item })
+                            val index = disk.listItems.indexOfFirst { it.id == id }
+                            if (index < 0) disk else disk.copy(listItems = disk.listItems.toMutableList().also { it[index] = transform(it[index]) })
                         })
                     },
-                    onDelete = { item -> updateArchive(change = { disk -> disk.copy(listItems = disk.listItems.filterNot { it.id == item.id }) }) }
+                    onDelete = { item -> updateArchive(change = { disk -> disk.copy(listItems = disk.listItems.filterNot { it.id == item.id }) }) },
+                    onAddGroup = { group -> updateArchive(change = { disk -> disk.copy(listGroups = disk.listGroups + group) }) },
+                    onDeleteGroup = { id -> updateArchive(change = { disk -> disk.copy(listGroups = disk.listGroups.filterNot { it.id == id }, listItems = disk.listItems.filterNot { it.groupId == id }) }) }
                 )
                 OrganizerScreen.Calendar -> CalendarScreen(tasks, openNewTask, ::toggleTaskById, openEditTask)
                 OrganizerScreen.TimeLog -> TimeLogScreen(

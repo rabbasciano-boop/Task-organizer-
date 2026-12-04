@@ -53,7 +53,16 @@ data class OrganizerListItem(
     val completed: Boolean = false,
     /** todo, shopping, doing or done. Existing entries derive a safe default when read. */
     val kanbanStage: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val groupId: String = "",
+    val aisle: String = "",
+    val quantity: Int = 1
+)
+
+data class OrganizerListGroup(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val icon: String = "📋"
 )
 
 /** A worked time interval. Dates and hours use the same ISO/24-hour format as activities. */
@@ -115,7 +124,8 @@ data class TaskArchive(
     val workLogSettings: WorkLogSettings = WorkLogSettings(),
     /** A running timer is persisted so elapsed time is correct after leaving or reopening the app. */
     val activeWorkTimerStartedAt: Long? = null,
-    val activeWorkTimerAutoStop: WorkTimerAutoStop? = null
+    val activeWorkTimerAutoStop: WorkTimerAutoStop? = null,
+    val listGroups: List<OrganizerListGroup> = emptyList()
 )
 
 /** Keeps the newest item for each id so a malformed imported archive cannot break lazy lists. */
@@ -410,6 +420,9 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                     .put("completed", item.completed)
                     .put("kanbanStage", item.kanbanStage)
                     .put("createdAt", item.createdAt)
+                    .put("groupId", item.groupId)
+                    .put("aisle", item.aisle)
+                    .put("quantity", item.quantity)
             )
         }
         val categories = JSONArray()
@@ -439,7 +452,9 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         val workLogSettings = JSONObject()
             .put("hourlyRateCents", archive.workLogSettings.hourlyRateCents)
             .put("presets", presets)
-        return JSONObject().put("version", 9).put("tasks", items).put("deletedTasks", deletedItems).put("listItems", listEntries).put("customCategories", categories).put("customCategoryIcons", categoryIcons).put("workLogEntries", workLogEntries).put("workLogSettings", workLogSettings).put("activeWorkTimerStartedAt", archive.activeWorkTimerStartedAt ?: 0L).apply {
+        val groups = JSONArray()
+        archive.listGroups.forEach { group -> groups.put(JSONObject().put("id", group.id).put("name", group.name).put("icon", group.icon)) }
+        return JSONObject().put("version", 10).put("tasks", items).put("deletedTasks", deletedItems).put("listItems", listEntries).put("listGroups", groups).put("customCategories", categories).put("customCategoryIcons", categoryIcons).put("workLogEntries", workLogEntries).put("workLogSettings", workLogSettings).put("activeWorkTimerStartedAt", archive.activeWorkTimerStartedAt ?: 0L).apply {
             archive.activeWorkTimerAutoStop?.let { timer -> put("activeWorkTimerAutoStop", JSONObject().put("deadlineAt", timer.deadlineAt).put("breakMinutes", timer.breakMinutes).put("notes", timer.notes).put("startedElapsedRealtime", timer.startedElapsedRealtime ?: -1L).put("bootCount", timer.bootCount ?: -1)) }
         }.toString().toByteArray(Charsets.UTF_8)
     }
@@ -485,7 +500,10 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                     amountCents = item.optLong("amountCents", -1L).takeIf { it >= 0 },
                     completed = item.optBoolean("completed"),
                     kanbanStage = item.optString("kanbanStage"),
-                    createdAt = item.optLong("createdAt", System.currentTimeMillis())
+                    createdAt = item.optLong("createdAt", System.currentTimeMillis()),
+                    groupId = item.optString("groupId"),
+                    aisle = item.optString("aisle"),
+                    quantity = item.optInt("quantity", 1).coerceIn(1, 9999)
                 )
             }
         }.orEmpty()
@@ -549,7 +567,15 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                 WorkTimerAutoStop(deadline, timer.optInt("breakMinutes", 0).coerceIn(0, 480), timer.optString("notes"), timer.optLong("startedElapsedRealtime", -1L).takeIf { it >= 0L }, timer.optInt("bootCount", -1).takeIf { it >= 0 })
             } else null
         }
-        return normalizeArchiveIds(TaskArchive(tasks, customCategories, customCategoryIcons, deletedTasks, listItems, workLogEntries, workLogSettings, activeWorkTimerStartedAt, activeWorkTimerAutoStop))
+        val listGroups = archive.optJSONArray("listGroups")?.let { groups ->
+            (0 until groups.length()).mapNotNull { index ->
+                val group = groups.optJSONObject(index) ?: return@mapNotNull null
+                val id = group.optString("id").trim()
+                val name = group.optString("name").trim()
+                if (id.isEmpty() || name.isEmpty()) null else OrganizerListGroup(id, name, group.optString("icon", "📋"))
+            }.distinctBy { it.id }
+        }.orEmpty()
+        return normalizeArchiveIds(TaskArchive(tasks, customCategories, customCategoryIcons, deletedTasks, listItems, workLogEntries, workLogSettings, activeWorkTimerStartedAt, activeWorkTimerAutoStop, listGroups))
     }
 
     private fun taskJson(task: OrganizerTask): JSONObject = JSONObject()
