@@ -1,0 +1,18 @@
+<resources>
+    <string name="settings_pro_title">Task Organizer Pro</string>
+    <string name="settings_pro_subtitle">Scopri le funzioni del piano annuale</string>
+    <string name="pro_annual_preview">L’abbonamento annuale è in preparazione. Le funzioni attuali sono disponibili durante il collaudo.</string>
+    <string name="pro_plan_title">Con Pro</string>
+    <string name="pro_themes">Temi Atelier a quadretti, Sunset Glow, Sunset Glow Dark e Agenda Reale</string>
+    <string name="pro_widgets">Widget Riepilogo e Agenda</string>
+    <string name="pro_recurrence">Ricorrenze settimanali e mensili</string>
+    <string name="pro_backup">Backup automatico cifrato (in preparazione)</string>
+    <string name="pro_worklog">Registro ore con esportazione CSV, tariffa oraria, calcolo dei guadagni e turni personalizzati</string>
+    <string name="pro_free_title">Gratis per tutti</string>
+    <string name="pro_free_tasks">Attività, liste e spesa, promemoria</string>
+    <string name="pro_free_recurrence">Attività senza ripetizione o con ripetizione giornaliera</string>
+    <string name="pro_free_widgets">Widget Progresso e temi base</string>
+    <string name="pro_free_backup">Backup manuale cifrato e ripristino</string>
+    <string name="pro_free_worklog">Registro ore con timer e inserimento manuale</string>
+    <string name="pro_data_after_expiry">Se Pro scade, potrai consultare i dati già salvati e continuare a fare il backup manuale.</string>
+</resources>

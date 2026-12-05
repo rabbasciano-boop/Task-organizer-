@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -367,9 +368,19 @@ internal fun TaskEditorScreen(
             selectedKey = priority,
             onSelected = { priority = it }
         )
-        val recurrenceOptions = linkedMapOf("none" to stringResource(R.string.editor_no_repeat), "daily" to stringResource(R.string.editor_every_day), "weekly" to stringResource(R.string.editor_every_week), "monthly" to stringResource(R.string.editor_every_month))
         Text(stringResource(R.string.task_editor_ripetizione), color = MainText, fontWeight = FontWeight.SemiBold)
-        EditorChoiceChips(options = recurrenceOptions.toList(), selectedKey = recurrence, onSelected = { recurrence = it })
+        EditorChoiceChips(
+            options = listOf(
+                "none" to stringResource(R.string.editor_no_repeat),
+                "daily" to stringResource(R.string.editor_every_day),
+                "weekly" to stringResource(R.string.editor_every_week),
+                "monthly" to stringResource(R.string.editor_every_month)
+            ),
+            selectedKey = recurrence,
+            onSelected = { recurrence = it },
+            columns = 2,
+            proKeys = setOf("weekly", "monthly")
+        )
         if (category == "Esami") {
             OptionField(stringResource(R.string.editor_exam_status), examStatus, listOf(
                 "Da prenotare" to stringResource(R.string.exam_status_to_book),
@@ -476,21 +487,41 @@ private fun CompactEditorChip(label: String, selected: Boolean, onClick: () -> U
 private fun EditorChoiceChips(
     options: List<Pair<String, String>>,
     selectedKey: String,
-    onSelected: (String) -> Unit
+    onSelected: (String) -> Unit,
+    columns: Int = 3,
+    proKeys: Set<String> = emptySet()
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.chunked(3).forEach { row ->
+        options.chunked(columns).forEach { row ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { (key, label) ->
                     val selected = key == selectedKey
-                    Box(
-                        modifier = Modifier.weight(1f).height(40.dp).background(if (selected) Gold else CardBlueLight, RoundedCornerShape(12.dp)).clickable { onSelected(key) },
-                        contentAlignment = Alignment.Center
+                    val contentColor = if (selected) NightBlue else MainText
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .background(if (selected) Gold else CardBlueLight, RoundedCornerShape(12.dp))
+                            .clickable { onSelected(key) }
+                            .heightIn(min = if (proKeys.isEmpty()) 40.dp else 48.dp)
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                     ) {
-                        Text(label, color = if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(label, color = contentColor, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        if (key in proKeys) {
+                            Text(
+                                stringResource(R.string.theme_pro_badge),
+                                modifier = Modifier
+                                    .background(contentColor.copy(alpha = 0.12f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 6.dp),
+                                color = contentColor,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

@@ -70,6 +70,7 @@ internal fun SettingsHubScreen(signedInAccount: SignedInAccount?, onOpen: (Strin
         }
         Text(stringResource(R.string.settings_preferences), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         SettingsNavigationCard("👤", stringResource(R.string.settings_account_title), stringResource(R.string.settings_account_subtitle)) { onOpen("account") }
+        SettingsNavigationCard("✦", stringResource(R.string.settings_pro_title), stringResource(R.string.settings_pro_subtitle)) { onOpen("pro") }
         SettingsNavigationCard("🎨", stringResource(R.string.settings_appearance_title), stringResource(R.string.settings_appearance_subtitle)) { onOpen("appearance") }
         SettingsNavigationCard("⌂", stringResource(R.string.settings_home_title), stringResource(R.string.settings_home_subtitle)) { onOpen("home") }
         SettingsNavigationCard("🔒", stringResource(R.string.settings_security_title), stringResource(R.string.settings_security_subtitle)) { onOpen("security") }
@@ -224,7 +225,13 @@ private fun ThemeChoiceCard(
         OrganizerTheme.AGENDA_REALE -> Color(0xFF230B2E)
     }
     val previewText = if (theme.isDark) Color(0xFFF8FAFC) else Color(0xFF14243B)
-    val isPro = theme == OrganizerTheme.SUNSET_GLOW || theme == OrganizerTheme.SUNSET_GLOW_DARK || theme == OrganizerTheme.AGENDA_REALE
+    val isPro = when (theme) {
+        OrganizerTheme.ATELIER,
+        OrganizerTheme.SUNSET_GLOW,
+        OrganizerTheme.SUNSET_GLOW_DARK,
+        OrganizerTheme.AGENDA_REALE -> true
+        else -> false
+    }
     val previewAccent = when (theme) {
         OrganizerTheme.ORIGINAL_DARK -> Color(0xFFE1B94D)
         OrganizerTheme.CARTA_DORATA -> Color(0xFF805C1D)

@@ -1,0 +1,18 @@
+<resources>
+    <string name="settings_pro_title">Task Organizer Pro</string>
+    <string name="settings_pro_subtitle">Explore the annual plan</string>
+    <string name="pro_annual_preview">The annual subscription is in development. Existing features are available during testing.</string>
+    <string name="pro_plan_title">With Pro</string>
+    <string name="pro_themes">Atelier grid paper, Sunset Glow, Sunset Glow Dark and Agenda Reale themes</string>
+    <string name="pro_widgets">Summary and Agenda widgets</string>
+    <string name="pro_recurrence">Weekly and monthly repeats</string>
+    <string name="pro_backup">Automatic encrypted backups (in development)</string>
+    <string name="pro_worklog">Time log with CSV export, hourly rates, earnings calculations and custom shifts</string>
+    <string name="pro_free_title">Free for everyone</string>
+    <string name="pro_free_tasks">Tasks, shopping lists and reminders</string>
+    <string name="pro_free_recurrence">Tasks with no repeat or a daily repeat</string>
+    <string name="pro_free_widgets">Progress widget and standard themes</string>
+    <string name="pro_free_backup">Manual encrypted backups and restore</string>
+    <string name="pro_free_worklog">Time log with a timer and manual entry</string>
+    <string name="pro_data_after_expiry">If Pro expires, you can still view your saved data and make manual backups.</string>
+</resources>

@@ -70,6 +70,7 @@ fun SettingsScreen(
             onBack = ::goBack
         )
         "home" -> HomeSettingsScreen(onBack = ::goBack)
+        "pro" -> ProSettingsScreen(onBack = ::goBack)
         "security" -> SecuritySettingsScreen(
             security = security,
             biometricAvailable = biometricAvailable,
