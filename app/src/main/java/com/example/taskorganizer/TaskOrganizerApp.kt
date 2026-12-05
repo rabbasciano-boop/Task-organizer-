@@ -413,9 +413,11 @@ internal fun TaskOrganizerApp(
                     store.clearAll()
                     LegacyProfileAssociation.deleteAssociatedLegacy(context, profileId)
                     check(profile.edit().clear().commit()) { resources.getString(R.string.profile_local_delete_failed) }
+                    clearDeviceSettingsIfNoProfilesLeft(context)
                 }
             }
-            result.onSuccess {
+            result.onSuccess { deviceSettingsCleared ->
+                if (deviceSettingsCleared) onSecurityChanged()
                 remindersToCancel.forEach { TaskReminderScheduler.cancel(context, it, profileId) }
                 timerToCancel?.let { WorkTimerAutoStopScheduler.cancel(context, profileId, it) }
                 WorkTimerNotification.dismiss(context, profileId)
@@ -707,7 +709,8 @@ internal fun TaskOrganizerApp(
                                 nickname = "Utente"
                             }
                         }
-                    }
+                    },
+                    onDeleteGuestData = { clearLocalData { cleared -> if (cleared) nickname = "Utente" } }
                 )
             }
         }
