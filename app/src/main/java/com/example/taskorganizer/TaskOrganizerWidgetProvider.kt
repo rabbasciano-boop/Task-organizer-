@@ -110,6 +110,10 @@ abstract class TaskOrganizerWidgetProvider : AppWidgetProvider() {
             try {
                 val appContext = context.applicationContext
                 if (!LocalProfiles.mayAccess(expectedProfile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return@Thread
+                if (AppSecurity(appContext).hasPin()) {
+                    TaskWidgetUpdater.updateAll(appContext)
+                    return@Thread
+                }
                 val store = EncryptedTaskStore(appContext, profileId = expectedProfile)
                 val savedArchive = store.update { archive ->
                     RecurrenceTiming.toggleTask(archive, taskId)
@@ -256,8 +260,9 @@ object TaskWidgetUpdater {
         hasWidgets
     }
 
+    // Privacy by default: whoever sets a PIN gets hidden titles unless they explicitly choose otherwise.
     fun areTaskTitlesHidden(context: Context): Boolean =
-        context.getSharedPreferences(SETTINGS_PREFERENCES, Context.MODE_PRIVATE).getBoolean(HIDE_TITLES_KEY, false)
+        context.getSharedPreferences(SETTINGS_PREFERENCES, Context.MODE_PRIVATE).getBoolean(HIDE_TITLES_KEY, AppSecurity(context).hasPin())
 
     fun setTaskTitlesHidden(context: Context, hidden: Boolean) {
         context.getSharedPreferences(SETTINGS_PREFERENCES, Context.MODE_PRIVATE)
@@ -552,7 +557,9 @@ object TaskWidgetUpdater {
         return PendingIntent.getActivity(context, if (addNew) 601 else 600, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private fun toggleIntent(context: Context, task: OrganizerTask, owner: String): PendingIntent {
+    internal fun toggleIntent(context: Context, task: OrganizerTask, owner: String): PendingIntent {
+        // With a PIN, changes go through the lock screen instead of the home-screen widget.
+        if (AppSecurity(context).hasPin()) return openAppIntent(context, addNew = false)
         val intent = Intent(context, TaskOrganizerProgressWidgetProvider::class.java).apply {
             action = TaskOrganizerWidgetProvider.ACTION_TOGGLE_TASK
             data = Uri.parse("taskorganizer://toggle/$owner/${task.id}")

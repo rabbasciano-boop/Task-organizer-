@@ -372,6 +372,13 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         }
     }
 
+    /** Safety copies are a short-term safeguard, not an archive: they expire with the trash period. */
+    fun pruneExpiredSafetyCopies(now: Long = System.currentTimeMillis()) = synchronized(archiveLock) {
+        (recoveryFiles() + restoreSafetyFile)
+            .filter { it.isFile && it.lastModified() > 0 && now - it.lastModified() >= TRASH_RETENTION_MILLIS }
+            .forEach(File::delete)
+    }
+
     /** Removes organizer files without touching the Keystore key. Safe for isolated test data. */
     fun clear() {
         synchronized(archiveLock) {
