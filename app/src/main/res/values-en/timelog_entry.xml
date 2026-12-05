@@ -1,0 +1,13 @@
+<resources>
+    <string name="timelog_entry_manual">Manual entry</string>
+    <string name="timelog_entry_date">Work date</string>
+    <string name="timelog_entry_date_format">DD-MM-YYYY</string>
+    <string name="timelog_entry_choose_time">Choose time: %1$s</string>
+    <string name="timelog_entry_shift">%1$s (%2$s–%3$s)</string>
+    <string name="timelog_entry_total">%1$s: %2$s • %3$s</string>
+    <string name="timelog_entry_timer_saved">Entry saved with your break and notes.</string>
+    <plurals name="timelog_entry_timer_saved_segments">
+        <item quantity="one">Timer saved as %1$d entry.</item>
+        <item quantity="other">Timer saved as %1$d entries.</item>
+    </plurals>
+</resources>

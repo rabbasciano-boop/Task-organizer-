@@ -1,0 +1,13 @@
+<resources>
+    <string name="timelog_entry_manual">Inserimento manuale</string>
+    <string name="timelog_entry_date">Data lavorativa</string>
+    <string name="timelog_entry_date_format">GG-MM-AAAA</string>
+    <string name="timelog_entry_choose_time">Scegli orario: %1$s</string>
+    <string name="timelog_entry_shift">%1$s (%2$s–%3$s)</string>
+    <string name="timelog_entry_total">%1$s: %2$s • %3$s</string>
+    <string name="timelog_entry_timer_saved">Registrazione salvata con la pausa e le note inserite.</string>
+    <plurals name="timelog_entry_timer_saved_segments">
+        <item quantity="one">Timer salvato in %1$d registrazione.</item>
+        <item quantity="other">Timer salvato in %1$d registrazioni.</item>
+    </plurals>
+</resources>

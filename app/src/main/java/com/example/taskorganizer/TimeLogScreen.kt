@@ -2,7 +2,6 @@ package com.example.taskorganizer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +19,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -74,11 +72,12 @@ internal fun TimeLogScreen(
 ) {
     var tabName by rememberSaveable { mutableStateOf(TimeLogTab.DASHBOARD.name) }
     val tab = TimeLogTab.valueOf(tabName)
-    var editor by remember { mutableStateOf<WorkLogEntry?>(null) }
+    var editorId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showLiveTimer by rememberSaveable { mutableStateOf(false) }
     var resetEditorToken by rememberSaveable { mutableIntStateOf(0) }
     var timerSaving by remember { mutableStateOf(false) }
-    var timerSaved by remember { mutableStateOf(false) }
-    var timerSegmentCount by remember { mutableIntStateOf(0) }
+    var savedTimerEntryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var timerSegmentCount by rememberSaveable { mutableIntStateOf(0) }
     var newlySavedEntry by remember { mutableStateOf<WorkLogEntry?>(null) }
     var timerStopError by remember { mutableStateOf<String?>(null) }
     val activity = LocalActivity.current as FragmentActivity
@@ -103,16 +102,26 @@ internal fun TimeLogScreen(
             }
         }
     }
-    fun openNewEntry() { editor = null; timerSaved = false; resetEditorToken++; tabName = TimeLogTab.INSERT.name }
+    fun openManualEntry(entry: WorkLogEntry?) {
+        editorId = entry?.id
+        resetEditorToken++
+        showLiveTimer = false
+        tabName = TimeLogTab.INSERT.name
+    }
+
+    fun openLiveTimer() {
+        showLiveTimer = true
+        tabName = TimeLogTab.INSERT.name
+    }
     var observedTimerStart by remember { mutableStateOf(activeTimerStartedAt) }
     LaunchedEffect(activeTimerStartedAt, entries) {
         val previous = observedTimerStart
         if (previous != null && activeTimerStartedAt == null) {
             val automaticEntries = (0..3).mapNotNull { index -> entries.firstOrNull { it.id == autoStoppedWorkEntryId(previous, index) && it.autoStopped } }
             automaticEntries.lastOrNull()?.let { saved ->
-                editor = saved
-                timerSaved = true
+                savedTimerEntryId = saved.id
                 timerSegmentCount = automaticEntries.size
+                newlySavedEntry = saved
             }
         }
         observedTimerStart = activeTimerStartedAt
@@ -122,11 +131,10 @@ internal fun TimeLogScreen(
         onStopTimer(startedAt, recorded) { saved ->
             if (saved) {
                 timerSegmentCount = recorded.size
-                editor = recorded.last()
+                savedTimerEntryId = recorded.last().id
                 newlySavedEntry = recorded.last()
             }
             timerSaving = false
-            timerSaved = saved
         }
     }
     BackHandler {
@@ -142,7 +150,7 @@ internal fun TimeLogScreen(
                     activeTimerStartedAt = activeTimerStartedAt,
                     activeTimerAutoStop = activeTimerAutoStop,
                     onBack = onBack,
-                    onOpenTimer = { tabName = TimeLogTab.INSERT.name },
+                    onOpenTimer = ::openLiveTimer,
                     onSaveRate = { cents -> onSaveSettings(settings.copy(hourlyRateCents = cents)) }
                 )
             }
@@ -197,10 +205,10 @@ internal fun TimeLogScreen(
                     newlySavedEntry = newlySavedEntry,
                     onSavedEntryShown = { newlySavedEntry = null },
                     onBack = onBack,
-                    onAdd = ::openNewEntry,
-                    onOpenTimer = { tabName = TimeLogTab.INSERT.name },
+                    onAdd = { openManualEntry(null) },
+                    onOpenTimer = ::openLiveTimer,
                     onSaveRate = { cents -> onSaveSettings(settings.copy(hourlyRateCents = cents)) },
-                    onEdit = { editor = it; timerSaved = false; resetEditorToken++; tabName = TimeLogTab.INSERT.name }
+                    onEdit = ::openManualEntry
                 ) { entry ->
                     if (pendingDeletions.none { it.entry.id == entry.id }) {
                         pendingDeletions += PendingWorkDeletion(entry, SystemClock.elapsedRealtime() + 6_000L)
@@ -210,10 +218,17 @@ internal fun TimeLogScreen(
                     }
                 }
                 TimeLogTab.INSERT -> TimeLogEntryEditor(
-                    existing = editor, resetToken = resetEditorToken, settings = settings,
+                    existing = entries.firstOrNull { it.id == editorId },
+                    resetToken = resetEditorToken,
+                    settings = settings,
+                    showLiveTimer = showLiveTimer,
+                    onModeSelected = { showLiveTimer = it },
                     activeTimerStartedAt = activeTimerStartedAt, activeTimerAutoStop = activeTimerAutoStop, notificationPermissionAllowed = notificationPermissionAllowed,
-                    timerSaving = timerSaving || timerStartPending, timerSaved = timerSaved, timerSegmentCount = timerSegmentCount,
-                    onStartTimer = { breakMinutes, notes -> timerSaved = false; onStartTimer(breakMinutes, notes) },
+                    timerSaving = timerSaving || timerStartPending,
+                    savedTimerEntry = entries.firstOrNull { it.id == savedTimerEntryId },
+                    timerSegmentCount = timerSegmentCount,
+                    onEditSavedTimer = ::openManualEntry,
+                    onStartTimer = { breakMinutes, notes -> savedTimerEntryId = null; onStartTimer(breakMinutes, notes) },
                     onTimerDraftChanged = onTimerDraftChanged,
                     onStopTimer = { startedAt, breakMinutes, notes ->
                         val start = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(startedAt), java.time.ZoneId.systemDefault())
@@ -227,8 +242,8 @@ internal fun TimeLogScreen(
                         if (recorded.isEmpty()) timerStopError = activity.getString(R.string.timer_stop_too_short)
                         else saveStoppedTimer(startedAt, recorded)
                     },
-                    onSave = { entry -> onSaveEntry(entry) { saved -> if (saved) { editor = null; tabName = TimeLogTab.DASHBOARD.name } } },
-                    onCancel = { editor = null; tabName = TimeLogTab.DASHBOARD.name }
+                    onSave = { entry -> onSaveEntry(entry) { saved -> if (saved) { editorId = null; tabName = TimeLogTab.DASHBOARD.name } } },
+                    onCancel = { editorId = null; tabName = TimeLogTab.DASHBOARD.name }
                 )
                 TimeLogTab.SUMMARY -> TimeLogSummary(entries.filterNot { candidate -> pendingDeletions.any { it.entry.id == candidate.id } }, settings.hourlyRateCents, onExportCsv)
                 TimeLogTab.SETTINGS -> TimeLogSettingsPage(settings, onSaveSettings)
@@ -305,63 +320,6 @@ internal fun WorkEntryCard(entry: WorkLogEntry, rateCents: Long, onEdit: () -> U
                 Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.End) { if (entry.breakMinutes > 0) Text(stringResource(R.string.time_log_pausa_min_3, entry.breakMinutes), color = SoftText, fontSize = 10.sp, modifier = Modifier.weight(1f)); TextButton(onClick = onEdit, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(stringResource(R.string.time_log_modifica), color = Gold, fontSize = 11.sp) }; TextButton(onClick = { if (deleteArmed) onDelete() else deleteArmed = true }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(if (deleteArmed) stringResource(R.string.time_log_conferma_2) else stringResource(R.string.time_log_elimina_2), color = Danger, fontSize = 11.sp) } }
             }
             Column(horizontalAlignment = Alignment.End) { Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold); Text(localizedCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-        }
-    }
-}
-
-@Composable
-private fun TimeLogEntryEditor(existing: WorkLogEntry?, resetToken: Int, settings: WorkLogSettings, activeTimerStartedAt: Long?, activeTimerAutoStop: WorkTimerAutoStop?, notificationPermissionAllowed: Boolean, timerSaving: Boolean, timerSaved: Boolean, timerSegmentCount: Int, onStartTimer: (Int, String) -> Unit, onTimerDraftChanged: (Long, Int, String) -> Unit, onStopTimer: (Long, Int, String) -> Unit, onSave: (WorkLogEntry) -> Unit, onCancel: () -> Unit) {
-    val invalidDateTime = stringResource(R.string.timelog_validation_date_time)
-    val seed = remember(existing?.id, resetToken) { existing ?: WorkLogEntry(date = LocalDate.now().toString(), startTime = "09:00", endTime = "18:00", breakMinutes = activeTimerAutoStop?.breakMinutes ?: 60, notes = activeTimerAutoStop?.notes.orEmpty()) }
-    var dateText by rememberSaveable(resetToken) { mutableStateOf(formatItalianDate(seed.date)) }
-    var startText by rememberSaveable(resetToken) { mutableStateOf(seed.startTime) }
-    var endText by rememberSaveable(resetToken) { mutableStateOf(seed.endTime) }
-    var breakText by rememberSaveable(resetToken) { mutableStateOf(seed.breakMinutes.toString()) }
-    var notes by rememberSaveable(resetToken) { mutableStateOf(seed.notes) }
-    var error by rememberSaveable(resetToken) { mutableStateOf<String?>(null) }
-    LaunchedEffect(existing?.id, timerSaved) {
-        if (timerSaved && existing != null) {
-            dateText = formatItalianDate(existing.date)
-            startText = existing.startTime
-            endText = existing.endTime
-        }
-    }
-    val elapsed = rememberElapsed(activeTimerStartedAt, activeTimerAutoStop)
-    val parsedDate = parseItalianDate(dateText)
-    val start = normalizeTime(startText)
-    val end = normalizeTime(endText)
-    val minutes = if (start != null && end != null) workMinutes(start, end, breakText.toIntOrNull() ?: 0) else 0
-    LazyColumn(Modifier.fillMaxSize().widthIn(max = 600.dp), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item {
-            Column(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(35.dp).background(Gold.copy(alpha = .15f), CircleShape), contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.ic_nav_time_log), contentDescription = null, tint = Gold, modifier = Modifier.size(18.dp)) }; Column(Modifier.padding(start = 10.dp).weight(1f)) { Text(stringResource(R.string.time_log_timer_dal_vivo), color = MainText, fontWeight = FontWeight.ExtraBold); Text(stringResource(R.string.time_log_timbra_entrata_e_uscita_in_tempo_reale), color = SoftText, fontSize = 11.sp) }; Text(if (activeTimerStartedAt == null) stringResource(R.string.time_log_in_attesa) else stringResource(R.string.time_log_in_corso_2), color = if (activeTimerStartedAt == null) SoftText else Success, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-                Text(formatElapsed(elapsed), color = MainText, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().background(NightBlue.copy(alpha = .25f), RoundedCornerShape(18.dp)).padding(13.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Button(onClick = { onStartTimer((breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes.trim()) }, enabled = activeTimerStartedAt == null && !timerSaving, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Success, contentColor = NightBlue)) { Text(stringResource(R.string.time_log_timbra_entrata), fontSize = 12.sp) }; Button(onClick = { activeTimerStartedAt?.let { onStopTimer(it, (breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes.trim()) } }, enabled = activeTimerStartedAt != null && !timerSaving, modifier = Modifier.weight(1f), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = MainText)) { Text(if (timerSaving) stringResource(R.string.time_log_salvataggio) else stringResource(R.string.time_log_timbra_uscita), fontSize = 12.sp) } }
-                Text(stringResource(if (activeTimerStartedAt != null && activeTimerAutoStop == null) R.string.work_timer_legacy_explanation else R.string.work_timer_auto_explanation), color = SoftText, fontSize = 12.sp)
-                if (!notificationPermissionAllowed) Text(stringResource(R.string.work_timer_notifications_disabled), color = SoftText, fontSize = 12.sp)
-                if (timerSaved) Text(if (timerSegmentCount > 1) pluralStringResource(R.plurals.timelog_saved_entries_message, timerSegmentCount, timerSegmentCount) else stringResource(R.string.timelog_saved_entry_message), color = Success, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        item { TimeLogSectionTitle(stringResource(R.string.time_log_turni_preimpostati), stringResource(R.string.time_log_tocca_un_turno_per_compilare_gli_orari)) }
-        item { Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { settings.presets.forEach { preset -> AssistChip(onClick = { startText = preset.startTime; endText = preset.endTime; breakText = preset.breakMinutes.toString(); activeTimerStartedAt?.let { onTimerDraftChanged(it, preset.breakMinutes.coerceIn(0, 480), notes) } }, label = { Text("${preset.name} (${preset.startTime}-${preset.endTime})", maxLines = 1) }, colors = AssistChipDefaults.assistChipColors(containerColor = CardBlueLight, labelColor = MainText), border = null) } } }
-        item {
-            Column(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(if (existing == null) stringResource(R.string.time_log_registra_giornata) else stringResource(R.string.time_log_modifica_giornata), color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp); if (existing != null) TextButton(onClick = onCancel) { Text(stringResource(R.string.time_log_chiudi), color = SoftText) } }
-                if (existing != null) Text(stringResource(R.string.time_log_voce_gia_salvata_puoi_aggiungere_o_modificare), color = SoftText, fontSize = 11.sp)
-                OutlinedTextField(value = dateText, onValueChange = { dateText = it; error = null }, label = { Text(stringResource(R.string.time_log_data_lavorativa_gg_mm_aaaa)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = editorFieldColors())
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TimeLogTimeField(value = startText, label = stringResource(R.string.editor_start_time), onValueChange = { startText = it; error = null }, modifier = Modifier.weight(1f))
-                    TimeLogTimeField(value = endText, label = stringResource(R.string.editor_end_time), onValueChange = { endText = it; error = null }, modifier = Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { OutlinedTextField(value = breakText, onValueChange = { breakText = it.filter(Char::isDigit); error = null; activeTimerStartedAt?.let { started -> onTimerDraftChanged(started, (breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes) } }, label = { Text(stringResource(R.string.time_log_pausa_min)) }, modifier = Modifier.weight(1f), singleLine = true, colors = compactEditorFieldColors()); Column(Modifier.weight(1f).background(Gold.copy(alpha = .12f), RoundedCornerShape(16.dp)).padding(10.dp), horizontalAlignment = Alignment.End) { Text(stringResource(R.string.time_log_totale_netto), color = SoftText, fontSize = 10.sp); Text(if (start != null && end != null && isOvernightWorkShift(start, end)) stringResource(R.string.timelog_work_minutes_overnight, formatWorkMinutes(minutes)) else formatWorkMinutes(minutes), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold); Text(localizedCurrency(workEarningsCents(minutes, settings.hourlyRateCents)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold) } }
-                OutlinedTextField(value = notes, onValueChange = { notes = it; activeTimerStartedAt?.let { started -> onTimerDraftChanged(started, (breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes) } }, label = { Text(stringResource(R.string.time_log_note_attivita_svolta)) }, placeholder = { Text(stringResource(R.string.time_log_es_riunione_progetto_consegna)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp), colors = editorFieldColors())
-                error?.let { Text(it, color = Danger, fontSize = 12.sp) }
-                Button(onClick = {
-                    val safeDate = parsedDate
-                    if (safeDate == null || start == null || end == null || start == end) error = invalidDateTime
-                    else onSave(seed.copy(date = safeDate.toString(), startTime = start, endTime = end, breakMinutes = (breakText.toIntOrNull() ?: 0).coerceIn(0, 480), notes = notes.trim()))
-                }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) { Text(if (existing == null) stringResource(R.string.time_log_salva_registrazione) else stringResource(R.string.time_log_aggiorna_registrazione), fontWeight = FontWeight.ExtraBold) }
-            }
         }
     }
 }
@@ -465,7 +423,7 @@ internal fun TimeLogCalendar(entries: List<WorkLogEntry>, referenceDate: LocalDa
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeLogTimeField(value: String, label: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun TimeLogTimeField(value: String, label: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, compactPicker: Boolean = false) {
     var pickerOpen by remember { mutableStateOf(false) }
     val normalized = normalizeTime(value)
     OutlinedTextField(
@@ -473,7 +431,22 @@ private fun TimeLogTimeField(value: String, label: String, onValueChange: (Strin
         onValueChange = onValueChange,
         label = { Text(label) },
         placeholder = { Text("00:00") },
-        trailingIcon = { TextButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.time_log_scegli), color = Gold, fontSize = 10.sp) } },
+        trailingIcon = {
+            if (compactPicker) {
+                IconButton(onClick = { pickerOpen = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_nav_time_log),
+                        stringResource(R.string.timelog_entry_choose_time, label),
+                        tint = Gold,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            } else {
+                TextButton(onClick = { pickerOpen = true }) {
+                    Text(stringResource(R.string.time_log_scegli), color = Gold, fontSize = 10.sp)
+                }
+            }
+        },
         modifier = modifier,
         singleLine = true,
         colors = compactEditorFieldColors()

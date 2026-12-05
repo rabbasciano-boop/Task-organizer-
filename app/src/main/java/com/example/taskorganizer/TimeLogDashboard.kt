@@ -132,9 +132,7 @@ internal fun TimeLogDashboard(
         }
     }
 
-    val accent = if (OrganizerPalette.currentTheme.isDark) {
-        lerp(NightBlue, Gold, .23f)
-    } else lerp(Gold, Color.Black, .35f)
+    val accent = timeLogActionColor()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.statusBarsPadding().widthIn(max = 600.dp).fillMaxSize(),
@@ -266,25 +264,16 @@ private fun DashboardOverview(
                 Text(stringResource(R.string.time_log_in_corso, formatElapsed(elapsed)), fontWeight = FontWeight.Bold)
             }
         }
-        Row(
-            Modifier.fillMaxWidth().background(pill, CircleShape).padding(3.dp).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            listOf(false to R.string.timelog_period_week, true to R.string.timelog_period_month).forEach { (isMonth, label) ->
-                val selected = monthView == isMonth
-                Text(
-                    stringResource(label),
-                    Modifier.weight(1f).clip(CircleShape)
-                        .background(if (selected) tint else Color.Transparent)
-                        .selectable(selected, role = Role.Tab) { onPeriodSelected(isMonth) }
-                        .padding(vertical = 9.dp, horizontal = 5.dp),
-                    color = if (selected) Color(0xFF131D25) else tint,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        TimeLogPillSelector(
+            secondSelected = monthView,
+            firstLabel = R.string.timelog_period_week,
+            secondLabel = R.string.timelog_period_month,
+            track = pill,
+            selection = tint,
+            selectedText = Color(0xFF131D25),
+            unselectedText = tint,
+            onSelected = onPeriodSelected
+        )
         Text(
             pluralStringResource(R.plurals.time_log_days, days, days),
             Modifier.align(Alignment.End).background(pill, CircleShape).padding(horizontal = 9.dp, vertical = 4.dp),
@@ -297,6 +286,9 @@ private fun DashboardOverview(
         }
     }
 }
+
+internal fun timeLogActionColor(): Color =
+    if (OrganizerPalette.currentTheme.isDark) lerp(NightBlue, Gold, .23f) else lerp(Gold, Color.Black, .35f)
 
 @Composable
 private fun DashboardTotal(label: String, value: String, modifier: Modifier) {
