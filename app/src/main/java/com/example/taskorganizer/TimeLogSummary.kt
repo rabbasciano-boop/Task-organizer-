@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
 
 private val summaryPeriods = listOf("week", "month", "all")
@@ -36,9 +37,15 @@ internal fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExpo
     val header = stringResource(R.string.timelog_csv_header)
     val locale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var period by rememberSaveable { mutableStateOf("month") }
+    var monthKey by rememberSaveable { mutableStateOf<String?>(null) }
     val today = LocalDate.now()
-    val filtered = remember(entries, period, today) {
-        filterWorkEntries(entries, period, today).sortedByDescending { it.date }
+    val months = remember(entries) { workEntriesByMonth(entries) }
+    val preferredMonth = monthKey?.let(YearMonth::parse) ?: YearMonth.from(today)
+    val selectedMonth = selectWorkMonth(months.keys, preferredMonth)
+    val filtered = remember(entries, months, period, today, selectedMonth) {
+        val matching = if (period == "month") selectedMonth?.let(months::get).orEmpty()
+        else filterWorkEntries(entries, period, today)
+        matching.sortedByDescending { it.date }
     }
     val minutes = filtered.sumOf(::workMinutes)
     val days = filtered.distinctBy { it.date }.size
@@ -49,7 +56,7 @@ internal fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExpo
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item {
+            item(key = "period") {
                 TimeLogPillSelector(
                     selectedIndex = summaryPeriods.indexOf(period),
                     labels = summaryPeriodLabels,
@@ -60,10 +67,16 @@ internal fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExpo
                     onSelected = { period = summaryPeriods[it] }
                 )
             }
-            item { SummaryTotals(minutes, days, rateCents, accent) }
-            item {
+            if (period == "month" && selectedMonth != null) {
+                item(key = "month") {
+                    TimeLogMonthPicker(months.keys, selectedMonth, locale) { monthKey = it.toString() }
+                }
+            }
+            item(key = "totals") { SummaryTotals(minutes, days, rateCents, accent) }
+            item(key = "details") {
                 SummaryDetailsHeader(filtered.size, accent) {
-                    onExportCsv("TimeLog_Report_${period}_${today}.csv", workCsv(filtered, rateCents, header, locale))
+                    val exportPeriod = selectedMonth?.takeIf { period == "month" }?.toString() ?: "${period}_${today}"
+                    onExportCsv("TimeLog_Report_${exportPeriod}.csv", workCsv(filtered, rateCents, header, locale))
                 }
             }
             if (filtered.isEmpty()) {

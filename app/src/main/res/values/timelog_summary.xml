@@ -1,3 +1,4 @@
 <resources>
     <string name="timelog_export_csv">Esporta CSV</string>
+    <string name="timelog_filter_year">Anno</string>
 </resources>
