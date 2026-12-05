@@ -101,7 +101,13 @@ open class TaskOrganizerActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch(Dispatchers.IO) { runCatching { cleanDriveBackupCopies(java.io.File(cacheDir, "backup-share")) } }
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { cleanDriveBackupCopies(java.io.File(cacheDir, "backup-share")) }
+            val profileStores = java.io.File(filesDir, "organizer-profiles").listFiles().orEmpty()
+                .filter { it.isDirectory }
+                .mapNotNull { runCatching { EncryptedTaskStore(this@TaskOrganizerActivity, profileId = it.name) }.getOrNull() }
+            (profileStores + EncryptedTaskStore(this@TaskOrganizerActivity)).forEach { runCatching { it.pruneExpiredSafetyCopies() } }
+        }
         backupImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             val owner = uiSession.pendingBackupImportProfile
             if (uri != null && LocalProfiles.mayAccess(owner, LocalProfiles.currentId(), LocalProfiles.isSwitching())) {
@@ -393,6 +399,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
                         },
                         onSecurityChanged = {
                             updateSecureWindow()
+                            Thread { runCatching { TaskWidgetUpdater.updateAll(applicationContext) } }.start()
                             if (!security.hasPin()) session.unlock()
                         },
                         profileId = profileId
