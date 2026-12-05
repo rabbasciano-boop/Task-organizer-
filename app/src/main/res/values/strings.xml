@@ -347,7 +347,7 @@
     <string name="widget_mark_done">Segna attività come completata</string>
     <string name="widget_empty_day">Giornata libera</string>
     <string name="widget_empty_list">Nessuna attività qui</string>
-    <string name="widget_motto_empty">Inizia quando vuoi: aggiungi la prima attività.</string>
+    <string name="widget_motto_empty">Inizia quando vuoi.</string>
     <string name="widget_motto_progress">Un passo alla volta, stai andando bene.</string>
     <string name="widget_hidden_title">Attività pianificata</string>
     <string name="work_timer_live_notification_title">Registro ore in corso</string>
@@ -782,7 +782,7 @@
     <string name="widget_aggiungi_una_nuova_attivita">Aggiungi una nuova attività</string>
     <string name="widget_tocca_per_pianificare_qualcosa">Tocca + per pianificare qualcosa</string>
     <string name="widget_nessuna_attivita_in_programma">Nessuna attività in programma</string>
-    <string name="widget_tocca_per_aggiungerne_una">Tocca + per aggiungerne una</string>
+    <string name="widget_tocca_per_aggiungerne_una">Tocca + per aggiungere</string>
     <string name="widget_segna_attivita_come_completata">Segna attività come completata</string>
 
     <string name="accounts_stai_usando_l_app_come_ospite" formatted="false">Stai usando l\'app come ospite</string>

@@ -126,7 +126,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                         }
                     }
                 }
-                Box(Modifier.size(48.dp).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onToggle).semantics { contentDescription = toggleActionDescription }, contentAlignment = Alignment.Center) {
                     val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
                     val circleShape = RoundedCornerShape(50)
                     Box(Modifier.size(28.dp).then(when {
