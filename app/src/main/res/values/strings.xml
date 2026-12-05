@@ -174,6 +174,7 @@
     <string name="store_target_not_empty">Il profilo contiene già dati: non verranno sovrascritti</string>
     <string name="store_verify_copy_failed">Impossibile verificare la copia dell\'archivio</string>
     <string name="store_backup_password_short">La password deve contenere almeno 8 caratteri.</string>
+    <string name="store_backup_new_password_short">La password dei nuovi backup deve contenere almeno 15 caratteri.</string>
     <string name="store_backup_invalid">File di backup non valido.</string>
     <string name="store_backup_wrong_format">Questo file non è un backup di Task Organizer.</string>
     <string name="store_backup_version_unsupported">Versione del backup non supportata.</string>
@@ -887,5 +888,4 @@
     <string name="account_delete_error">Non è stato possibile eliminare l\'account. Riprova tra poco.</string>
     <string name="account_google_unsupported">L\'account selezionato non può essere usato per l\'accesso Google.</string>
     <string name="account_sign_in_cancelled">Accesso annullato o non disponibile. Puoi riprovare quando vuoi.</string>
-    <string name="store_backup_new_password_short">La password dei nuovi backup deve contenere almeno 15 caratteri.</string>
 </resources>

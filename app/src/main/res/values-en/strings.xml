@@ -631,6 +631,7 @@
     <string name="store_target_not_empty">The profile already contains data: it will not be overwritten</string>
     <string name="store_verify_copy_failed">Couldn\'t verify the archive copy</string>
     <string name="store_backup_password_short">The password must contain at least 8 characters.</string>
+    <string name="store_backup_new_password_short">The password for new backups must contain at least 15 characters.</string>
     <string name="store_backup_invalid">Invalid backup file.</string>
     <string name="store_backup_wrong_format">This file is not a Task Organizer backup.</string>
     <string name="store_backup_version_unsupported">Unsupported backup version.</string>
@@ -909,5 +910,4 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
-    <string name="store_backup_new_password_short">The password for new backups must contain at least 15 characters.</string>
 </resources>
