@@ -32,7 +32,7 @@ class ShoppingListsBackupTest {
             val archive = TaskArchive(listGroups = listOf(group), listItems = listOf(old, item))
             store.replaceArchive(archive)
             assertEquals(archive, store.load())
-            val password = "password-prova".toCharArray()
+            val password = "password-prova-lunga".toCharArray()
             val restored = store.decodePasswordProtectedBackup(store.exportPasswordProtectedBackup(password), password)
             assertEquals(archive, restored)
             assertEquals("builtin-shopping", listGroupOf(restored.listItems.first()))

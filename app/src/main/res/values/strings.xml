@@ -174,6 +174,7 @@
     <string name="store_target_not_empty">Il profilo contiene già dati: non verranno sovrascritti</string>
     <string name="store_verify_copy_failed">Impossibile verificare la copia dell\'archivio</string>
     <string name="store_backup_password_short">La password deve contenere almeno 8 caratteri.</string>
+    <string name="store_backup_new_password_short">La password dei nuovi backup deve contenere almeno 15 caratteri.</string>
     <string name="store_backup_invalid">File di backup non valido.</string>
     <string name="store_backup_wrong_format">Questo file non è un backup di Task Organizer.</string>
     <string name="store_backup_version_unsupported">Versione del backup non supportata.</string>
@@ -581,7 +582,7 @@
     <string name="backup_backup_cifrato" formatted="false">Backup cifrato</string>
     <string name="backup_crea_una_copia" formatted="false">CREA UNA COPIA</string>
     <string name="backup_password_del_backup" formatted="false">Password del backup</string>
-    <string name="backup_almeno_8_caratteri" formatted="false">Almeno 8 caratteri</string>
+    <string name="backup_password_min_hint">Almeno 15 caratteri: va bene una frase</string>
     <string name="backup_ripeti_la_password" formatted="false">Ripeti la password</string>
     <string name="backup_per_una_protezione_migliore_scegli_una_frase" formatted="false">Per una protezione migliore scegli una frase lunga e unica, non una password breve.</string>
     <string name="backup_crea_backup" formatted="false">Crea backup</string>
@@ -874,7 +875,7 @@
     <string name="backup_message_file_selezionato_inserisci_la_password_del_ba" formatted="false">File selezionato. Inserisci la password del backup per controllarlo e ripristinarlo.</string>
     <string name="backup_message_il_file_non_puo_essere_letto_scegli_un_backup" formatted="false">Il file non può essere letto: scegli un backup di Task Organizer integro.</string>
     <string name="backup_message_non_e_stato_possibile_creare_il_backup_contro" formatted="false">Non è stato possibile creare il backup. Controlla lo spazio disponibile e riprova.</string>
-    <string name="backup_message_scegli_una_password_di_almeno_8_caratteri" formatted="false">Scegli una password di almeno 8 caratteri.</string>
+    <string name="backup_message_password_too_short">Scegli una password di almeno 15 caratteri (va bene una frase).</string>
     <string name="backup_message_le_due_password_non_coincidono" formatted="false">Le due password non coincidono.</string>
     <string name="backup_message_inserisci_la_password_usata_per_creare_il_bac" formatted="false">Inserisci la password usata per creare il backup.</string>
     <string name="backup_message_password_errata_oppure_backup_non_valido_i_da" formatted="false">Password errata oppure backup non valido. I dati attuali non sono stati modificati.</string>

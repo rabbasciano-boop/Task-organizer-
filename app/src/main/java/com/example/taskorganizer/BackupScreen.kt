@@ -204,7 +204,7 @@ internal fun BackupScreen(
                 value = exportPassword,
                 onValueChange = { exportPassword = it },
                 label = { Text(stringResource(R.string.backup_password_del_backup)) },
-                placeholder = { Text(stringResource(R.string.backup_almeno_8_caratteri)) },
+                placeholder = { Text(stringResource(R.string.backup_password_min_hint)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -228,7 +228,7 @@ internal fun BackupScreen(
             Button(
                 onClick = {
                     when {
-                        exportPassword.length < 8 -> message = resources.getString(R.string.backup_message_scegli_una_password_di_almeno_8_caratteri)
+                        exportPassword.length < MIN_NEW_BACKUP_PASSWORD_LENGTH -> message = resources.getString(R.string.backup_message_password_too_short)
                         exportPassword != exportConfirmation -> message = resources.getString(R.string.backup_message_le_due_password_non_coincidono)
                         else -> {
                             exportResult = null
@@ -240,7 +240,7 @@ internal fun BackupScreen(
                         }
                     }
                 },
-                enabled = !working && exportPassword.length >= 8 && exportPassword == exportConfirmation,
+                enabled = !working && exportPassword.length >= MIN_NEW_BACKUP_PASSWORD_LENGTH && exportPassword == exportConfirmation,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)

@@ -23,7 +23,7 @@ class SubtaskBackupCompatibilityTest {
     }
 
     @Test fun backupsAndTrashRetainStepsAndLimitOversizedInput() = withStore { store ->
-        val password = "password-prova".toCharArray()
+        val password = "password-prova-lunga".toCharArray()
         for (count in listOf(0, 1, 20, 25)) {
             val steps = (1..count).map { Subtask("step-$it", "Passaggio $it", it % 2 == 0) }
             val task = OrganizerTask(id = "task", title = "Prova", date = "2026-11-28", subtasks = steps)

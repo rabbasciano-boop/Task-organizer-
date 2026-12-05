@@ -228,12 +228,12 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
      * local Keystore key, PIN, profile and sign-in state are deliberately excluded.
      */
     fun exportPasswordProtectedBackup(password: CharArray): ByteArray = synchronized(archiveLock) {
-        require(password.size >= MIN_BACKUP_PASSWORD_LENGTH) { appContext.getString(R.string.store_backup_password_short) }
+        require(password.size >= MIN_NEW_BACKUP_PASSWORD_LENGTH) { appContext.getString(R.string.store_backup_new_password_short) }
         val archive = loadUnlocked()
         val salt = ByteArray(BACKUP_SALT_SIZE).also(SecureRandom()::nextBytes)
         val iv = ByteArray(BACKUP_IV_SIZE).also(SecureRandom()::nextBytes)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, backupSecretKey(password, salt), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.ENCRYPT_MODE, backupSecretKey(password, salt, BACKUP_VERSION), GCMParameterSpec(128, iv))
         val encrypted = cipher.doFinal(
             encode(archive)
         )
@@ -255,7 +255,8 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         require(data.size >= BACKUP_MAGIC.size + 3) { appContext.getString(R.string.store_backup_invalid) }
         require(data.copyOfRange(0, BACKUP_MAGIC.size).contentEquals(BACKUP_MAGIC)) { appContext.getString(R.string.store_backup_wrong_format) }
         var position = BACKUP_MAGIC.size
-        require(data[position++].toInt() == BACKUP_VERSION) { appContext.getString(R.string.store_backup_version_unsupported) }
+        val version = data[position++].toInt()
+        require(version == 1 || version == BACKUP_VERSION) { appContext.getString(R.string.store_backup_version_unsupported) }
         val saltSize = data[position++].toInt() and 0xFF
         val ivSize = data[position++].toInt() and 0xFF
         require(saltSize == BACKUP_SALT_SIZE && ivSize in 12..32 && data.size > position + saltSize + ivSize) { appContext.getString(R.string.store_backup_invalid) }
@@ -264,7 +265,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         val iv = data.copyOfRange(position, position + ivSize)
         position += ivSize
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, backupSecretKey(password, salt), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.DECRYPT_MODE, backupSecretKey(password, salt, version), GCMParameterSpec(128, iv))
         decode(cipher.doFinal(data.copyOfRange(position, data.size)))
     }
 
@@ -642,8 +643,10 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         return generator.generateKey()
     }
 
-    private fun backupSecretKey(password: CharArray, salt: ByteArray): SecretKey {
-        return SecretKeySpec(derivePasswordKey(password, salt, BACKUP_ITERATIONS, 256), "AES")
+    // Version 1 backups keep their original work factor so they stay importable.
+    private fun backupSecretKey(password: CharArray, salt: ByteArray, version: Int): SecretKey {
+        val iterations = if (version == 1) 310_000 else BACKUP_ITERATIONS
+        return SecretKeySpec(derivePasswordKey(password, salt, iterations, 256), "AES")
     }
 
     private companion object {
@@ -651,12 +654,15 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         const val RECOVERY_PREFIX = "task-organizer-unreadable-"
         const val TRASH_RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
         const val MIN_BACKUP_PASSWORD_LENGTH = 8
-        const val BACKUP_VERSION = 1
+        const val BACKUP_VERSION = 2
         const val BACKUP_SALT_SIZE = 32
         const val BACKUP_IV_SIZE = 12
-        const val BACKUP_ITERATIONS = 310_000
+        const val BACKUP_ITERATIONS = 600_000
         val BACKUP_MAGIC = byteArrayOf('T'.code.toByte(), 'O'.code.toByte(), 'B'.code.toByte(), 'K'.code.toByte())
         val archiveLock = Any()
         var archiveRevision = 0L
     }
 }
+
+/** NIST SP 800-63B-4 minimum for a password that alone protects data from offline guessing. */
+internal const val MIN_NEW_BACKUP_PASSWORD_LENGTH = 15

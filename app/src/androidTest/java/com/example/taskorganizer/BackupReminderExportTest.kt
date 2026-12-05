@@ -30,7 +30,7 @@ class BackupReminderExportTest {
                 BackupScreen(
                     store = store, onBack = {}, pendingImportUri = null, onChooseImport = {}, onImportUriHandled = {},
                     pendingExportUri = Uri.fromFile(output), onCreateExport = { _, _, _ -> },
-                    takeExportPassword = { "password-prova".toCharArray() }, onExportUriHandled = { handled.set(true) },
+                    takeExportPassword = { "password-prova-lunga".toCharArray() }, onExportUriHandled = { handled.set(true) },
                     onExportSucceeded = { recorded.set(output.length() > 0); true }, onImported = { _, _ -> }
                 )
             }
@@ -38,7 +38,7 @@ class BackupReminderExportTest {
         compose.waitUntil(30_000) { handled.get() }
         assertTrue(recorded.get())
         assertTrue(output.length() > 0)
-        assertEquals("Prova", store.decodePasswordProtectedBackup(output.readBytes(), "password-prova".toCharArray()).tasks.single().title)
+        assertEquals("Prova", store.decodePasswordProtectedBackup(output.readBytes(), "password-prova-lunga".toCharArray()).tasks.single().title)
         assertTrue(output.delete())
     }
 
@@ -50,7 +50,7 @@ class BackupReminderExportTest {
                 BackupScreen(
                     store = store, onBack = {}, pendingImportUri = null, onChooseImport = {}, onImportUriHandled = {},
                     pendingExportUri = Uri.parse("content://com.example.taskorganizer.missing/file"), onCreateExport = { _, _, _ -> },
-                    takeExportPassword = { "password-prova".toCharArray() }, onExportUriHandled = { handled.set(true) },
+                    takeExportPassword = { "password-prova-lunga".toCharArray() }, onExportUriHandled = { handled.set(true) },
                     onExportSucceeded = { recorded.set(true); true }, onImported = { _, _ -> }
                 )
             }
@@ -60,7 +60,7 @@ class BackupReminderExportTest {
     }
 
     @Test fun savedBackupIsCheckedWithoutChangingDataAndCorruptionIsRejected() = withStore { store, _ ->
-        val password = "password-prova".toCharArray()
+        val password = "password-prova-lunga".toCharArray()
         try {
             val original = store.load()
             val backup = store.exportPasswordProtectedBackup(password)
@@ -86,7 +86,7 @@ class BackupReminderExportTest {
 
     @Test fun driveShareContainsOnlyVerifiedEncryptedBackupAndTemporaryReadGrant() = withStore { store, _ ->
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val password = "password-prova".toCharArray()
+        val password = "password-prova-lunga".toCharArray()
         var uri: Uri? = null
         try {
             uri = prepareDriveBackup(context, store, password)
