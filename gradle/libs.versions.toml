@@ -14,6 +14,7 @@ credentials = "1.6.0"
 googleId = "1.2.1"
 biometric = "1.1.0"
 desugarJdkLibs = "2.1.5"
+cyclonedx = "3.6.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -42,4 +43,5 @@ desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", ver
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
 
