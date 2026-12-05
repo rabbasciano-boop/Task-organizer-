@@ -467,6 +467,8 @@
     <string name="information_installed">Installed</string>
     <string name="information_compatibility">Compatibility</string>
     <string name="information_compatibility_description">The app works on Android 7.0 and later. Fingerprint unlock requires Android 9 or later and a compatible phone.</string>
+    <string name="licenses_title">Open source licenses</string>
+    <string name="licenses_fonts">Fonts: Inter, Hanken Grotesk and Cormorant Garamond, licensed under the SIL Open Font License 1.1.</string>
     <string name="information_android_version">Android 7.0+</string>
     <string name="information_support">Support</string>
     <string name="information_support_description">An official support channel will be provided here before publication.</string>

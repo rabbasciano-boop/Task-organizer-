@@ -80,7 +80,8 @@ fun SettingsScreen(
             onSecurityChanged = onSecurityChanged,
             onBack = ::goBack
         )
-        "information" -> InformationSettingsScreen(onBack = ::goBack)
+        "information" -> InformationSettingsScreen(onBack = ::goBack, onOpenLicenses = { openSection("licenses") })
+        "licenses" -> OpenSourceLicensesScreen(onBack = ::goBack)
         "howItWorks" -> HowItWorksScreen(onBack = ::goBack)
         "terms" -> SettingsPlaceholderScreen(title = androidx.compose.ui.res.stringResource(R.string.settings_terms_title), onBack = ::goBack)
         "support" -> SupportScreen(onBack = ::goBack)

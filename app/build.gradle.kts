@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.google.services)
     alias(libs.plugins.cyclonedx)
 }
@@ -54,6 +55,7 @@ dependencies {
     // Explicitly declare the already-resolved Fragment version for Activity Result lint checks.
     implementation("androidx.fragment:fragment:1.5.7")
     implementation(libs.androidx.compose.material3)
+    implementation(libs.aboutlibraries.compose.m3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
