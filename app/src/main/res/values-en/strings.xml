@@ -909,4 +909,8 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <string name="guest_delete_local">Delete data from this phone</string>
+    <string name="guest_delete_local_title">Delete data from this phone?</string>
+    <string name="guest_delete_local_description">Tasks, lists, work log and guest profile settings will be deleted. If no other profiles remain, the PIN and app settings are deleted too. Backups saved elsewhere will not be deleted.</string>
+    <string name="guest_delete_local_confirm">Delete</string>
 </resources>

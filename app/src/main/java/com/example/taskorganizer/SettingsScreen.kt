@@ -26,7 +26,8 @@ fun SettingsScreen(
     accountMessage: String?,
     onGoogleSignIn: () -> Unit,
     onSignOut: (deleteLocalData: Boolean) -> Unit,
-    onDeleteAccount: (deleteLocalData: Boolean) -> Unit
+    onDeleteAccount: (deleteLocalData: Boolean) -> Unit,
+    onDeleteGuestData: () -> Unit
 ) {
     var section by rememberSaveable { mutableStateOf("root") }
     var sectionHistory by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -51,7 +52,8 @@ fun SettingsScreen(
             onOpenPrivacy = { openSection("privacy") },
             accountWorking = accountWorking,
             onSignOut = onSignOut,
-            onDeleteAccount = onDeleteAccount
+            onDeleteAccount = onDeleteAccount,
+            onDeleteGuestData = onDeleteGuestData
         )
         "accountProfile" -> AccountProfileScreen(
             nickname = nickname,

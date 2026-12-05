@@ -66,3 +66,24 @@ internal fun AccountManagementActions(working: Boolean, onSignOut: (Boolean) -> 
         )
     }
 }
+
+/** Guests have no account to delete, but still need a way to erase everything the app keeps on the phone. */
+@Composable
+internal fun GuestLocalDataDeletion(working: Boolean, onDelete: () -> Unit) {
+    var confirming by remember { mutableStateOf(false) }
+    TextButton(
+        onClick = { confirming = true }, enabled = !working,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) { Text(stringResource(R.string.guest_delete_local), color = Danger, fontWeight = FontWeight.SemiBold) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false }, containerColor = CardBlue,
+            title = { Text(stringResource(R.string.guest_delete_local_title), color = MainText) },
+            text = { Text(stringResource(R.string.guest_delete_local_description), color = SoftText) },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; onDelete() }) { Text(stringResource(R.string.guest_delete_local_confirm), color = Danger) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel), color = SoftText) } }
+        )
+    }
+}
