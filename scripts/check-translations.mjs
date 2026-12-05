@@ -5,8 +5,10 @@ import { readFileSync } from "node:fs";
 const read = (path) => {
   const xml = readFileSync(path, "utf8");
   const entries = new Map();
-  const pattern = /<(string|plurals)\s+name="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g;
-  for (const [, type, name, value] of xml.matchAll(pattern)) {
+  const pattern = /<(string|plurals)\s+name="([^"]+)"([^>]*)>([\s\S]*?)<\/\1>/g;
+  for (const [, type, name, attributes, value] of xml.matchAll(pattern)) {
+    // Android never expects a translation for these (e.g. symbols).
+    if (/translatable="false"/.test(attributes)) continue;
     const key = `${type}:${name}`;
     if (entries.has(key)) throw new Error(`Duplicate resource: ${key} in ${path}`);
     entries.set(key, value);
