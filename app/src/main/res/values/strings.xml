@@ -496,6 +496,8 @@
     <string name="information_installed">Installata</string>
     <string name="information_compatibility">Compatibilità</string>
     <string name="information_compatibility_description">L\'app funziona da Android 7.0 in poi. L\'impronta richiede Android 9 o successivo e un telefono compatibile.</string>
+    <string name="licenses_title">Licenze open source</string>
+    <string name="licenses_fonts">Caratteri: Inter, Hanken Grotesk e Cormorant Garamond, con licenza SIL Open Font License 1.1.</string>
     <string name="information_android_version">Android 7.0+</string>
     <string name="information_support">Assistenza</string>
     <string name="information_support_description">Prima della pubblicazione verrà indicato qui un canale di assistenza ufficiale.</string>
