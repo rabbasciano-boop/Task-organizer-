@@ -78,14 +78,15 @@ internal fun TaskOrganizerApp(
     val context = LocalContext.current
     val resources = LocalResources.current
     val store = remember(profileId) { EncryptedTaskStore(context, profileId = profileId) }
-    val appScope = rememberCoroutineScope()
-    val cleanupScope = (context as? ComponentActivity)?.lifecycleScope ?: appScope
-    val archiveUpdateMutex = remember { Mutex() }
+    // Saves must outlive this composition: the PIN lock and profile switches remove it from the tree.
+    val appScope = (context as? ComponentActivity)?.lifecycleScope ?: rememberCoroutineScope()
+    val cleanupScope = appScope
+    val archiveUpdateMutex = remember(profileId) { archiveWriteLock(profileId) }
     val profile = remember(profileId) { context.getSharedPreferences("task_organizer_profile_$profileId", android.content.Context.MODE_PRIVATE) }
     var nickname by remember { mutableStateOf(profile.getString("nickname", "Utente").orEmpty().ifBlank { "Utente" }) }
     var archiveLoadResult by remember { mutableStateOf<TaskArchiveLoadResult?>(null) }
     LaunchedEffect(store) {
-        archiveLoadResult = withContext(Dispatchers.IO) { store.loadSafely() }
+        archiveLoadResult = archiveUpdateMutex.withLock { withContext(Dispatchers.IO) { store.loadSafely() } }
     }
     if (archiveLoadResult == null) {
         OpeningScreen()
@@ -714,3 +715,8 @@ internal fun TaskOrganizerApp(
     }
 }
 
+
+private val archiveWriteLocks = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+
+/** One lock per profile for the whole process, so a remounted screen waits for saves still in flight. */
+internal fun archiveWriteLock(profileId: String): Mutex = archiveWriteLocks.computeIfAbsent(profileId) { Mutex() }

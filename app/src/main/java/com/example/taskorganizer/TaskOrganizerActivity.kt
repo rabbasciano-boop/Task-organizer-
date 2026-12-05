@@ -44,6 +44,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -172,6 +173,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
                 mutableStateOf(signedInAccount == null && EncryptedTaskStore(this@TaskOrganizerActivity).hasArchive())
             }
             var archiveRevision by remember { mutableIntStateOf(0) }
+            val unlockedStateHolder = rememberSaveableStateHolder()
             val accountScope = rememberCoroutineScope()
             val profileId = remember(signedInAccount) { if (signedInAccount == null) LocalProfiles.GUEST else LocalProfiles.currentId() }
             var associationDismissed by remember(profileId) { mutableStateOf(false) }
@@ -303,6 +305,8 @@ open class TaskOrganizerActivity : FragmentActivity() {
                     NotificationOnboardingScreen(onEnable = ::requestNotificationPermission)
                 } else {
                     RoyalSparklesContainer(enabled = effectiveTheme == OrganizerTheme.AGENDA_REALE && session.isUnlocked) {
+                        // Dialogs open in their own windows above the lock overlay, so locked content must leave composition.
+                        if (session.isUnlocked) unlockedStateHolder.SaveableStateProvider("unlocked") {
                         if (showAccountChoice && signedInAccount == null) {
                             AccountSwitchScreen(working = accountWorking, message = accountMessage, onGoogle = signIn, onGuest = { showAccountChoice = false })
                         } else {
@@ -393,6 +397,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
                         },
                         profileId = profileId
                         )
+                        }
                         }
                         }
                         if (accountWorking && !(showAccountChoice && signedInAccount == null)) {
