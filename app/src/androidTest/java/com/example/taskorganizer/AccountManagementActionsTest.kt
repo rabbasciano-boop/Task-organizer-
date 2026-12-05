@@ -53,4 +53,20 @@ class AccountManagementActionsTest {
         compose.onNodeWithText("Esci", substring = false).performClick()
         compose.runOnIdle { assertEquals(true, choice) }
     }
+
+    @Test fun guestDeletionAsksFirstAndRunsOnce() {
+        var deletions = 0
+        compose.setContent {
+            TaskOrganizerTheme(OrganizerTheme.CARTA_DORATA) {
+                Column { GuestLocalDataDeletion(working = false, onDelete = { deletions++ }) }
+            }
+        }
+        compose.onNodeWithText("Elimina i dati dal telefono").performClick()
+        compose.onNodeWithText("Annulla").performClick()
+        compose.runOnIdle { assertEquals(0, deletions) }
+        compose.onNodeWithText("Elimina i dati dal telefono").performClick()
+        compose.onNodeWithText("Elimina", substring = false).performClick()
+        compose.onNodeWithText("Elimina", substring = false).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(1, deletions) }
+    }
 }

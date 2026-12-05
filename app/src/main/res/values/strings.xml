@@ -887,4 +887,8 @@
     <string name="account_delete_error">Non è stato possibile eliminare l\'account. Riprova tra poco.</string>
     <string name="account_google_unsupported">L\'account selezionato non può essere usato per l\'accesso Google.</string>
     <string name="account_sign_in_cancelled">Accesso annullato o non disponibile. Puoi riprovare quando vuoi.</string>
+    <string name="guest_delete_local">Elimina i dati dal telefono</string>
+    <string name="guest_delete_local_title">Eliminare i dati dal telefono?</string>
+    <string name="guest_delete_local_description">Verranno eliminati attività, liste, registro ore e impostazioni del profilo ospite. Se non restano altri profili, vengono eliminati anche il PIN e le impostazioni dell’app. I backup salvati altrove non verranno eliminati.</string>
+    <string name="guest_delete_local_confirm">Elimina</string>
 </resources>

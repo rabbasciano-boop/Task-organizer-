@@ -111,7 +111,8 @@ internal fun AccountHubScreen(
     onOpenPrivacy: () -> Unit,
     accountWorking: Boolean,
     onSignOut: (Boolean) -> Unit,
-    onDeleteAccount: (Boolean) -> Unit
+    onDeleteAccount: (Boolean) -> Unit,
+    onDeleteGuestData: () -> Unit
 ) {
     BackHandler(onBack = onBack)
     PageColumn {
@@ -127,6 +128,8 @@ internal fun AccountHubScreen(
         SettingsNavigationCard("▣", stringResource(R.string.account_privacy_title), stringResource(R.string.account_privacy_subtitle), onOpenPrivacy)
         if (signedInAccount != null) {
             AccountManagementActions(working = accountWorking, onSignOut = onSignOut, onDeleteAccount = onDeleteAccount)
+        } else {
+            GuestLocalDataDeletion(working = accountWorking, onDelete = onDeleteGuestData)
         }
     }
 }

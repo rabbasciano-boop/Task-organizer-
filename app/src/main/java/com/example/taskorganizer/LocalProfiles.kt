@@ -3,6 +3,7 @@ package com.example.taskorganizer
 import android.content.Context
 import android.app.NotificationManager
 import com.google.firebase.auth.FirebaseAuth
+import java.io.File
 import java.security.MessageDigest
 
 /** Profile names never contain email addresses or provider identifiers in clear text. */
@@ -89,4 +90,22 @@ internal object LegacyProfileAssociation {
             check(prefs.edit().clear().commit()) { context.getString(R.string.profile_delete_complete_failed) }
         }
     }
+}
+
+/** Any file left in a profile folder (archive, recovery or unreadable copy) still belongs to someone. */
+internal fun hasLocalProfileData(profilesDir: File, legacyArchiveExists: Boolean): Boolean =
+    legacyArchiveExists || profilesDir.listFiles().orEmpty().any { it.isDirectory && it.listFiles().orEmpty().isNotEmpty() }
+
+/** PIN, theme and widget settings are device-wide, so they are erased only with the last local profile. */
+internal fun clearDeviceSettingsIfNoProfilesLeft(
+    context: Context,
+    profilesDir: File = File(context.filesDir, "organizer-profiles"),
+    legacyArchiveExists: Boolean = EncryptedTaskStore(context).hasArchive()
+): Boolean {
+    if (hasLocalProfileData(profilesDir, legacyArchiveExists)) return false
+    check(AppSecurity(context).clear()) { context.getString(R.string.profile_local_delete_failed) }
+    listOf("task_organizer_settings", "task_organizer_widget", "task_organizer_locale_refresh", "task_organizer_account_results").forEach { name ->
+        check(context.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit()) { context.getString(R.string.profile_local_delete_failed) }
+    }
+    return true
 }
