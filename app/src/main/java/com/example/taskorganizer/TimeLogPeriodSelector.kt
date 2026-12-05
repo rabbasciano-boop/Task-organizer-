@@ -31,19 +31,37 @@ internal fun TimeLogPillSelector(
     selectedText: Color,
     unselectedText: Color,
     onSelected: (Boolean) -> Unit
+) = TimeLogPillSelector(
+    selectedIndex = if (secondSelected) 1 else 0,
+    labels = listOf(firstLabel, secondLabel),
+    track = track,
+    selection = selection,
+    selectedText = selectedText,
+    unselectedText = unselectedText,
+    onSelected = { onSelected(it == 1) }
+)
+
+@Composable
+internal fun TimeLogPillSelector(
+    selectedIndex: Int,
+    labels: List<Int>,
+    track: Color,
+    selection: Color,
+    selectedText: Color,
+    unselectedText: Color,
+    onSelected: (Int) -> Unit
 ) {
     Row(
         Modifier.fillMaxWidth().background(track, CircleShape).padding(3.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        listOf(firstLabel, secondLabel).forEachIndexed { index, label ->
-            val isSecond = index == 1
-            val selected = secondSelected == isSecond
+        labels.forEachIndexed { index, label ->
+            val selected = selectedIndex == index
             Text(
                 stringResource(label),
                 Modifier.weight(1f).clip(CircleShape)
                     .background(if (selected) selection else Color.Transparent)
-                    .selectable(selected, role = Role.Tab) { onSelected(isSecond) }
+                    .selectable(selected, role = Role.Tab) { onSelected(index) }
                     .padding(vertical = 9.dp, horizontal = 5.dp),
                 color = if (selected) selectedText else unselectedText,
                 style = MaterialTheme.typography.labelLarge,

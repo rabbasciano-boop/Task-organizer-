@@ -216,7 +216,7 @@ internal fun TimeLogEntryEditor(
 }
 
 @Composable
-private fun EntryFieldsRow(
+internal fun EntryFieldsRow(
     firstWeight: Float = 1f,
     first: @Composable (Modifier) -> Unit,
     second: @Composable (Modifier) -> Unit

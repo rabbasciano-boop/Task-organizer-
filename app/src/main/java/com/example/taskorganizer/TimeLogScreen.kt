@@ -4,8 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,8 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
@@ -467,93 +465,6 @@ internal fun TimeLogTimeField(value: String, label: String, onValueChange: (Stri
     }
 }
 
-@Composable
-private fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExportCsv: (String, String) -> Unit) {
-    val csvHeader = stringResource(R.string.timelog_csv_header)
-    val csvLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
-    var period by rememberSaveable { mutableStateOf("month") }
-    val filtered = remember(entries, period) { filterWorkEntries(entries, period).sortedByDescending { it.date } }
-    val minutes = filtered.sumOf(::workMinutes)
-    val days = filtered.map { it.date }.distinct().size
-    LazyColumn(Modifier.fillMaxSize().widthIn(max = 600.dp), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { TimeLogPeriodTabs(period, listOf("week" to stringResource(R.string.timelog_period_week), "month" to stringResource(R.string.timelog_period_month), "all" to stringResource(R.string.timelog_period_all))) { period = it } }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { TimeLogStat(R.drawable.ic_nav_time_log, stringResource(R.string.timelog_worked_hours), formatWorkMinutes(minutes), Modifier.weight(1f)); TimeLogStat(R.drawable.ic_time_rate, stringResource(R.string.timelog_total_income), localizedCurrency(workEarningsCents(minutes, rateCents)), Modifier.weight(1f)) } }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { TimeLogStat(R.drawable.ic_nav_calendar, stringResource(R.string.timelog_worked_days), "$days", Modifier.weight(1f)); TimeLogStat(R.drawable.ic_time_summary, stringResource(R.string.timelog_daily_average), formatWorkMinutes(if (days == 0) 0 else minutes / days), Modifier.weight(1f)) } }
-        item { Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) { Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(stringResource(R.string.time_log_esporta_report), color = MainText, fontWeight = FontWeight.ExtraBold); Text(stringResource(R.string.time_log_scarica_il_foglio_csv_del_periodo), color = SoftText, fontSize = 12.sp) }; Button(onClick = { onExportCsv("TimeLog_Report_${period}_${LocalDate.now()}.csv", workCsv(filtered, rateCents, csvHeader, csvLocale)) }, shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue), enabled = filtered.isNotEmpty()) { Text(stringResource(R.string.time_log_csv)) } } } }
-        item { Text(pluralStringResource(R.plurals.timelog_detail_entries, filtered.size, filtered.size), color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp) }
-        if (filtered.isEmpty()) item { EmptyState(stringResource(R.string.time_log_nessun_dato_per_questo_periodo), stringResource(R.string.time_log_aggiungi_una_registrazione_per_visualizzare_l)) }
-        else items(filtered, key = { it.id }) { entry -> Row(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(16.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(formatDisplayDate(entry.date, csvLocale), color = MainText, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("${entry.startTime} – ${entry.endTime}", color = SoftText, fontSize = 11.sp) }; Text(formatWorkMinutes(workMinutes(entry)), color = MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold); Text(localizedCurrency(workEarningsCents(workMinutes(entry), rateCents)), color = Success, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(82.dp), textAlign = TextAlign.End) } }
-    }
-}
-
-@Composable
-private fun TimeLogSettingsPage(settings: WorkLogSettings, onSaveSettings: (WorkLogSettings) -> Unit) {
-    val invalidRate = stringResource(R.string.timelog_validation_rate)
-    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
-    var rate by rememberSaveable(settings.hourlyRateCents, uiLocale.toLanguageTag()) { mutableStateOf(formatAmountForInput(settings.hourlyRateCents, uiLocale)) }
-    var rateError by rememberSaveable { mutableStateOf<String?>(null) }
-    var newName by rememberSaveable { mutableStateOf("") }
-    var newStart by rememberSaveable { mutableStateOf("09:00") }
-    var newEnd by rememberSaveable { mutableStateOf("18:00") }
-    var newBreak by rememberSaveable { mutableStateOf("0") }
-    var presetPendingDelete by remember { mutableStateOf<WorkShiftPreset?>(null) }
-    LazyColumn(Modifier.fillMaxSize().widthIn(max = 600.dp), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { TimeLogSectionTitle(stringResource(R.string.time_log_tariffa_oraria_2), stringResource(R.string.time_log_usata_per_calcolare_automaticamente_i_guadagn)) }
-        item {
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(value = rate, onValueChange = { rate = it; rateError = null }, label = { Text(stringResource(R.string.time_log_tariffa_ora)) }, modifier = Modifier.weight(1f), singleLine = true, isError = rateError != null, colors = editorFieldColors())
-                        Button(onClick = {
-                            val cents = parseAmountCents(rate, uiLocale)
-                            if (cents == null) rateError = invalidRate
-                            else onSaveSettings(settings.copy(hourlyRateCents = cents))
-                        }, shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) { Text(stringResource(R.string.time_log_salva)) }
-                    }
-                    rateError?.let { Text(it, color = Danger, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
-                }
-            }
-        }
-        item { TimeLogSectionTitle(stringResource(R.string.time_log_turni_preimpostati), stringResource(R.string.time_log_crea_fasce_rapide_per_l_inserimento_con_un_to)) }
-        items(settings.presets, key = { it.id }) { preset ->
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text(preset.name, color = MainText, fontWeight = FontWeight.Bold); Text(stringResource(R.string.timelog_time_range, preset.startTime, preset.endTime, if (preset.breakMinutes > 0) stringResource(R.string.timelog_preset_break_suffix, preset.breakMinutes) else ""), color = SoftText, fontSize = 12.sp) }
-                    IconButton(onClick = { presetPendingDelete = preset }) { Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.timelog_delete_shift_accessibility, preset.name), tint = Danger) }
-                }
-            }
-        }
-        item {
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlueLight.copy(alpha = .85f))) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(stringResource(R.string.time_log_aggiungi_nuovo_turno_rapido), color = MainText, fontWeight = FontWeight.ExtraBold)
-                    OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(stringResource(R.string.time_log_nome_turno)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = compactEditorFieldColors())
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TimeLogTimeField(value = newStart, label = stringResource(R.string.timelog_shift_start), onValueChange = { newStart = it }, modifier = Modifier.weight(1f))
-                        TimeLogTimeField(value = newEnd, label = stringResource(R.string.timelog_shift_end), onValueChange = { newEnd = it }, modifier = Modifier.weight(1f))
-                    }
-                    OutlinedTextField(value = newBreak, onValueChange = { newBreak = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.time_log_pausa_minuti)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, colors = compactEditorFieldColors())
-                    Button(onClick = { val start = normalizeTime(newStart); val end = normalizeTime(newEnd); if (newName.isNotBlank() && start != null && end != null) { onSaveSettings(settings.copy(presets = settings.presets + WorkShiftPreset(name = newName.trim(), startTime = start, endTime = end, breakMinutes = (newBreak.toIntOrNull() ?: 0).coerceIn(0, 480)))); newName = "" } }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) { Text(stringResource(R.string.time_log_aggiungi_turno)) }
-                }
-            }
-        }
-        item { Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) { Column(Modifier.fillMaxWidth().padding(16.dp)) { Text(stringResource(R.string.time_log_dati_protetti), color = MainText, fontWeight = FontWeight.ExtraBold); Text(stringResource(R.string.time_log_le_registrazioni_del_registro_ore_sono_gia_in), color = SoftText, fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp)) } } }
-    }
-    presetPendingDelete?.let { preset ->
-        AlertDialog(
-            onDismissRequest = { presetPendingDelete = null },
-            containerColor = CardBlue,
-            title = { Text(stringResource(R.string.time_log_eliminare, preset.name), color = MainText) },
-            text = { Text(stringResource(R.string.time_log_il_turno_rapido_non_sara_piu_disponibile_nell), color = SoftText) },
-            dismissButton = { TextButton(onClick = { presetPendingDelete = null }) { Text(stringResource(R.string.time_log_annulla), color = SoftText) } },
-            confirmButton = { TextButton(onClick = { onSaveSettings(settings.copy(presets = settings.presets.filterNot { it.id == preset.id })); presetPendingDelete = null }) { Text(stringResource(R.string.time_log_elimina), color = Danger) } }
-        )
-    }
-}
-
-@Composable private fun TimeLogPeriodTabs(selected: String, choices: List<Pair<String, String>>, onSelected: (String) -> Unit) = Row(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(18.dp)).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { choices.forEach { (key, label) -> Text(label, color = if (selected == key) NightBlue else SoftText, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f).background(if (selected == key) Gold else CardBlue, RoundedCornerShape(14.dp)).clickable { onSelected(key) }.padding(vertical = 10.dp)) } }
-@Composable private fun TimeLogStat(icon: Int, label: String, value: String, modifier: Modifier) = Card(modifier, shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) { Column(Modifier.padding(15.dp)) { Icon(painterResource(icon), contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp)); Text(label, color = SoftText, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp)); Text(value, color = MainText, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-@Composable private fun TimeLogSectionTitle(title: String, subtitle: String) = Column { Text(title, color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp); Text(subtitle, color = SoftText, fontSize = 11.sp) }
 @Composable private fun TimeLogUndoCard(onUndo: () -> Unit) = Card(colors = CardDefaults.cardColors(containerColor = CardBlueLight), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) { Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.time_log_voce_eliminata), color = MainText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)); TextButton(onClick = onUndo) { Text(stringResource(R.string.time_log_annulla), color = Gold, fontWeight = FontWeight.ExtraBold) } } }
 
 private val HourFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
