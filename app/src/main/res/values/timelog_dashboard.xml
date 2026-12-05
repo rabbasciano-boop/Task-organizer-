@@ -1,0 +1,6 @@
+<resources>
+    <string name="timelog_dashboard_add">Aggiungi</string>
+    <string name="timelog_dashboard_rate">Modifica tariffa oraria, %1$s</string>
+    <string name="timelog_dashboard_previous_week">Settimana precedente</string>
+    <string name="timelog_dashboard_next_week">Settimana successiva</string>
+</resources>

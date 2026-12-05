@@ -1,14 +1,12 @@
 package com.example.taskorganizer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,7 +72,6 @@ internal fun TimeLogScreen(
     onExportCsv: (String, String) -> Unit,
     onBack: () -> Unit
 ) {
-    val addEntryDescription = stringResource(R.string.timelog_add_entry_accessibility)
     var tabName by rememberSaveable { mutableStateOf(TimeLogTab.DASHBOARD.name) }
     val tab = TimeLogTab.valueOf(tabName)
     var editor by remember { mutableStateOf<WorkLogEntry?>(null) }
@@ -139,14 +136,16 @@ internal fun TimeLogScreen(
         containerColor = NightBlue,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TimeLogHeader(
-                hourlyRateCents = settings.hourlyRateCents,
-                activeTimerStartedAt = activeTimerStartedAt,
-                activeTimerAutoStop = activeTimerAutoStop,
-                onBack = onBack,
-                onOpenTimer = { tabName = TimeLogTab.INSERT.name },
-                onSaveRate = { cents -> onSaveSettings(settings.copy(hourlyRateCents = cents)) }
-            )
+            if (tab != TimeLogTab.DASHBOARD) {
+                TimeLogHeader(
+                    hourlyRateCents = settings.hourlyRateCents,
+                    activeTimerStartedAt = activeTimerStartedAt,
+                    activeTimerAutoStop = activeTimerAutoStop,
+                    onBack = onBack,
+                    onOpenTimer = { tabName = TimeLogTab.INSERT.name },
+                    onSaveRate = { cents -> onSaveSettings(settings.copy(hourlyRateCents = cents)) }
+                )
+            }
         },
         bottomBar = {
             Column {
@@ -187,16 +186,22 @@ internal fun TimeLogScreen(
             }
             }
         },
-        floatingActionButton = {
-            if (tab == TimeLogTab.DASHBOARD) FloatingActionButton(
-                onClick = ::openNewEntry, containerColor = Gold, contentColor = NightBlue,
-                shape = CircleShape, modifier = Modifier.semantics { contentDescription = addEntryDescription }
-            ) { Text("+", fontSize = 28.sp, fontWeight = FontWeight.Bold) }
-        },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).organizerBackground()) {
             when (tab) {
-                TimeLogTab.DASHBOARD -> TimeLogDashboard(entries.filterNot { candidate -> pendingDeletions.any { it.entry.id == candidate.id } }, settings.hourlyRateCents, newlySavedEntry, { newlySavedEntry = null }, { editor = it; timerSaved = false; resetEditorToken++; tabName = TimeLogTab.INSERT.name }) { entry ->
+                TimeLogTab.DASHBOARD -> TimeLogDashboard(
+                    entries = entries.filterNot { candidate -> pendingDeletions.any { it.entry.id == candidate.id } },
+                    rateCents = settings.hourlyRateCents,
+                    activeTimerStartedAt = activeTimerStartedAt,
+                    activeTimerAutoStop = activeTimerAutoStop,
+                    newlySavedEntry = newlySavedEntry,
+                    onSavedEntryShown = { newlySavedEntry = null },
+                    onBack = onBack,
+                    onAdd = ::openNewEntry,
+                    onOpenTimer = { tabName = TimeLogTab.INSERT.name },
+                    onSaveRate = { cents -> onSaveSettings(settings.copy(hourlyRateCents = cents)) },
+                    onEdit = { editor = it; timerSaved = false; resetEditorToken++; tabName = TimeLogTab.INSERT.name }
+                ) { entry ->
                     if (pendingDeletions.none { it.entry.id == entry.id }) {
                         pendingDeletions += PendingWorkDeletion(entry, SystemClock.elapsedRealtime() + 6_000L)
                         onDeleteEntry(entry.id) { saved ->
@@ -271,55 +276,7 @@ private fun TimeLogHeader(hourlyRateCents: Long, activeTimerStartedAt: Long?, ac
 }
 
 @Composable
-private fun TimeLogDashboard(entries: List<WorkLogEntry>, rateCents: Long, newlySavedEntry: WorkLogEntry?, onSavedEntryShown: () -> Unit, onEdit: (WorkLogEntry) -> Unit, onDelete: (WorkLogEntry) -> Unit) {
-    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
-    var period by rememberSaveable { mutableStateOf("week") }
-    var selectedDateText by rememberSaveable { mutableStateOf<String?>(null) }
-    val listState = rememberLazyListState()
-    LaunchedEffect(newlySavedEntry?.id, entries) {
-        val saved = newlySavedEntry ?: return@LaunchedEffect
-        if (entries.none { it.id == saved.id }) return@LaunchedEffect
-        selectedDateText = saved.date
-        listState.scrollToItem(3)
-        onSavedEntryShown()
-    }
-    val selectedDate = selectedDateText?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    val filtered = remember(entries, period, selectedDateText) {
-        (if (selectedDate == null) filterWorkEntries(entries, period) else entries.filter { it.date == selectedDate.toString() })
-            .sortedWith(compareByDescending<WorkLogEntry> { it.date }.thenByDescending { it.startTime })
-    }
-    val minutes = filtered.sumOf(::workMinutes)
-    val days = filtered.map { it.date }.distinct().size
-    LazyColumn(
-        Modifier.fillMaxSize().widthIn(max = 600.dp), state = listState, contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item { TimeLogPeriodTabs(period, listOf("week" to stringResource(R.string.timelog_period_week_current), "month" to stringResource(R.string.timelog_period_month_current))) { period = it } }
-        item {
-            TimeLogCalendar(entries = entries, selectedDate = selectedDate) { date ->
-                selectedDateText = if (date == selectedDate) null else date.toString()
-            }
-        }
-        item { WorkOverviewCard(selectedDate?.format(DateTimeFormatter.ofPattern("d MMMM", uiLocale))?.replaceFirstChar { it.titlecase(uiLocale) } ?: stringResource(if (period == "week") R.string.timelog_period_week_in_progress else R.string.timelog_period_month_in_progress), days, minutes, rateCents) }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(stringResource(R.string.time_log_registrazioni_recenti), color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp); Text(stringResource(R.string.time_log_tocca_per_modificare), color = SoftText, fontSize = 11.sp) } }
-        if (filtered.isEmpty()) item { EmptyState(stringResource(R.string.time_log_nessun_orario_registrato), stringResource(R.string.time_log_tocca_per_aggiungere_la_tua_prima_giornata_la)) }
-        else items(filtered, key = { it.id }) { entry -> WorkEntryCard(entry, rateCents, { onEdit(entry) }, { onDelete(entry) }) }
-        item { Spacer(Modifier.height(70.dp)) }
-    }
-}
-
-@Composable
-private fun WorkOverviewCard(label: String, days: Int, minutes: Int, rateCents: Long) {
-    Column(Modifier.fillMaxWidth().background(CardBlue, RoundedCornerShape(28.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text(label, color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold); Text(pluralStringResource(R.plurals.time_log_days, days, days), color = MainText, fontSize = 11.sp, modifier = Modifier.background(CardBlueLight, RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 3.dp)) }
-        Row(Modifier.fillMaxWidth()) {
-            Column(Modifier.weight(1f)) { Text(stringResource(R.string.time_log_ore_totali), color = SoftText, fontSize = 12.sp); Text(formatWorkMinutes(minutes), color = MainText, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold) }
-            Column(Modifier.weight(1f).padding(start = 16.dp).border(1.dp, Gold.copy(alpha = .25f), RoundedCornerShape(1.dp)).padding(start = 16.dp)) { Text(stringResource(R.string.time_log_guadagno_stimato), color = SoftText, fontSize = 12.sp); Text(localizedCurrency(workEarningsCents(minutes, rateCents)), color = Success, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold) }
-        }
-    }
-}
-
-@Composable
-private fun WorkEntryCard(entry: WorkLogEntry, rateCents: Long, onEdit: () -> Unit, onDelete: () -> Unit) {
+internal fun WorkEntryCard(entry: WorkLogEntry, rateCents: Long, onEdit: () -> Unit, onDelete: () -> Unit) {
     val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var deleteArmed by remember(entry.id) { mutableStateOf(false) }
     val date = remember(entry.date) { runCatching { LocalDate.parse(entry.date) }.getOrNull() }
@@ -410,7 +367,7 @@ private fun TimeLogEntryEditor(existing: WorkLogEntry?, resetToken: Int, setting
 }
 
 @Composable
-private fun TimeLogRateDialog(hourlyRateCents: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
+internal fun TimeLogRateDialog(hourlyRateCents: Long, onDismiss: () -> Unit, onSave: (Long) -> Unit) {
     val invalidRate = stringResource(R.string.timelog_validation_rate)
     val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var value by remember(hourlyRateCents, uiLocale) { mutableStateOf(formatAmountForInput(hourlyRateCents, uiLocale)) }
@@ -445,9 +402,9 @@ private fun TimeLogRateDialog(hourlyRateCents: Long, onDismiss: () -> Unit, onSa
 }
 
 @Composable
-private fun TimeLogCalendar(entries: List<WorkLogEntry>, selectedDate: LocalDate?, onSelected: (LocalDate) -> Unit) {
+internal fun TimeLogCalendar(entries: List<WorkLogEntry>, referenceDate: LocalDate, selectedDate: LocalDate?, onSelected: (LocalDate) -> Unit) {
     val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
-    var shownMonthText by rememberSaveable { mutableStateOf(YearMonth.from(selectedDate ?: LocalDate.now()).toString()) }
+    var shownMonthText by rememberSaveable { mutableStateOf(YearMonth.from(referenceDate).toString()) }
     val shownMonth = runCatching { YearMonth.parse(shownMonthText) }.getOrDefault(YearMonth.now())
     val entriesByDate = remember(entries, shownMonth) {
         entries.mapNotNull { entry -> runCatching { LocalDate.parse(entry.date) }.getOrNull() }
@@ -458,7 +415,7 @@ private fun TimeLogCalendar(entries: List<WorkLogEntry>, selectedDate: LocalDate
     val firstOffset = shownMonth.atDay(1).dayOfWeek.value - 1
     val totalSlots = ((firstOffset + shownMonth.lengthOfMonth() + 6) / 7) * 7
     Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.time_log_calendario), color = MainText, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
                 IconButton(onClick = { shownMonthText = shownMonth.minusMonths(1).toString() }) { Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = stringResource(R.string.timelog_previous_month_accessibility), tint = Gold) }
@@ -653,12 +610,12 @@ internal fun workMinutes(entry: WorkLogEntry): Int = workMinutes(entry.startTime
 internal fun isOvernightWorkShift(start: String, end: String): Boolean = runCatching { LocalTime.parse(end, HourFormat).isBefore(LocalTime.parse(start, HourFormat)) }.getOrDefault(false)
 internal fun workMinutes(start: String, end: String, breakMinutes: Int): Int = runCatching { var result = java.time.Duration.between(LocalTime.parse(start, HourFormat), LocalTime.parse(end, HourFormat)).toMinutes(); if (result < 0) result += 24 * 60; (result - breakMinutes.coerceAtLeast(0)).coerceAtLeast(0).toInt() }.getOrDefault(0)
 internal fun workEarningsCents(minutes: Int, hourlyRateCents: Long): Long = (minutes.coerceAtLeast(0).toLong() * hourlyRateCents.coerceAtLeast(0) + 30L) / 60L
-private fun formatWorkMinutes(minutes: Int) = "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m"
-@Composable private fun localizedCurrency(cents: Long): String = formatCurrency(cents, LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
-@Composable private fun formatHourlyRate(cents: Long) = "${localizedCurrency(cents)}/h"
-private fun formatElapsed(milliseconds: Long) = "%02d:%02d:%02d".format(milliseconds / 3_600_000, (milliseconds / 60_000) % 60, (milliseconds / 1_000) % 60)
+internal fun formatWorkMinutes(minutes: Int) = "${minutes / 60}h ${(minutes % 60).toString().padStart(2, '0')}m"
+@Composable internal fun localizedCurrency(cents: Long): String = formatCurrency(cents, LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
+@Composable internal fun formatHourlyRate(cents: Long) = "${localizedCurrency(cents)}/h"
+internal fun formatElapsed(milliseconds: Long) = "%02d:%02d:%02d".format(milliseconds / 3_600_000, (milliseconds / 60_000) % 60, (milliseconds / 1_000) % 60)
 @Composable
-private fun rememberElapsed(startedAt: Long?, timer: WorkTimerAutoStop?): Long {
+internal fun rememberElapsed(startedAt: Long?, timer: WorkTimerAutoStop?): Long {
     val context = LocalContext.current
     val boot = remember(context) { WorkTimerAutoStopScheduler.currentBootCount(context) }
     var now by remember(startedAt) { mutableLongStateOf(System.currentTimeMillis()) }
