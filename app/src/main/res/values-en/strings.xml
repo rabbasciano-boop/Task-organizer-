@@ -631,6 +631,7 @@
     <string name="store_target_not_empty">The profile already contains data: it will not be overwritten</string>
     <string name="store_verify_copy_failed">Couldn\'t verify the archive copy</string>
     <string name="store_backup_password_short">The password must contain at least 8 characters.</string>
+    <string name="store_backup_new_password_short">The password for new backups must contain at least 15 characters.</string>
     <string name="store_backup_invalid">Invalid backup file.</string>
     <string name="store_backup_wrong_format">This file is not a Task Organizer backup.</string>
     <string name="store_backup_version_unsupported">Unsupported backup version.</string>
@@ -647,7 +648,7 @@
     <string name="backup_torna_alle_opzioni">← Back to settings</string>
     <string name="backup_crea_una_copia">CREATE A COPY</string>
     <string name="backup_password_del_backup">Backup password</string>
-    <string name="backup_almeno_8_caratteri">At least 8 characters</string>
+    <string name="backup_password_min_hint">At least 15 characters: a phrase works</string>
     <string name="backup_ripeti_la_password">Repeat password</string>
     <string name="backup_per_una_protezione_migliore_scegli_una_frase">For better protection, choose a long, unique passphrase rather than a short password.</string>
     <string name="backup_crea_backup">Create backup</string>
@@ -880,7 +881,7 @@
     <string name="backup_message_file_selezionato_inserisci_la_password_del_ba">File selected. Enter the backup password to check and restore it.</string>
     <string name="backup_message_il_file_non_puo_essere_letto_scegli_un_backup">The file can\'t be read: choose an intact Task Organizer backup.</string>
     <string name="backup_message_non_e_stato_possibile_creare_il_backup_contro">Couldn\'t create the backup. Check available space and try again.</string>
-    <string name="backup_message_scegli_una_password_di_almeno_8_caratteri">Choose a password of at least 8 characters.</string>
+    <string name="backup_message_password_too_short">Choose a password of at least 15 characters (a phrase works).</string>
     <string name="backup_message_le_due_password_non_coincidono">The passwords do not match.</string>
     <string name="backup_message_inserisci_la_password_usata_per_creare_il_bac">Enter the password used to create the backup.</string>
     <string name="backup_message_password_errata_oppure_backup_non_valido_i_da">Incorrect password or invalid backup. Your current data was not changed.</string>

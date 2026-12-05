@@ -49,7 +49,7 @@ class CategoryLocalizationTest {
             val task = OrganizerTask(title = "Test", date = "2026-11-30", category = "Lavoro")
             store.replaceArchive(TaskArchive(tasks = listOf(task)))
             assertEquals("Lavoro", store.load().tasks.single().category)
-            val password = "test-password".toCharArray()
+            val password = "test-password-lunga".toCharArray()
             val backup = store.exportPasswordProtectedBackup(password)
             assertEquals("Lavoro", store.decodePasswordProtectedBackup(backup, password).tasks.single().category)
         } finally {
