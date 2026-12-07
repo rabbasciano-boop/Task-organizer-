@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
@@ -126,7 +128,12 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                         }
                     }
                 }
-                Box(Modifier.size(48.dp).clickable(role = Role.Button, onClick = onToggle).semantics { contentDescription = toggleActionDescription }, contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.size(48.dp)
+                        .toggleable(value = task.completed, role = Role.Checkbox, onValueChange = { onToggle() })
+                        .semantics { contentDescription = toggleActionDescription },
+                    contentAlignment = Alignment.Center
+                ) {
                     val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
                     val circleShape = RoundedCornerShape(50)
                     Box(Modifier.size(28.dp).then(when {
@@ -139,7 +146,7 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                         OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA && !task.completed -> Modifier.border(0.8.dp, Color(0xFF8F6A22), circleShape)
                         else -> Modifier
                     }), contentAlignment = Alignment.Center) {
-                        Text(if (task.completed) "✓" else "", color = if (atelierCards) taskCardBackground(task.cardColor) else if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
+                        Text(if (task.completed) "✓" else "", modifier = Modifier.clearAndSetSemantics { }, color = if (atelierCards) taskCardBackground(task.cardColor) else if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }

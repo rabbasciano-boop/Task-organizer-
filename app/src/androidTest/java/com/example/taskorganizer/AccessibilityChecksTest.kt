@@ -4,10 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 import com.example.taskorganizer.ui.theme.TaskOrganizerTheme
 import org.junit.Before
@@ -54,5 +59,28 @@ class AccessibilityChecksTest {
             }
         }
         check(failures.isEmpty()) { failures.joinToString("\n") }
+    }
+
+    @Test fun homeCompletionExposesItsStateAndNextAction() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var task by mutableStateOf(OrganizerTask(title = "Studio", date = "2026-12-07"))
+        compose.setContent {
+            TaskOrganizerTheme(OrganizerTheme.AURORA_NORDIC) {
+                HomeAgendaTaskCard(
+                    task = task,
+                    onToggle = { task = task.copy(completed = !task.completed) },
+                    onComplete = {},
+                    onDelete = {},
+                    onEdit = {},
+                    onToggleSubtask = { _, _ -> }
+                )
+            }
+        }
+
+        val complete = compose.onNodeWithContentDescription(context.getString(R.string.home_card_complete_action))
+        val reopen = compose.onNodeWithContentDescription(context.getString(R.string.home_card_todo_action))
+        complete.assertIsOff().performClick()
+        reopen.assertIsOn().performClick()
+        complete.assertIsOff()
     }
 }
