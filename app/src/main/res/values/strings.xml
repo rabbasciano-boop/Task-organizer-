@@ -510,7 +510,9 @@
     <string name="settings_support_title">Supporto</string>
     <string name="settings_content_preparing">In preparazione</string>
     <string name="settings_placeholder_message">Questa pagina è in preparazione.</string>
-    <string name="settings_privacy_preparing">Informativa completa in preparazione.</string>
+    <string name="settings_privacy_open_policy">Leggi l’informativa completa</string>
+    <string name="settings_privacy_policy_url">https://task-organizer-privacy.flutteringcatkin9.chatgpt.site/privacy-policy</string>
+    <string name="settings_privacy_browser_unavailable">Apri l’informativa da un browser.</string>
     <string name="settings_back">Indietro</string>
     <string name="account_sign_out">Esci dall’account</string>
     <string name="account_delete">Elimina account</string>
@@ -798,7 +800,7 @@
     <string name="accounts_a_tua_scelta" formatted="false">A tua scelta</string>
     <string name="accounts_backup_sotto_il_tuo_controllo" formatted="false">Backup sotto il tuo controllo</string>
     <string name="accounts_puoi_creare_un_file_cifrato_con_password_dall" formatted="false">Puoi creare un file cifrato con password dalle Impostazioni. L\'app non lo invia da sola su Drive, OneDrive o su server propri: scegli tu dove conservarlo.</string>
-    <string name="accounts_manuale_e_cifrato" formatted="false">Manuale e cifrato</string>
+    <string name="accounts_manuale_e_cifrato" formatted="false">Cifrato</string>
     <string name="accounts_niente_tracciamento" formatted="false">Niente tracciamento</string>
     <string name="accounts_non_vendiamo_dati_non_mostriamo_pubblicita_e" formatted="false">Non vendiamo dati, non mostriamo pubblicità e non analizziamo le tue attività.</string>
     <string name="accounts_nessuna_pubblicita" formatted="false">Nessuna pubblicità</string>
@@ -812,7 +814,7 @@
     <string name="onboardings_attivita_note_liste_e_categorie_restano_sul_t" formatted="false">Attività, note, liste e categorie restano sul telefono in un archivio cifrato per ogni profilo. Il PIN non viene salvato in chiaro. Questi dati non vengono inviati agli sviluppatori.</string>
     <string name="onboardings_solo_sul_telefono" formatted="false">Solo sul telefono</string>
     <string name="onboardings_account_facoltativo" formatted="false">Account facoltativo</string>
-    <string name="onboardings_puoi_accedere_con_google_oppure_continuare_co" formatted="false">Puoi accedere con Google oppure continuare come ospite. L\'accesso non carica automaticamente le tue attività: il backup cifrato si crea manualmente.</string>
+    <string name="onboardings_puoi_accedere_con_google_oppure_continuare_co" formatted="false">Puoi accedere con Google oppure continuare come ospite. L\'accesso non carica le tue attività online.</string>
     <string name="onboardings_potrai_decidere_in_seguito" formatted="false">Potrai decidere in seguito</string>
     <string name="onboardings_niente_pubblicita_o_tracciamento" formatted="false">Niente pubblicità o tracciamento</string>
     <string name="onboardings_non_vendiamo_dati_non_mostriamo_pubblicita_e" formatted="false">Non vendiamo dati, non mostriamo pubblicità e non analizziamo le tue attività.</string>

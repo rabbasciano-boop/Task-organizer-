@@ -1,16 +1,22 @@
 # Richiesta di eliminazione account — Task Organizer
 
-> Bozza per la pagina web richiesta da Google Play. Sostituire il contatto prima della pubblicazione.
+## Dall’app
 
-Puoi eliminare l'account direttamente dall'app:
-
-1. Apri **Account**.
+1. Apri **Impostazioni → Account** mentre sei connessa o connesso.
 2. Tocca **Elimina account**.
-3. Scegli se mantenere o cancellare anche i dati locali.
+3. Per rimuovere anche attività, liste, Registro ore e impostazioni di questo profilo, seleziona **Elimina anche i dati di questo profilo dal telefono**.
 4. Conferma nuovamente con Google.
 
-L'eliminazione dell'account Firebase non cancella automaticamente i backup manuali che hai salvato in altri servizi o sul tuo dispositivo: restano sotto il tuo controllo e puoi eliminarli dal luogo in cui li hai conservati.
+## Senza accedere all’app
 
-Se non riesci ad accedere all'app, scrivi a **[inserire indirizzo email di assistenza]** dall'indirizzo associato all'account. Indica che desideri l'eliminazione dell'account Task Organizer. Riceverai conferma al completamento della richiesta.
+[Richiedi l’eliminazione via email](mailto:taskorganizer692@gmail.com?subject=Eliminazione%20account%20Task%20Organizer) dall’indirizzo associato al tuo account Task Organizer. Ti risponderemo dopo aver verificato la richiesta. Per inviarla basta il tuo indirizzo email: evita di allegare backup o impegni personali e di includere password, PIN o codici di accesso.
 
-Ultimo aggiornamento: 19 novembre 2026.
+## Quali dati vengono eliminati
+
+L’eliminazione riguarda l’account Task Organizer in Firebase Authentication. Il tuo account Google resta utilizzabile. Firebase descrive i tempi di eliminazione delle informazioni di autenticazione nella sua [informativa sul trattamento dei dati](https://firebase.google.com/support/privacy#data_processing_information).
+
+I dati sul dispositivo si eliminano dall’app. Se hai richiesto l’eliminazione via email e vuoi cancellare anche i dati rimasti sul dispositivo, puoi rimuovere i dati di Task Organizer dalle impostazioni Android. Questa operazione cancella tutti i profili locali di Task Organizer su quel dispositivo.
+
+I file di backup manuali e automatici e i CSV che hai salvato restano nella destinazione scelta. Per rimuoverli, eliminali dal telefono o dal servizio in cui li conservi.
+
+Ultimo aggiornamento 10 dicembre 2026.

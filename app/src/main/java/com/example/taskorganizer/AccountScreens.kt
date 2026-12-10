@@ -1,5 +1,7 @@
 package com.example.taskorganizer
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -9,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,10 +73,26 @@ fun AccountProfileScreen(
 
 @Composable
 fun PrivacyInfoScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val privacyUrl = stringResource(R.string.settings_privacy_policy_url)
     Box(modifier = Modifier.fillMaxSize().organizerBackground()) {
         PageColumn(safeBottom = true, safeTop = true) {
             Text(stringResource(R.string.accounts_privacy_e_dati), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.settings_privacy_preparing), color = SoftText)
+            OutlinedButton(
+                onClick = {
+                    try {
+                        uriHandler.openUri(privacyUrl)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, R.string.settings_privacy_browser_unavailable, Toast.LENGTH_LONG).show()
+                    } catch (_: IllegalArgumentException) {
+                        Toast.makeText(context, R.string.settings_privacy_browser_unavailable, Toast.LENGTH_LONG).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.settings_privacy_open_policy), color = Gold, fontWeight = FontWeight.SemiBold)
+            }
             Text(stringResource(R.string.accounts_informazioni_sempre_disponibili_e_comprensibi), color = SoftText)
             InfoCard(stringResource(R.string.accounts_dati_sul_telefono), stringResource(R.string.accounts_attivita_note_liste_e_categorie_restano_in_ar), stringResource(R.string.accounts_locale_e_cifrato))
             InfoCard(stringResource(R.string.accounts_account_facoltativo), stringResource(R.string.accounts_l_accesso_google_serve_solo_a_riconoscere_il), stringResource(R.string.accounts_a_tua_scelta))

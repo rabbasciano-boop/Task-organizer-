@@ -1,7 +1,5 @@
 # Informativa privacy — Task Organizer
 
-> Bozza da verificare e pubblicare su un sito web prima della distribuzione su Google Play.
-
 ## Dati organizzativi
 
 Task Organizer consente di gestire attività, passaggi delle attività, note, categorie, liste e promemoria. Questi dati restano nella memoria privata del telefono in archivi cifrati separati per ogni account Google e per l'ospite, con chiavi custodite dal sistema Android. Il PIN e le impostazioni del dispositivo sono gestiti separatamente.
@@ -16,11 +14,13 @@ L'accesso Google è facoltativo. Quando viene usato, l'app può mostrare nell'in
 
 L'accesso seleziona il profilo locale corrispondente: uscire mantenendo i dati li conserva sul telefono, senza mostrarli nel profilo ospite o in un altro account. L'accesso, da solo, non ripristina i dati su un altro telefono; per conservarli fuori dal dispositivo occorre creare un backup.
 
-Il servizio di autenticazione è fornito da Google Firebase Authentication e Google Sign-In, soggetti alle rispettive informative.
+Per autenticare l’account, Google Sign-In e Firebase Authentication trattano l’identificativo dell’account, l’indirizzo email e le informazioni di profilo disponibili. Firebase Authentication può trattare anche l’indirizzo IP e le informazioni tecniche del client per la sicurezza dell’accesso. Questi servizi sono descritti nell’[informativa di Google](https://policies.google.com/privacy?hl=it) e nella [documentazione sulla privacy di Firebase](https://firebase.google.com/support/privacy#data_processing_information).
 
 ## Backup
 
-Il backup manuale genera un file cifrato protetto dalla password scelta dall'utente. La password non viene conservata dall'app e non può essere recuperata. L'utente decide dove salvare il file, ad esempio sul proprio spazio Drive, OneDrive o su un supporto esterno. L'app non carica autonomamente il file su server propri.
+Il backup manuale genera un file cifrato protetto dalla password scelta dall’utente. L’app non custodisce la password del backup manuale dopo l’operazione. L’utente decide dove salvare il file, ad esempio sul telefono o nel proprio spazio Google Drive. L’app non carica autonomamente il file su server propri.
+
+Se disponibile e attivato dall’utente, il backup automatico crea una copia cifrata ogni settimana in una cartella scelta sul telefono. Per creare le copie ad app chiusa, la password viene custodita cifrata sul dispositivo con una chiave di Android Keystore separata per ogni profilo. La disattivazione rimuove la password custodita e interrompe la creazione delle copie. I file già esportati restano nella destinazione scelta. Per aprirli su un altro dispositivo serve la password originale.
 
 Per la condivisione con Drive l'app crea una copia cifrata temporanea nella propria cache. Le copie più vecchie di sette giorni vengono eliminate all'avvio o alla preparazione di un nuovo backup; l'eliminazione dei dati locali rimuove anche queste copie. Il file salvato dall'utente su Drive o altrove resta nella destinazione scelta.
 
@@ -36,9 +36,9 @@ L'app può inviare tre messaggi generici per la lista, il Registro ore e il riep
 
 ## Conservazione ed eliminazione
 
-L'utente può cancellare i dati locali dalle opzioni dell'app. L'operazione elimina archivio cifrato, preferenze, widget, file di recupero e chiave di cifratura locale.
+L’archivio locale si conserva finché l’utente lo mantiene sul dispositivo. Le attività nel cestino e le copie locali di sicurezza soggette a scadenza vengono rimosse dopo 30 giorni ai controlli dell’app. L’utente può cancellare i dati del profilo da **Impostazioni → Account**. La cancellazione rimuove archivio, preferenze del profilo, file di recupero e chiave locale. Il PIN e le preferenze condivise di Task Organizer vengono rimossi quando si cancella l’ultimo profilo locale.
 
-L'utente che ha creato un account può eliminarlo dalla sezione Account dell'app, dopo nuova conferma con il fornitore usato per l'accesso. Per richieste di assistenza o eliminazione, contattare **taskorganizer692@gmail.com**.
+L’account Task Organizer può essere eliminato da **Impostazioni → Account → Elimina account** dopo una nuova conferma con Google. Per eliminare anche i dati sul dispositivo si può selezionare la casella nel dialogo. Firebase indica che gli IP registrati sono conservati per alcune settimane e che le altre informazioni di autenticazione sono rimosse dai sistemi attivi e di backup entro 180 giorni dall’avvio della cancellazione. Per richieste dall’esterno dell’app, consulta la pagina [Elimina l’account](account-deletion.md).
 
 ## Contatti
 
@@ -46,4 +46,4 @@ Se scegli di scriverci dall'app, la bozza include versione dell'app, versione di
 
 Per domande su privacy e dati personali: **taskorganizer692@gmail.com**.
 
-Ultimo aggiornamento della bozza: 28 novembre 2026.
+Ultimo aggiornamento 10 dicembre 2026.

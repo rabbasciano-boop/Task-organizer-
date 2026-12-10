@@ -480,7 +480,9 @@
     <string name="settings_support_title">Support</string>
     <string name="settings_content_preparing">Coming soon</string>
     <string name="settings_placeholder_message">This page is being prepared.</string>
-    <string name="settings_privacy_preparing">Full privacy policy coming soon.</string>
+    <string name="settings_privacy_open_policy">Read the full privacy policy</string>
+    <string name="settings_privacy_policy_url">https://task-organizer-privacy.flutteringcatkin9.chatgpt.site/privacy-policy-en</string>
+    <string name="settings_privacy_browser_unavailable">Open the privacy policy in a browser.</string>
     <string name="account_sign_out">Sign out</string>
     <string name="account_delete">Delete account</string>
     <string name="account_sign_out_title">Sign out?</string>
@@ -813,7 +815,7 @@
     <string name="accounts_a_tua_scelta">Your choice</string>
     <string name="accounts_backup_sotto_il_tuo_controllo">Backups under your control</string>
     <string name="accounts_puoi_creare_un_file_cifrato_con_password_dall">You can create a password-encrypted file from Settings. The app does not send it to Drive, OneDrive or its own servers: you choose where to keep it.</string>
-    <string name="accounts_manuale_e_cifrato">Manual and encrypted</string>
+    <string name="accounts_manuale_e_cifrato">Encrypted</string>
     <string name="accounts_niente_tracciamento">No tracking</string>
     <string name="accounts_non_vendiamo_dati_non_mostriamo_pubblicita_e">We do not sell data, show ads or analyze your tasks.</string>
     <string name="accounts_nessuna_pubblicita">No ads</string>
@@ -827,7 +829,7 @@
     <string name="onboardings_attivita_note_liste_e_categorie_restano_sul_t">Tasks, notes, lists and categories remain on the phone in an encrypted archive for each profile. The PIN is not stored in plain text. This data is not sent to the developers.</string>
     <string name="onboardings_solo_sul_telefono">Only on your phone</string>
     <string name="onboardings_account_facoltativo">Optional account</string>
-    <string name="onboardings_puoi_accedere_con_google_oppure_continuare_co">You can sign in with Google or continue as a guest. Signing in does not automatically upload your tasks: encrypted backups are created manually.</string>
+    <string name="onboardings_puoi_accedere_con_google_oppure_continuare_co">You can sign in with Google or continue as a guest. Signing in does not upload your tasks.</string>
     <string name="onboardings_potrai_decidere_in_seguito">You can decide later</string>
     <string name="onboardings_niente_pubblicita_o_tracciamento">No ads or tracking</string>
     <string name="onboardings_non_vendiamo_dati_non_mostriamo_pubblicita_e">We do not sell data, show ads or analyze your tasks.</string>

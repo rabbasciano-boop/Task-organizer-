@@ -1,6 +1,4 @@
-# Privacy notice — Task Organizer
-
-> Draft translation for review. Do not publish until the content has been reviewed.
+# Privacy policy — Task Organizer
 
 ## Organizer data
 
@@ -16,11 +14,13 @@ Google sign-in is optional. When used, the app may display the chosen account's 
 
 Signing in selects the corresponding local profile. Signing out while keeping data leaves it on the phone without showing it in the guest profile or another account. Signing in alone does not restore data on another phone; to keep a copy outside the device, you need to create a backup.
 
-Authentication is provided by Google Firebase Authentication and Google Sign-In, subject to their respective privacy notices.
+Google Sign-In and Firebase Authentication process the account identifier, email address and available profile information to authenticate the account. Firebase Authentication may also process the IP address and technical information about the client to secure sign-in. See the [Google Privacy Policy](https://policies.google.com/privacy?hl=en) and [Firebase privacy documentation](https://firebase.google.com/support/privacy#data_processing_information).
 
 ## Backup
 
-A manual backup creates an encrypted file protected by a password you choose. The app does not retain the password and it cannot be recovered. You choose where to save the file, such as your own Drive or OneDrive storage or external media. The app does not automatically upload the file to its own servers.
+A manual backup creates an encrypted file protected by a password you choose. The app does not retain the manual backup password after the operation. You choose where to save the file, such as on your phone or in your own Google Drive. The app does not automatically upload the file to its own servers.
+
+When available and enabled by you, automatic backup creates an encrypted copy once a week in a folder you choose on the phone. For backups to run while the app is closed, the password is stored encrypted on the device using a separate Android Keystore key for each profile. Turning the feature off removes the stored password and stops scheduled backups. Previously exported copies stay in the location you chose. You need the original password to open them on another device.
 
 Sharing with Drive creates a temporary encrypted copy in the app's cache. Copies older than seven days are removed when the app starts or prepares another backup; deleting local data also removes these copies. Files you saved in Drive or elsewhere remain in your chosen destination.
 
@@ -36,9 +36,9 @@ The app may send three general messages for lists, the time log and the weekly s
 
 ## Retention and deletion
 
-You can delete local data from the app's options. The operation deletes the encrypted archive, preferences, widgets, recovery files and the local encryption key.
+The local archive stays on the device while you keep it there. Tasks in the trash and local safety copies subject to expiration are removed after 30 days when the app performs its retention checks. You can delete profile data from **Settings → Account**. This removes its archive, preferences, recovery files and local encryption key. The PIN and shared Task Organizer preferences are removed when the last local profile is deleted.
 
-If you created an account, you can delete it from the app's Account section after confirming again with the sign-in provider. For support or deletion requests, contact **taskorganizer692@gmail.com**.
+You can delete your Task Organizer account under **Settings → Account → Delete account** after confirming again with Google. Select the checkbox in the dialog to remove data on the device as well. Firebase states that logged IP addresses are retained for a few weeks and other authentication information is removed from live and backup systems within 180 days of initiating deletion. For requests from outside the app, see [Delete your account](account-deletion-en.md).
 
 ## Contact
 
@@ -46,4 +46,4 @@ If you choose to contact us from the app, the email draft includes the app versi
 
 For questions about privacy and personal data: **taskorganizer692@gmail.com**.
 
-Draft last updated: 28 November 2026.
+Last updated 10 December 2026.
