@@ -1,0 +1,16 @@
+<resources>
+    <string name="auto_backup_title">Automatic backup · Pro</string>
+    <string name="auto_backup_description">Save an encrypted copy to a folder on your phone every week.</string>
+    <string name="auto_backup_scheduled">On · One backup a week</string>
+    <string name="auto_backup_folder">Folder: %1$s</string>
+    <string name="auto_backup_last_verified">Last verified backup: %1$s</string>
+    <string name="auto_backup_choose_folder">Choose folder</string>
+    <string name="auto_backup_reconfigure">Change folder or password</string>
+    <string name="auto_backup_enable">Turn on</string>
+    <string name="auto_backup_disable">Turn off</string>
+    <string name="auto_backup_run_now">Back up now</string>
+    <string name="auto_backup_working">Preparing your backup…</string>
+    <string name="auto_backup_empty">On · The first backup will run once there is data to save.</string>
+    <string name="auto_backup_error">The operation failed. Check this folder or choose another one.</string>
+    <string name="auto_backup_password_storage">Your phone stores this password encrypted so backups can run while the app is closed. Keep it to restore your backups.</string>
+</resources>

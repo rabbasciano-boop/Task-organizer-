@@ -1,0 +1,20 @@
+<resources>
+    <string name="backup_overview_last_copy">Last verified backup</string>
+    <string name="backup_overview_no_copy">No verified backup yet</string>
+    <string name="backup_overview_manual_source">Manual backup</string>
+    <string name="backup_overview_drive_source">Confirmed on Google Drive</string>
+    <string name="backup_overview_automatic_source">Automatic backup · On this device</string>
+    <string name="backup_overview_create">Create a backup</string>
+    <string name="backup_overview_create_description">Save it on your phone or to Google Drive.</string>
+    <string name="backup_overview_restore">Restore a backup</string>
+    <string name="backup_overview_choose_file">Choose a backup file</string>
+    <string name="backup_overview_change_file">Choose another file</string>
+    <string name="backup_overview_phone_continue">Choose a folder and save</string>
+    <string name="backup_overview_drive_continue">Continue to Google Drive</string>
+    <string name="backup_overview_pro">Pro</string>
+    <string name="backup_overview_automatic">Automatic backup</string>
+    <string name="backup_overview_automatic_off">Off · One backup a week on this device</string>
+    <string name="backup_overview_configure">Set up automatic backup</string>
+    <string name="backup_overview_manage">Manage automatic backup</string>
+    <string name="backup_overview_back">Back to Account</string>
+</resources>

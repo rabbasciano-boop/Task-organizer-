@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.cyclonedx)
 }
 
+val automaticBackupPreview = providers.gradleProperty("automaticBackupPreview").map { it == "true" }.orElse(false)
+
 android {
     namespace = "com.example.taskorganizer"
     compileSdk {
@@ -18,6 +20,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("boolean", "AUTOMATIC_BACKUP_PREVIEW", automaticBackupPreview.get().toString())
 
         testInstrumentationRunner = "com.example.taskorganizer.ItalianLocaleTestRunner"
     }
@@ -36,6 +39,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     androidResources {

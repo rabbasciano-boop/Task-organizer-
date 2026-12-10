@@ -114,6 +114,7 @@ internal fun TaskOrganizerApp(
     val archive = (archiveLoadResult as TaskArchiveLoadResult.Loaded).archive
     val tasks = remember(archiveLoadResult) { mutableStateListOf<OrganizerTask>().also { it.addAll(archive.tasks) } }
     var backupLastAt by remember(profileId) { mutableStateOf(profile.getLong(LAST_BACKUP_AT, 0L).takeIf { it > 0L }) }
+    var backupLastSource by remember(profileId) { mutableStateOf(profile.getString(LAST_BACKUP_SOURCE, null)) }
     var backupSnoozedUntil by remember(profileId) { mutableStateOf(profile.getLong(BACKUP_CARD_SNOOZED_UNTIL, 0L).takeIf { it > 0L }) }
     val customCategories = remember(archiveLoadResult) { mutableStateListOf<String>().also { it.addAll(archive.customCategories) } }
     val customCategoryIcons = remember(archiveLoadResult) { mutableStateMapOf<String, String>().also { it.putAll(archive.customCategoryIcons) } }
@@ -135,7 +136,10 @@ internal fun TaskOrganizerApp(
     var timerStartPending by remember { mutableStateOf(false) }
     val selectedScreen = OrganizerScreen.all[selectedScreenIndex.coerceIn(0, OrganizerScreen.all.lastIndex)]
     LaunchedEffect(profileId) {
-        withContext(Dispatchers.IO) { runCatching { BackupReminder.schedule(context, profileId) } }
+        withContext(Dispatchers.IO) {
+            runCatching { BackupReminder.schedule(context, profileId) }
+            runCatching { AutomaticBackupJob.sync(context, profileId) }
+        }
     }
     LaunchedEffect(profileId, activeWorkTimerStartedAt, activeWorkTimerAutoStop?.deadlineAt, notificationPermissionAllowed) {
         val timer = activeWorkTimerAutoStop
@@ -266,6 +270,14 @@ internal fun TaskOrganizerApp(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_START) reloadArchive()
         }
+        val backupChanges = android.content.SharedPreferences.OnSharedPreferenceChangeListener { settings, key ->
+            if (key == LAST_BACKUP_SOURCE || key == null) backupLastSource = settings.getString(LAST_BACKUP_SOURCE, null)
+            if (key == LAST_BACKUP_AT || key == BACKUP_CARD_SNOOZED_UNTIL || key == null) {
+                backupLastAt = settings.getLong(LAST_BACKUP_AT, 0L).takeIf { it > 0L }
+                backupSnoozedUntil = settings.getLong(BACKUP_CARD_SNOOZED_UNTIL, 0L).takeIf { it > 0L }
+            }
+        }
+        profile.registerOnSharedPreferenceChangeListener(backupChanges)
         val changes = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.getStringExtra(EXTRA_CHANGED_PROFILE) == profileId) reloadArchive()
@@ -273,7 +285,11 @@ internal fun TaskOrganizerApp(
         }
         ContextCompat.registerReceiver(context, changes, IntentFilter(ACTION_ARCHIVE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer); context.unregisterReceiver(changes) }
+        onDispose {
+            profile.unregisterOnSharedPreferenceChangeListener(backupChanges)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            context.unregisterReceiver(changes)
+        }
     }
 
     LaunchedEffect(openNewFromWidget) {
@@ -411,6 +427,7 @@ internal fun TaskOrganizerApp(
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     cleanDriveBackupCopies(java.io.File(context.cacheDir, "backup-share"), all = true)
+                    AutomaticBackup.disable(context, profileId)
                     store.clearAll()
                     LegacyProfileAssociation.deleteAssociatedLegacy(context, profileId)
                     check(profile.edit().clear().commit()) { resources.getString(R.string.profile_local_delete_failed) }
@@ -424,6 +441,7 @@ internal fun TaskOrganizerApp(
                 WorkTimerNotification.dismiss(context, profileId)
                 BackupReminder.cancel(context, profileId)
                 backupLastAt = null
+                backupLastSource = null
                 backupSnoozedUntil = null
                 tasks.clear()
                 deletedTasks.clear()
@@ -487,15 +505,18 @@ internal fun TaskOrganizerApp(
             onCreateExport = onCreateBackupExport,
             takeExportPassword = takeBackupExportPassword,
             onExportUriHandled = onBackupExportHandled,
-            onExportSucceeded = {
+            automaticBackupProfile = profileId,
+            lastVerifiedAt = backupLastAt,
+            lastVerifiedSource = BackupCopySource.entries.firstOrNull { it.name == backupLastSource },
+            onExportSucceeded = { source ->
                 val now = System.currentTimeMillis()
                 val recorded = withContext(Dispatchers.IO) {
                     runCatching {
                         check(LocalProfiles.mayAccess(profileId, LocalProfiles.currentId(), LocalProfiles.isSwitching()))
-                        BackupReminder.markBackup(context, profileId, now)
+                        BackupReminder.markBackup(context, profileId, now, source)
                     }.isSuccess
                 }
-                if (recorded) { backupLastAt = now; backupSnoozedUntil = null }
+                if (recorded) { backupLastAt = now; backupLastSource = source.name; backupSnoozedUntil = null }
                 recorded
             },
             onImported = { importedArchive, onCompleted ->

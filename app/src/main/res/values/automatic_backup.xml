@@ -1,0 +1,16 @@
+<resources>
+    <string name="auto_backup_title">Backup automatico · Pro</string>
+    <string name="auto_backup_description">Salva una copia cifrata ogni settimana in una cartella del telefono.</string>
+    <string name="auto_backup_scheduled">Attivo · Una copia a settimana</string>
+    <string name="auto_backup_folder">Cartella: %1$s</string>
+    <string name="auto_backup_last_verified">Ultima copia verificata: %1$s</string>
+    <string name="auto_backup_choose_folder">Scegli cartella</string>
+    <string name="auto_backup_reconfigure">Cambia cartella o password</string>
+    <string name="auto_backup_enable">Attiva</string>
+    <string name="auto_backup_disable">Disattiva</string>
+    <string name="auto_backup_run_now">Crea copia ora</string>
+    <string name="auto_backup_working">Preparazione della copia…</string>
+    <string name="auto_backup_empty">Attivo · La prima copia verrà creata quando ci saranno dati da salvare.</string>
+    <string name="auto_backup_error">Operazione non riuscita. Verifica la cartella oppure scegline un’altra.</string>
+    <string name="auto_backup_password_storage">La password viene custodita cifrata sul telefono per consentire il backup ad app chiusa. Conservala per ripristinare le copie.</string>
+</resources>

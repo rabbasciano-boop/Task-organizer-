@@ -11,19 +11,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,10 +39,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -61,7 +60,10 @@ internal fun BackupScreen(
     onCreateExport: (String, CharArray, String) -> Unit,
     takeExportPassword: () -> CharArray?,
     onExportUriHandled: () -> Unit,
-    onExportSucceeded: suspend () -> Boolean = { true },
+    onExportSucceeded: suspend (BackupCopySource) -> Boolean = { true },
+    automaticBackupProfile: String? = null,
+    lastVerifiedAt: Long? = null,
+    lastVerifiedSource: BackupCopySource? = null,
     onImported: (TaskArchive, (Result<ArchiveRestoreOutcome>) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
@@ -76,7 +78,10 @@ internal fun BackupScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var exportResult by remember { mutableStateOf<String?>(null) }
     var showTransferHelp by remember { mutableStateOf(false) }
-    var backupDestination by remember { mutableStateOf<String?>(null) }
+    var activeSection by rememberSaveable { mutableStateOf<String?>(null) }
+    var manualDestination by rememberSaveable { mutableStateOf<String?>(null) }
+    var showBrowserGuidance by rememberSaveable { mutableStateOf(false) }
+    var selectedImportName by remember { mutableStateOf<String?>(null) }
     var browserAfterSave by rememberSaveable { mutableStateOf(false) }
     var showDriveBrowser by rememberSaveable { mutableStateOf(false) }
     var awaitingDriveConfirmation by rememberSaveable { mutableStateOf(false) }
@@ -88,18 +93,21 @@ internal fun BackupScreen(
     LaunchedEffect(importUriKey) {
         val uri = importUriKey?.let(Uri::parse) ?: return@LaunchedEffect
         selectedImportUri = importUriKey
+        activeSection = "restore"
         working = true
         val result = withContext(Dispatchers.IO) {
             runCatching {
-                context.contentResolver.openInputStream(uri)?.use(::readBackupBytes)
+                val bytes = context.contentResolver.openInputStream(uri)?.use(::readBackupBytes)
                     ?: error(resources.getString(R.string.backup_file_read_error))
+                bytes to backupDisplayName(context, uri)
             }
         }
         working = false
-        result.onSuccess {
-            importedBytes = it
+        result.onSuccess { (bytes, name) ->
+            importedBytes = bytes
+            selectedImportName = name
             importPassword = ""
-            message = resources.getString(R.string.backup_message_file_selezionato_inserisci_la_password_del_ba)
+            message = null
         }.onFailure {
             importedBytes = null
             selectedImportUri = null
@@ -154,12 +162,14 @@ internal fun BackupScreen(
             exportConfirmation = ""
             val name = displayName ?: resources.getString(R.string.backup_name_unavailable)
             val location = providerName ?: resources.getString(R.string.backup_location_selected)
-            val reminderMessage = if (onExportSucceeded()) {
+            val reminderMessage = if (onExportSucceeded(BackupCopySource.MANUAL)) {
                 resources.getString(R.string.backup_verified_success)
             } else {
                 resources.getString(R.string.backup_saved_reminder_not_recorded)
             }
             exportResult = resources.getString(R.string.backup_verified_details, reminderMessage, name, location)
+            manualDestination = null
+            activeSection = null
             showDriveBrowser = browserAfterSave
             browserAfterSave = false
         }.onFailure { error ->
@@ -169,230 +179,199 @@ internal fun BackupScreen(
         onExportUriHandled()
     }
 
+    fun saveOnPhone(openDriveAfterwards: Boolean) {
+        browserAfterSave = openDriveAfterwards
+        onCreateExport("task-organizer-backup-${LocalDate.now()}.tob", exportPassword.toCharArray(), "phone")
+        exportPassword = ""
+        exportConfirmation = ""
+    }
+
+    fun saveOnDrive() {
+        if (!driveCanReceiveBackup(context)) {
+            showBrowserGuidance = true
+            return
+        }
+        val password = exportPassword.toCharArray()
+        val expectedProfile = LocalProfiles.currentId()
+        working = true
+        scope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { runCatching { prepareDriveBackup(context, store, password) } }
+            } finally { password.fill('\u0000') }
+            working = false
+            result.onSuccess { uri ->
+                if (!LocalProfiles.mayAccess(expectedProfile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) {
+                    exportResult = resources.getString(R.string.profile_export_interrupted)
+                } else {
+                    runCatching { context.startActivity(driveBackupIntent(uri)) }
+                        .onSuccess {
+                            exportPassword = ""
+                            exportConfirmation = ""
+                            manualDestination = null
+                            activeSection = null
+                            driveConfirmProfile = expectedProfile
+                            awaitingDriveConfirmation = true
+                        }
+                        .onFailure { exportResult = resources.getString(R.string.backup_drive_share_failed) }
+                }
+            }.onFailure { exportResult = resources.getString(R.string.backup_drive_share_failed) }
+        }
+    }
+
+    fun restoreSelectedBackup() {
+        val data = importedBytes ?: return
+        val password = importPassword.toCharArray()
+        working = true
+        scope.launch {
+            val decoded = try {
+                withContext(Dispatchers.IO) { runCatching { store.decodePasswordProtectedBackup(data, password) } }
+            } finally { password.fill('\u0000') }
+            decoded.onSuccess { archive ->
+                importPassword = ""
+                importedBytes = null
+                selectedImportUri = null
+                selectedImportName = null
+                onImported(archive) { applied ->
+                    working = false
+                    message = resources.getString(
+                        when {
+                            applied.isFailure -> R.string.backup_restore_error
+                            applied.getOrThrow().safetyCopyCreated -> R.string.backup_restored_safety_copy
+                            else -> R.string.backup_restored_success
+                        }
+                    )
+                }
+            }.onFailure {
+                working = false
+                message = resources.getString(R.string.backup_message_password_errata_oppure_backup_non_valido_i_da)
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().organizerBackground()) {
         PageColumn(safeBottom = true, safeTop = true) {
-            TextButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) { Text(stringResource(R.string.backup_torna_alle_opzioni), color = Gold) }
-            Text(stringResource(R.string.backup_backup_cifrato), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.backup_simple_intro), color = SoftText)
-            TextButton(onClick = { showTransferHelp = true }) { Text(stringResource(R.string.backup_change_phone_help), color = Gold) }
-            exportResult?.takeUnless { awaitingDriveConfirmation }?.let { result ->
-                Card(colors = CardDefaults.cardColors(containerColor = CardBlueLight), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(result, color = MainText, modifier = Modifier.padding(16.dp))
+            Column {
+                TextButton(onClick = onBack, enabled = !working) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = null, tint = Gold)
+                        Text(stringResource(R.string.backup_overview_back), color = Gold)
+                    }
                 }
+                Text(stringResource(R.string.backup_backup_cifrato), color = MainText, style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
             }
-            if (showDriveBrowser) {
-                OutlinedButton(onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://drive.google.com/drive/my-drive"))) }
-                        .onFailure { exportResult = resources.getString(R.string.backup_drive_browser_failed) }
-                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_drive_open_browser), color = Gold) }
-            }
+            BackupStatusCard(lastVerifiedAt, lastVerifiedSource)
             if (awaitingDriveConfirmation) {
                 DriveConfirmationCard(onConfirm = {
                     scope.launch {
-                        val recorded = if (LocalProfiles.mayAccess(driveConfirmProfile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) onExportSucceeded() else false
+                        val recorded = LocalProfiles.mayAccess(driveConfirmProfile, LocalProfiles.currentId(), LocalProfiles.isSwitching()) &&
+                            onExportSucceeded(BackupCopySource.DRIVE)
                         awaitingDriveConfirmation = false
                         driveConfirmProfile = null
                         exportResult = resources.getString(if (recorded) R.string.backup_drive_confirmed else R.string.backup_saved_reminder_not_recorded)
                     }
                 })
             }
-
-            Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-              Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.backup_crea_una_copia), color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            OutlinedTextField(
-                value = exportPassword,
-                onValueChange = { exportPassword = it },
-                label = { Text(stringResource(R.string.backup_password_del_backup)) },
-                placeholder = { Text(stringResource(R.string.backup_password_min_hint)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                colors = editorFieldColors(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = exportConfirmation,
-                onValueChange = { exportConfirmation = it },
-                label = { Text(stringResource(R.string.backup_ripeti_la_password)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                colors = editorFieldColors(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (exportConfirmation.isNotEmpty() && exportConfirmation != exportPassword) {
-                Text(stringResource(R.string.backup_passwords_differ), color = Danger, fontSize = 12.sp)
+            exportResult?.let {
+                Card(colors = CardDefaults.cardColors(containerColor = CardBlueLight), shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+                    Text(it, color = MainText, modifier = Modifier.padding(14.dp))
+                }
             }
-            Text(stringResource(R.string.backup_password_no_recovery), color = MainText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Button(
-                onClick = {
-                    when {
-                        exportPassword.length < MIN_NEW_BACKUP_PASSWORD_LENGTH -> message = resources.getString(R.string.backup_message_password_too_short)
-                        exportPassword != exportConfirmation -> message = resources.getString(R.string.backup_message_le_due_password_non_coincidono)
-                        else -> {
+            if (showDriveBrowser) {
+                BackupActionButton(stringResource(R.string.backup_drive_open_browser), onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://drive.google.com/drive/my-drive"))) }
+                        .onFailure { exportResult = resources.getString(R.string.backup_drive_browser_failed) }
+                })
+            }
+            BackupActionCard(R.drawable.ic_download, R.string.backup_overview_create, stringResource(R.string.backup_overview_create_description)) {
+                if (activeSection == "manual") {
+                    HorizontalDivider(color = Gold.copy(alpha = 0.18f))
+                    if (manualDestination == null) {
+                        BackupDestinationChoices(enabled = !working) { destination ->
                             exportResult = null
                             showDriveBrowser = false
-                            awaitingDriveConfirmation = false
-                            driveConfirmProfile = null
-                            browserAfterSave = false
-                            backupDestination = "choose"
+                            manualDestination = destination
                         }
+                    } else {
+                        val drive = manualDestination == "cloud"
+                        Text(stringResource(if (drive) R.string.backup_destination_cloud else R.string.backup_destination_phone), color = MainText, fontWeight = FontWeight.SemiBold)
+                        BackupPasswordField(exportPassword, { exportPassword = it }, showMinimum = true, modifier = Modifier.testTag("backup_export_password"))
+                        BackupPasswordField(exportConfirmation, { exportConfirmation = it }, confirm = true, modifier = Modifier.testTag("backup_export_confirmation"))
+                        if (exportConfirmation.isNotEmpty() && exportConfirmation != exportPassword) {
+                            Text(stringResource(R.string.backup_passwords_differ), color = Danger, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text(stringResource(R.string.backup_password_no_recovery), color = SoftText, style = MaterialTheme.typography.bodySmall)
+                        BackupActionButton(stringResource(if (drive) R.string.backup_overview_drive_continue else R.string.backup_overview_phone_continue),
+                            onClick = { if (drive) saveOnDrive() else saveOnPhone(false) },
+                            enabled = !working && exportPassword.length >= MIN_NEW_BACKUP_PASSWORD_LENGTH && exportPassword == exportConfirmation, primary = true)
                     }
-                },
-                enabled = !working && exportPassword.length >= MIN_NEW_BACKUP_PASSWORD_LENGTH && exportPassword == exportConfirmation,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-            ) { Text(stringResource(R.string.backup_choose_location_button), fontWeight = FontWeight.Bold) }
-              }
+                    TextButton(onClick = {
+                        if (manualDestination == null) activeSection = null
+                        manualDestination = null
+                        exportPassword = ""
+                        exportConfirmation = ""
+                    }, enabled = !working) { Text(stringResource(R.string.cancel), color = Gold) }
+                } else {
+                    BackupActionButton(stringResource(R.string.backup_choose_location_button), onClick = { activeSection = "manual" },
+                        modifier = Modifier.testTag("backup_create_copy"), enabled = !working, primary = true)
+                }
             }
 
-            Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
-              Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.backup_ripristina_una_copia), color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.backup_restore_short), color = SoftText, fontSize = 13.sp)
-            OutlinedButton(
-                onClick = onChooseImport,
-                enabled = !working,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(16.dp)
-            ) { Text(stringResource(R.string.backup_scegli_il_backup_da_ripristinare), color = Gold, fontWeight = FontWeight.Bold) }
-            if (importedBytes != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = CardBlueLight),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.backup_backup_selezionato), color = MainText, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.backup_inserisci_la_password_scelta_al_momento_della), color = SoftText, fontSize = 13.sp)
-                    }
-                }
-                OutlinedTextField(
-                    value = importPassword,
-                    onValueChange = { importPassword = it },
-                    label = { Text(stringResource(R.string.backup_password_del_backup)) },
-                    placeholder = { Text(stringResource(R.string.backup_la_password_scelta_durante_la_creazione)) },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    colors = editorFieldColors(),
-                    modifier = Modifier.fillMaxWidth().testTag("backup_import_password")
-                )
-                Text(
-                    text = if (importPassword.length < 8) {
-                        stringResource(R.string.backup_import_password_length, importPassword.length)
-                    } else {
-                        stringResource(R.string.backup_import_password_ready)
-                    },
-                    color = if (importPassword.length < 8) SoftText else Success,
-                    fontSize = 12.sp
-                )
-                Button(
+            BackupActionCard(R.drawable.ic_backup_restore, R.string.backup_overview_restore, stringResource(R.string.backup_restore_short)) {
+                val hasSelection = selectedImportUri != null
+                BackupActionButton(stringResource(if (hasSelection) R.string.backup_overview_change_file else R.string.backup_overview_choose_file),
                     onClick = {
-                        val data = importedBytes
-                        if (importPassword.length < 8 || data == null) {
-                            message = resources.getString(R.string.backup_message_inserisci_la_password_usata_per_creare_il_bac)
-                        } else {
-                            working = true
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        val passwordChars = importPassword.toCharArray()
-                                        try {
-                                            store.decodePasswordProtectedBackup(data, passwordChars)
-                                        } finally {
-                                            passwordChars.fill('\u0000')
-                                        }
-                                    }
-                                }
-                                result.onSuccess { archive ->
-                                    importPassword = ""
-                                    importedBytes = null
-                                    selectedImportUri = null
-                                    onImported(archive) { applied ->
-                                        working = false
-                                        message = if (applied.isSuccess) {
-                                            if (applied.getOrThrow().safetyCopyCreated) {
-                                                resources.getString(R.string.backup_restored_safety_copy)
-                                            } else {
-                                                resources.getString(R.string.backup_restored_success)
-                                            }
-                                        } else {
-                                            resources.getString(R.string.backup_restore_error)
-                                        }
-                                    }
-                                }.onFailure {
-                                    working = false
-                                    message = resources.getString(R.string.backup_message_password_errata_oppure_backup_non_valido_i_da)
-                                }
-                            }
-                        }
-                    },
-                    enabled = !working && importPassword.length >= 8,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Danger, contentColor = MainText)
-                ) { Text(stringResource(R.string.backup_ripristina_e_sostituisci_i_dati), fontWeight = FontWeight.Bold) }
-            }
-              }
+                        activeSection = "restore"
+                        exportPassword = ""
+                        exportConfirmation = ""
+                        manualDestination = null
+                        onChooseImport()
+                    }, enabled = !working)
+                if (activeSection == "restore" && importedBytes != null) {
+                    HorizontalDivider(color = Gold.copy(alpha = 0.18f))
+                    Text(selectedImportName ?: stringResource(R.string.backup_backup_selezionato), color = MainText, fontWeight = FontWeight.SemiBold)
+                    BackupPasswordField(importPassword, { importPassword = it }, modifier = Modifier.testTag("backup_import_password"))
+                    Text(stringResource(R.string.backup_inserisci_la_password_scelta_al_momento_della), color = SoftText, style = MaterialTheme.typography.bodySmall)
+                    BackupActionButton(stringResource(R.string.backup_ripristina_e_sostituisci_i_dati), ::restoreSelectedBackup,
+                    enabled = !working && importPassword.length >= MIN_BACKUP_PASSWORD_LENGTH)
+                }
+                if (activeSection == "restore") message?.let {
+                    Text(it, color = MainText, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
             }
             if (working) CircularProgressIndicator(color = Gold, modifier = Modifier.align(Alignment.CenterHorizontally))
-            message?.let { Text(it, color = SoftText, fontSize = 13.sp) }
+            if (automaticBackupProfile != null && AutomaticBackup.hasAccess(context)) {
+                key(automaticBackupProfile) {
+                    AutomaticBackupCard(automaticBackupProfile, expanded = activeSection == "auto", enabled = !working, onExpandedChange = { expanded ->
+                        activeSection = if (expanded) "auto" else null
+                        manualDestination = null
+                        exportPassword = ""
+                        exportConfirmation = ""
+                    })
+                }
+            }
+            Column {
+                TextButton(onClick = { showTransferHelp = !showTransferHelp }) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Icon(painterResource(R.drawable.ic_backup_help), contentDescription = null, tint = Gold)
+                        Text(stringResource(R.string.backup_change_phone_help), color = Gold)
+                    }
+                }
+                if (showTransferHelp) Text(stringResource(R.string.backup_change_phone_steps), color = SoftText,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 12.dp))
+            }
         }
     }
-    if (showTransferHelp) {
-        AlertDialog(
-            onDismissRequest = { showTransferHelp = false },
-            title = { Text(stringResource(R.string.backup_change_phone_help)) },
-            text = { Text(stringResource(R.string.backup_change_phone_steps)) },
-            confirmButton = { TextButton(onClick = { showTransferHelp = false }) { Text(stringResource(R.string.backup_help_close)) } }
-        )
-    }
-    backupDestination?.let { destination ->
+    if (showBrowserGuidance) {
         BackupDestinationDialog(
-            destination = destination,
-            onSelect = {
-                if (it == "phone") {
-                    backupDestination = null
-                    browserAfterSave = false
-                    onCreateExport("task-organizer-backup-${LocalDate.now()}.tob", exportPassword.toCharArray(), "phone")
-                } else if (it == "cloud" && driveCanReceiveBackup(context)) {
-                    backupDestination = null
-                    val password = exportPassword.toCharArray()
-                    val expectedProfile = LocalProfiles.currentId()
-                    working = true
-                    scope.launch {
-                        val result = try {
-                            withContext(Dispatchers.IO) { runCatching { prepareDriveBackup(context, store, password) } }
-                        } finally { password.fill('\u0000') }
-                        working = false
-                        result.onSuccess { uri ->
-                            if (!LocalProfiles.mayAccess(expectedProfile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) {
-                                exportResult = resources.getString(R.string.profile_export_interrupted)
-                            } else {
-                                runCatching { context.startActivity(driveBackupIntent(uri)) }
-                                    .onSuccess {
-                                        exportPassword = ""
-                                        exportConfirmation = ""
-                                        driveConfirmProfile = expectedProfile
-                                        awaitingDriveConfirmation = true
-                                        exportResult = resources.getString(R.string.backup_drive_share_ready)
-                                    }
-                                    .onFailure { exportResult = resources.getString(R.string.backup_drive_share_failed) }
-                            }
-                        }.onFailure { exportResult = resources.getString(R.string.backup_drive_share_failed) }
-                    }
-                } else if (it == "cloud") {
-                    backupDestination = "browser"
-                } else backupDestination = it
-            },
-            onDismiss = { backupDestination = null },
+            destination = "browser",
+            onSelect = { showBrowserGuidance = false },
+            onDismiss = { showBrowserGuidance = false },
             onOpenPicker = {
-                backupDestination = null
-                browserAfterSave = destination == "browser"
-                onCreateExport("task-organizer-backup-${LocalDate.now()}.tob", exportPassword.toCharArray(), "phone")
+                showBrowserGuidance = false
+                if (exportPassword.length >= MIN_NEW_BACKUP_PASSWORD_LENGTH && exportPassword == exportConfirmation) saveOnPhone(true)
             }
         )
     }
@@ -412,12 +391,7 @@ internal fun BackupDestinationDialog(
             if (destination == "choose") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.backup_destination_explanation))
-                    Button(onClick = { onSelect("phone") }, modifier = Modifier.fillMaxWidth().testTag("backup_destination_phone")) {
-                        Text(stringResource(R.string.backup_destination_phone))
-                    }
-                    OutlinedButton(onClick = { onSelect("cloud") }, modifier = Modifier.fillMaxWidth().testTag("backup_destination_cloud")) {
-                        Text(stringResource(R.string.backup_destination_cloud))
-                    }
+                    BackupDestinationChoices(onSelect = onSelect)
                 }
             } else {
                 Text(stringResource(if (destination == "browser") R.string.backup_drive_browser_steps else R.string.backup_destination_cloud_steps), modifier = Modifier.testTag("backup_destination_guidance"))

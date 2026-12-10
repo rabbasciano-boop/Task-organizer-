@@ -224,12 +224,21 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
     }
 
     /**
-     * Creates a portable encrypted copy of organizer data. The password is never stored and the
-     * local Keystore key, PIN, profile and sign-in state are deliberately excluded.
+     * Creates a portable encrypted copy of organizer data. The export never contains the
+     * password, local Keystore key, PIN, profile or sign-in state.
      */
     fun exportPasswordProtectedBackup(password: CharArray): ByteArray = synchronized(archiveLock) {
         require(password.size >= MIN_NEW_BACKUP_PASSWORD_LENGTH) { appContext.getString(R.string.store_backup_new_password_short) }
+        encodePasswordProtectedBackup(loadUnlocked(), password)
+    }
+
+    internal fun exportAutomaticBackup(password: CharArray): ByteArray? = synchronized(archiveLock) {
+        require(password.size >= MIN_NEW_BACKUP_PASSWORD_LENGTH) { appContext.getString(R.string.store_backup_new_password_short) }
         val archive = loadUnlocked()
+        if (hasDataToBackUp(archive)) encodePasswordProtectedBackup(archive, password) else null
+    }
+
+    private fun encodePasswordProtectedBackup(archive: TaskArchive, password: CharArray): ByteArray {
         val salt = ByteArray(BACKUP_SALT_SIZE).also(SecureRandom()::nextBytes)
         val iv = ByteArray(BACKUP_IV_SIZE).also(SecureRandom()::nextBytes)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -237,7 +246,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         val encrypted = cipher.doFinal(
             encode(archive)
         )
-        ByteArrayOutputStream().use { output ->
+        return ByteArrayOutputStream().use { output ->
             output.write(BACKUP_MAGIC)
             output.write(BACKUP_VERSION)
             output.write(salt.size)
@@ -660,7 +669,6 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         const val KEY_ALIAS = "task_organizer_local_key"
         const val RECOVERY_PREFIX = "task-organizer-unreadable-"
         const val TRASH_RETENTION_MILLIS = 30L * 24 * 60 * 60 * 1000
-        const val MIN_BACKUP_PASSWORD_LENGTH = 8
         const val BACKUP_VERSION = 2
         const val BACKUP_SALT_SIZE = 32
         const val BACKUP_IV_SIZE = 12
@@ -673,3 +681,4 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
 
 /** NIST SP 800-63B-4 minimum for a password that alone protects data from offline guessing. */
 internal const val MIN_NEW_BACKUP_PASSWORD_LENGTH = 15
+internal const val MIN_BACKUP_PASSWORD_LENGTH = 8

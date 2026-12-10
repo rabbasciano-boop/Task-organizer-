@@ -1,0 +1,20 @@
+<resources>
+    <string name="backup_overview_last_copy">Ultima copia verificata</string>
+    <string name="backup_overview_no_copy">Nessuna copia verificata</string>
+    <string name="backup_overview_manual_source">Backup manuale</string>
+    <string name="backup_overview_drive_source">Confermata su Google Drive</string>
+    <string name="backup_overview_automatic_source">Backup automatico · Sul telefono</string>
+    <string name="backup_overview_create">Crea una copia</string>
+    <string name="backup_overview_create_description">Salvala sul telefono o su Google Drive.</string>
+    <string name="backup_overview_restore">Ripristina una copia</string>
+    <string name="backup_overview_choose_file">Scegli file di backup</string>
+    <string name="backup_overview_change_file">Cambia file</string>
+    <string name="backup_overview_phone_continue">Scegli cartella e salva</string>
+    <string name="backup_overview_drive_continue">Continua su Google Drive</string>
+    <string name="backup_overview_pro">Pro</string>
+    <string name="backup_overview_automatic">Backup automatico</string>
+    <string name="backup_overview_automatic_off">Disattivato · Una copia sul telefono ogni settimana</string>
+    <string name="backup_overview_configure">Configura backup automatico</string>
+    <string name="backup_overview_manage">Gestisci backup automatico</string>
+    <string name="backup_overview_back">Torna ad Account</string>
+</resources>

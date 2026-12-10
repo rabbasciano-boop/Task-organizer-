@@ -4,7 +4,13 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
 import android.content.Intent
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 import com.example.taskorganizer.ui.theme.TaskOrganizerTheme
@@ -20,6 +26,37 @@ import org.junit.Test
 
 class BackupReminderExportTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun manualCopyAsksForDestinationBeforePassword() = withStore { store, _ ->
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var exportRequested = false
+        compose.setContent {
+            TaskOrganizerTheme(OrganizerTheme.AURORA_NORDIC) {
+                BackupScreen(
+                    store = store, onBack = {}, pendingImportUri = null, onChooseImport = {}, onImportUriHandled = {},
+                    pendingExportUri = null, onCreateExport = { _, password, destination ->
+                        try {
+                            assertEquals("phone", destination)
+                            assertTrue(password.contentEquals("password-di-prova".toCharArray()))
+                            exportRequested = true
+                        } finally { password.fill('\u0000') }
+                    }, takeExportPassword = { null }, onExportUriHandled = {}, onImported = { _, _ -> }
+                )
+            }
+        }
+        val password = compose.onNodeWithTag("backup_export_password")
+        val confirmation = compose.onNodeWithTag("backup_export_confirmation")
+        password.assertDoesNotExist()
+        compose.onNodeWithTag("backup_create_copy").performScrollTo().performClick()
+        confirmation.assertDoesNotExist()
+        compose.onNodeWithTag("backup_destination_phone").performScrollTo().performClick()
+        val save = compose.onNodeWithText(context.getString(R.string.backup_overview_phone_continue))
+        save.performScrollTo().assertIsNotEnabled()
+        password.performScrollTo().performTextInput("password-di-prova")
+        confirmation.performScrollTo().performTextInput("password-di-prova")
+        save.performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(exportRequested) }
+    }
 
     @Test fun successfulExportRecordsOnlyAfterFileIsWritten() = withStore { store, root ->
         val output = File(root, "test-backup.tob")

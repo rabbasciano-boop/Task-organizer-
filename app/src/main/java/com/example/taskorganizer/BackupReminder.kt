@@ -15,6 +15,8 @@ internal const val BACKUP_REMINDER_PERIOD = 14L * 24 * 60 * 60 * 1000
 internal const val BACKUP_CARD_SNOOZE = 7L * 24 * 60 * 60 * 1000
 internal const val BACKUP_MIN_TASKS = 10
 internal const val LAST_BACKUP_AT = "backup_last_export_at"
+internal const val LAST_BACKUP_SOURCE = "backup_last_export_source"
+internal enum class BackupCopySource { MANUAL, DRIVE, AUTOMATIC }
 internal const val BACKUP_CARD_SNOOZED_UNTIL = "backup_card_snoozed_until"
 private const val BASELINE = "backup_reminder_baseline"
 private const val LAST_NOTICE = "backup_reminder_last_notice"
@@ -91,9 +93,10 @@ internal object BackupReminder {
         }
     }
 
-    @Synchronized fun markBackup(context: Context, profile: String, now: Long = System.currentTimeMillis()) {
+    @Synchronized fun markBackup(context: Context, profile: String, now: Long, source: BackupCopySource) {
         val prefs = prefs(context, profile)
-        check(prefs.edit().putLong(LAST_BACKUP_AT, now).putLong(BASELINE, now).remove(LAST_NOTICE).remove(BACKUP_CARD_SNOOZED_UNTIL).commit())
+        check(prefs.edit().putLong(LAST_BACKUP_AT, now).putString(LAST_BACKUP_SOURCE, source.name)
+            .putLong(BASELINE, now).remove(LAST_NOTICE).remove(BACKUP_CARD_SNOOZED_UNTIL).commit())
         runCatching { cancel(context, profile); schedule(context, profile, now) }
             .onFailure { Log.e("BackupReminder", "Could not schedule next backup reminder", it) }
     }
