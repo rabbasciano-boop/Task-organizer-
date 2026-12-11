@@ -12,19 +12,21 @@ internal data class TaskPostponement(val original: OrganizerTask, val postponed:
     }
 
     companion object {
-        fun canPostpone(task: OrganizerTask, today: LocalDate): Boolean {
-            if (task.completed || task.deletedAt != 0L) return false
+        fun canPostpone(task: OrganizerTask): Boolean = dateToPostpone(task) != null
+
+        private fun dateToPostpone(task: OrganizerTask): LocalDate? {
+            if (task.completed || task.deletedAt != 0L) return null
             return try {
-                !LocalDate.parse(task.date).isAfter(today)
+                LocalDate.parse(task.date).takeUnless { it == LocalDate.MAX }
             } catch (_: DateTimeParseException) {
-                false
+                null
             }
         }
 
         fun create(task: OrganizerTask, today: LocalDate): TaskPostponement? {
-            if (!canPostpone(task, today)) return null
+            val date = dateToPostpone(task) ?: return null
             val postponed = task.copy(
-                date = today.plusDays(1).toString(),
+                date = maxOf(date, today).plusDays(1).toString(),
                 subtasks = task.subtasks.filterNot { it.done }
             )
             return TaskPostponement(task, postponed)

@@ -206,10 +206,12 @@
     <string name="home_task_trashed">Attività spostata nel Cestino</string>
     <string name="home_undo">Annulla</string>
     <string name="task_postpone_tomorrow">Rimanda a domani</string>
+    <string name="task_postpone_one_day">Rimanda di un giorno</string>
     <string name="task_postponed_tomorrow">Attività rimandata a domani</string>
+    <string name="task_postponed_one_day">Attività rimandata di un giorno</string>
     <plurals name="task_postponed_steps_removed">
-        <item quantity="one">Rimandata a domani. Rimosso %d passaggio completato.</item>
-        <item quantity="other">Rimandata a domani. Rimossi %d passaggi completati.</item>
+        <item quantity="one">Attività rimandata. Rimosso %d passaggio completato.</item>
+        <item quantity="other">Attività rimandata. Rimossi %d passaggi completati.</item>
     </plurals>
     <string name="task_postponed_reminder_failed">Attività rimandata. Impossibile aggiornare il promemoria.</string>
     <string name="task_postpone_failed">Impossibile rimandare l’attività.</string>

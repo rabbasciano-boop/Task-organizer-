@@ -103,10 +103,12 @@
     <string name="home_task_trashed">Task moved to Trash</string>
     <string name="home_undo">Undo</string>
     <string name="task_postpone_tomorrow">Move to tomorrow</string>
+    <string name="task_postpone_one_day">Move by one day</string>
     <string name="task_postponed_tomorrow">Task moved to tomorrow</string>
+    <string name="task_postponed_one_day">Task moved by one day</string>
     <plurals name="task_postponed_steps_removed">
-        <item quantity="one">Moved to tomorrow. Removed %d completed step.</item>
-        <item quantity="other">Moved to tomorrow. Removed %d completed steps.</item>
+        <item quantity="one">Task moved. Removed %d completed step.</item>
+        <item quantity="other">Task moved. Removed %d completed steps.</item>
     </plurals>
     <string name="task_postponed_reminder_failed">Task moved. Couldn’t update the reminder.</string>
     <string name="task_postpone_failed">Couldn’t move the task to tomorrow.</string>

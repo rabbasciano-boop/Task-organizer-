@@ -64,6 +64,7 @@ fun HomeAgendaTaskCard(
     onDelete: () -> Unit,
     onEdit: () -> Unit,
     onPostpone: (() -> Unit)? = null,
+    postponeByOneDay: Boolean = false,
     onToggleSubtask: (String, Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -180,7 +181,7 @@ fun HomeAgendaTaskCard(
                     ) {
                         Icon(painterResource(R.drawable.ic_nav_calendar), contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.task_postpone_tomorrow))
+                        Text(stringResource(if (postponeByOneDay) R.string.task_postpone_one_day else R.string.task_postpone_tomorrow))
                     }
                 }
                 TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) {

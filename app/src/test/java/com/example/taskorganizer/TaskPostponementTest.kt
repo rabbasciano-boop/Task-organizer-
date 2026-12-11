@@ -26,11 +26,17 @@ class TaskPostponementTest {
         assertEquals(overdue.copy(date = "2027-01-01"), move.postponed)
     }
 
-    @Test fun completedTrashedInvalidAndFutureTasksCannotBeMoved() {
+    @Test fun taskCanBeMovedAgainFromItsNewDate() {
+        val firstMove = requireNotNull(TaskPostponement.create(task, today))
+        val secondMove = requireNotNull(TaskPostponement.create(firstMove.postponed, today))
+        assertEquals(firstMove.postponed.copy(date = "2027-01-02"), secondMove.postponed)
+        assertEquals(firstMove.postponed, secondMove.undo(secondMove.postponed))
+    }
+
+    @Test fun completedTrashedAndInvalidTasksCannotBeMoved() {
         assertNull(TaskPostponement.create(task.copy(completed = true), today))
         assertNull(TaskPostponement.create(task.copy(deletedAt = 1L), today))
         assertNull(TaskPostponement.create(task.copy(date = "invalid"), today))
-        assertNull(TaskPostponement.create(task.copy(date = "2027-01-01"), today))
     }
 
     @Test fun undoPreservesUnrelatedEditsAndRejectsAnEditedChecklist() {

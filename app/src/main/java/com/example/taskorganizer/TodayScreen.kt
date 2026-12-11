@@ -152,6 +152,7 @@ internal fun TodayScreen(
                 val message = when {
                     result == TaskDateChangeResult.SAVED_WITHOUT_REMINDER -> resources.getString(R.string.task_postponed_reminder_failed)
                     removedSteps > 0 -> resources.getQuantityString(R.plurals.task_postponed_steps_removed, removedSteps, removedSteps)
+                    postponement.original.date > currentDate.toString() -> resources.getString(R.string.task_postponed_one_day)
                     else -> resources.getString(R.string.task_postponed_tomorrow)
                 }
                 if (snackbar.showSnackbar(
@@ -305,9 +306,10 @@ internal fun TodayScreen(
                             onComplete = { onCompleteTask(task.id) },
                             onDelete = { onDeleteTask(task.id); deletedId = task.id },
                             onEdit = { onEdit(task) },
-                            onPostpone = if (onPostponeTask != null && TaskPostponement.canPostpone(task, currentDate)) {
+                            onPostpone = if (onPostponeTask != null && TaskPostponement.canPostpone(task)) {
                                 { postponeTask(task) }
                             } else null,
+                            postponeByOneDay = selectedDate.isAfter(currentDate),
                             onToggleSubtask = { stepId, checked -> onToggleSubtask(task.id, stepId, checked) }
                         )
                     }
