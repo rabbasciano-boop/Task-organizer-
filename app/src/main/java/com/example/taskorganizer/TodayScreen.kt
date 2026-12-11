@@ -75,7 +75,9 @@ internal fun TodayScreen(
     onOpenCalendar: () -> Unit,
     onOpenTimeLog: () -> Unit,
     onManageAccount: () -> Unit,
-    onOpenPrivacy: () -> Unit
+    onOpenPrivacy: () -> Unit,
+    onPostponeTask: ((String, (TaskPostponement?, TaskDateChangeResult) -> Unit) -> Unit)? = null,
+    onUndoTaskPostponement: (TaskPostponement, (TaskDateChangeResult) -> Unit) -> Unit = { _, _ -> }
 ) {
     val resources = LocalResources.current
     val quickExample = stringResource(R.string.first_steps_example)
@@ -138,6 +140,44 @@ internal fun TodayScreen(
         while (quickText.isNotBlank()) { delay(15_000); quickNow = LocalDateTime.now() }
     }
     val quickDraft = remember(quickText, quickNow, quickLocale) { quickText.takeIf { it.isNotBlank() }?.let { parseQuickTask(it, quickNow, quickLocale) } }
+    fun postponeTask(task: OrganizerTask) {
+        onPostponeTask?.invoke(task.id) { postponement, result ->
+            scope.launch {
+                if (postponement == null) {
+                    snackbar.showSnackbar(resources.getString(R.string.task_postpone_failed))
+                    return@launch
+                }
+                if (selectedDateValue == task.date) selectedDateValue = postponement.postponed.date
+                val removedSteps = postponement.original.subtasks.size - postponement.postponed.subtasks.size
+                val message = when {
+                    result == TaskDateChangeResult.SAVED_WITHOUT_REMINDER -> resources.getString(R.string.task_postponed_reminder_failed)
+                    removedSteps > 0 -> resources.getQuantityString(R.plurals.task_postponed_steps_removed, removedSteps, removedSteps)
+                    else -> resources.getString(R.string.task_postponed_tomorrow)
+                }
+                if (snackbar.showSnackbar(
+                        message,
+                        actionLabel = resources.getString(R.string.home_undo),
+                        duration = SnackbarDuration.Long
+                    ) == SnackbarResult.ActionPerformed
+                ) {
+                    onUndoTaskPostponement(postponement) { undoResult ->
+                        scope.launch {
+                            if (undoResult != TaskDateChangeResult.FAILED && selectedDateValue == postponement.postponed.date) {
+                                selectedDateValue = postponement.original.date
+                            }
+                            val undoMessage = when (undoResult) {
+                                TaskDateChangeResult.SAVED -> R.string.task_postpone_undone
+                                TaskDateChangeResult.SAVED_WITHOUT_REMINDER -> R.string.task_postpone_undone_reminder_failed
+                                TaskDateChangeResult.FAILED -> R.string.task_postpone_undo_failed
+                            }
+                            snackbar.showSnackbar(resources.getString(undoMessage))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fun saveQuickTask(reminderMinutesBefore: Int = 15) {
         if (quickText.isBlank() || quickSaving) return
         val textAtSubmit = quickText
@@ -259,7 +299,17 @@ internal fun TodayScreen(
                     }
                     if (visibleTasks.isEmpty()) item { EmptyState(stringResource(R.string.home_empty_date), stringResource(if (filter == "completed") R.string.home_empty_completed else R.string.home_empty_planned)) }
                     else items(visibleTasks, key = { it.id }) { task ->
-                        HomeAgendaTaskCard(task, { onToggleTask(task.id) }, { onCompleteTask(task.id) }, { onDeleteTask(task.id); deletedId = task.id }, { onEdit(task) }, { stepId, checked -> onToggleSubtask(task.id, stepId, checked) })
+                        HomeAgendaTaskCard(
+                            task = task,
+                            onToggle = { onToggleTask(task.id) },
+                            onComplete = { onCompleteTask(task.id) },
+                            onDelete = { onDeleteTask(task.id); deletedId = task.id },
+                            onEdit = { onEdit(task) },
+                            onPostpone = if (onPostponeTask != null && TaskPostponement.canPostpone(task, currentDate)) {
+                                { postponeTask(task) }
+                            } else null,
+                            onToggleSubtask = { stepId, checked -> onToggleSubtask(task.id, stepId, checked) }
+                        )
                     }
                 }
             }

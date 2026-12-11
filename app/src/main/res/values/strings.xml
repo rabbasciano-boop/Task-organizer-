@@ -205,6 +205,17 @@
     <string name="home_card_description">%1$s, %2$s, %3$s, %4$s%5$s</string>
     <string name="home_task_trashed">Attività spostata nel Cestino</string>
     <string name="home_undo">Annulla</string>
+    <string name="task_postpone_tomorrow">Rimanda a domani</string>
+    <string name="task_postponed_tomorrow">Attività rimandata a domani</string>
+    <plurals name="task_postponed_steps_removed">
+        <item quantity="one">Rimandata a domani. Rimosso %d passaggio completato.</item>
+        <item quantity="other">Rimandata a domani. Rimossi %d passaggi completati.</item>
+    </plurals>
+    <string name="task_postponed_reminder_failed">Attività rimandata. Impossibile aggiornare il promemoria.</string>
+    <string name="task_postpone_failed">Impossibile rimandare l’attività.</string>
+    <string name="task_postpone_undone">Attività riportata alla data originale</string>
+    <string name="task_postpone_undone_reminder_failed">Data originale ripristinata. Impossibile aggiornare il promemoria.</string>
+    <string name="task_postpone_undo_failed">Impossibile annullare lo spostamento.</string>
     <string name="home_today_tasks">Attività di oggi</string>
     <string name="home_date_today">%1$s • Oggi</string>
     <string name="home_today_completion">Oggi: %1$d/%2$d completate</string>

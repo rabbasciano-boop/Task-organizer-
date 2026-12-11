@@ -13,11 +13,13 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -33,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -54,7 +57,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit, onToggleSubtask: (String, Boolean) -> Unit) {
+fun HomeAgendaTaskCard(
+    task: OrganizerTask,
+    onToggle: () -> Unit,
+    onComplete: () -> Unit,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit,
+    onPostpone: (() -> Unit)? = null,
+    onToggleSubtask: (String, Boolean) -> Unit
+) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val subtaskDescription = if (task.subtasks.isEmpty()) "" else ", " + resources.getString(R.string.subtasks_accessibility, task.subtasks.count { it.done }, task.subtasks.size)
@@ -151,9 +162,30 @@ fun HomeAgendaTaskCard(task: OrganizerTask, onToggle: () -> Unit, onComplete: ()
                 }
             }
         }
-        if (expanded) {
-            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) { Text(stringResource(R.string.task_cards_modifica), color = if (atelierCards || nordicCards || originalChampagne(task.cardColor)) titleColor else Gold) }
+        if (expanded && action == null) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+            ) {
+                if (onPostpone != null) {
+                    TextButton(
+                        onClick = onPostpone,
+                        modifier = Modifier.testTag("home_task_postpone"),
+                        colors = ButtonDefaults.textButtonColors(
+                            containerColor = titleColor.copy(alpha = 0.12f),
+                            contentColor = titleColor
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Icon(painterResource(R.drawable.ic_nav_calendar), contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.task_postpone_tomorrow))
+                    }
+                }
+                TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) {
+                    Text(stringResource(R.string.task_cards_modifica), color = if (atelierCards || nordicCards || originalChampagne(task.cardColor)) titleColor else Gold)
+                }
             }
         }
     }

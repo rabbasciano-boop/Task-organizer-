@@ -356,6 +356,48 @@ internal fun TaskOrganizerApp(
         })
     }
 
+    fun changeTaskDate(
+        taskId: String,
+        transform: (OrganizerTask) -> OrganizerTask?,
+        onFinished: (TaskDateChangeResult) -> Unit
+    ) {
+        var changedTask: OrganizerTask? = null
+        updateArchive(change = { disk ->
+            val index = disk.tasks.indexOfFirst { it.id == taskId }
+            if (index < 0) return@updateArchive disk
+            val updated = transform(disk.tasks[index]) ?: return@updateArchive disk
+            val seriesId = updated.seriesId
+            if (seriesId != null && disk.tasks.any { it.id != taskId && it.seriesId == seriesId && it.date == updated.date }) {
+                return@updateArchive disk
+            }
+            changedTask = updated
+            disk.copy(tasks = disk.tasks.toMutableList().also { it[index] = updated })
+        }, onFailure = { onFinished(TaskDateChangeResult.FAILED) }) {
+            val task = changedTask
+            if (task == null) {
+                onFinished(TaskDateChangeResult.FAILED)
+            } else {
+                val scheduled = withContext(Dispatchers.IO) {
+                    runCatching { TaskReminderScheduler.schedule(context, task, profileId) }.isSuccess
+                }
+                onFinished(if (scheduled) TaskDateChangeResult.SAVED else TaskDateChangeResult.SAVED_WITHOUT_REMINDER)
+            }
+        }
+    }
+
+    fun postponeTask(taskId: String, onFinished: (TaskPostponement?, TaskDateChangeResult) -> Unit) {
+        var postponement: TaskPostponement? = null
+        changeTaskDate(taskId, transform = { task ->
+            TaskPostponement.create(task, java.time.LocalDate.now()).also { postponement = it }?.postponed
+        }) { result ->
+            onFinished(postponement.takeUnless { result == TaskDateChangeResult.FAILED }, result)
+        }
+    }
+
+    fun undoTaskPostponement(postponement: TaskPostponement, onFinished: (TaskDateChangeResult) -> Unit) {
+        changeTaskDate(postponement.postponed.id, postponement::undo, onFinished)
+    }
+
     fun completeTaskById(taskId: String) {
         var becameCompleted = false
         updateArchive(change = { disk ->
@@ -621,6 +663,8 @@ internal fun TaskOrganizerApp(
                     onCompleteTask = ::completeTaskById,
                     onDeleteTask = ::deleteTaskById,
                     onRestoreTask = ::restoreTaskById,
+                    onPostponeTask = ::postponeTask,
+                    onUndoTaskPostponement = ::undoTaskPostponement,
                     onEdit = openEditTask,
                     onOpenActivities = { navigateToTab(1) },
                     onOpenLists = { navigateToTab(2) },

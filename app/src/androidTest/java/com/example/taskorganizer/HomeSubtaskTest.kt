@@ -41,4 +41,24 @@ class HomeSubtaskTest {
         compose.onNodeWithTag("home_step_edit", useUnmergedTree = true).performClick()
         compose.runOnIdle { assertTrue(editorOpened) }
     }
+
+    @Test fun editAndPostponeAreSeparateActionsOnAnExpandedCardWithoutSteps() {
+        val task = OrganizerTask(title = "Dentista", date = "2026-12-01")
+        var editorOpened = false
+        var postponed = false
+        compose.setContent {
+            TaskOrganizerTheme(OrganizerTheme.AURORA_NORDIC) {
+                HomeAgendaTaskCard(task, {}, {}, {}, { editorOpened = true }, onPostpone = { postponed = true }) { _, _ -> }
+            }
+        }
+        compose.onNodeWithTag("home_task_postpone", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Dentista", useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("home_task_postpone", useUnmergedTree = true).performClick()
+        compose.runOnIdle {
+            assertTrue(postponed)
+            assertFalse(editorOpened)
+        }
+        compose.onNodeWithTag("home_step_edit", useUnmergedTree = true).performClick()
+        compose.runOnIdle { assertTrue(editorOpened) }
+    }
 }
