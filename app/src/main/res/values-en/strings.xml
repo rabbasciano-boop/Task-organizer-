@@ -928,4 +928,36 @@
     <string name="guest_delete_local_title">Delete data from this phone?</string>
     <string name="guest_delete_local_description">Tasks, lists, work log and guest profile settings will be deleted. If no other profiles remain, the PIN and app settings are deleted too. Backups saved elsewhere will not be deleted.</string>
     <string name="guest_delete_local_confirm">Delete</string>
+    <string name="timelog_absence_mode">Time off</string>
+    <string name="timelog_absences">Absences</string>
+    <string name="timelog_absence_summary">Absences for this period</string>
+    <string name="timelog_absence_holiday">Vacation</string>
+    <string name="timelog_absence_leave">Leave</string>
+    <string name="timelog_absence_sick">Sick leave</string>
+    <string name="timelog_absence_other">Other</string>
+    <string name="timelog_absence_kind">Type</string>
+    <string name="timelog_absence_duration">Duration</string>
+    <string name="timelog_absence_days_unit">Days</string>
+    <string name="timelog_absence_hours_unit">Hours</string>
+    <string name="timelog_absence_from_day">From</string>
+    <string name="timelog_absence_to_day">To</string>
+    <string name="timelog_absence_from_time">Start time</string>
+    <string name="timelog_absence_to_time">End time</string>
+    <string name="timelog_absence_notes">Note (optional)</string>
+    <string name="timelog_absence_new">Record an absence</string>
+    <string name="timelog_absence_edit">Edit absence</string>
+    <string name="timelog_absence_edit_named">Edit absence: %1$s</string>
+    <string name="timelog_absence_save">Save absence</string>
+    <string name="timelog_absence_delete">Delete this absence?</string>
+    <string name="timelog_absence_empty">No absences for this period</string>
+    <string name="timelog_absence_bad_dates">Check the dates. The end date must be on or after the start date.</string>
+    <string name="timelog_absence_bad_hours">Check the times. The end time must be after the start time.</string>
+    <string name="timelog_absence_pick_date">Open calendar for %1$s</string>
+    <string name="timelog_absence_hour_range">%1$s · %2$s–%3$s</string>
+    <string name="timelog_absence_date_range">%1$s – %2$s</string>
+    <string name="timelog_absence_calendar_suffix">, absence recorded</string>
+    <plurals name="timelog_absence_day_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>

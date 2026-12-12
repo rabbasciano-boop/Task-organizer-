@@ -906,4 +906,36 @@
     <string name="guest_delete_local_title">Eliminare i dati dal telefono?</string>
     <string name="guest_delete_local_description">Verranno eliminati attività, liste, registro ore e impostazioni del profilo ospite. Se non restano altri profili, vengono eliminati anche il PIN e le impostazioni dell’app. I backup salvati altrove non verranno eliminati.</string>
     <string name="guest_delete_local_confirm">Elimina</string>
+    <string name="timelog_absence_mode">Assenza</string>
+    <string name="timelog_absences">Assenze</string>
+    <string name="timelog_absence_summary">Assenze nel periodo</string>
+    <string name="timelog_absence_holiday">Ferie</string>
+    <string name="timelog_absence_leave">Permesso</string>
+    <string name="timelog_absence_sick">Malattia</string>
+    <string name="timelog_absence_other">Altro</string>
+    <string name="timelog_absence_kind">Tipo</string>
+    <string name="timelog_absence_duration">Durata</string>
+    <string name="timelog_absence_days_unit">Giorni</string>
+    <string name="timelog_absence_hours_unit">Ore</string>
+    <string name="timelog_absence_from_day">Dal</string>
+    <string name="timelog_absence_to_day">Al</string>
+    <string name="timelog_absence_from_time">Dalle</string>
+    <string name="timelog_absence_to_time">Alle</string>
+    <string name="timelog_absence_notes">Nota (facoltativa)</string>
+    <string name="timelog_absence_new">Registra assenza</string>
+    <string name="timelog_absence_edit">Modifica assenza</string>
+    <string name="timelog_absence_edit_named">Modifica assenza: %1$s</string>
+    <string name="timelog_absence_save">Salva assenza</string>
+    <string name="timelog_absence_delete">Eliminare questa assenza?</string>
+    <string name="timelog_absence_empty">Nessuna assenza in questo periodo</string>
+    <string name="timelog_absence_bad_dates">Controlla le date. La data finale deve essere uguale o successiva a quella iniziale.</string>
+    <string name="timelog_absence_bad_hours">Controlla gli orari. L’ora di fine deve essere dopo l’inizio.</string>
+    <string name="timelog_absence_pick_date">Apri il calendario per il campo %1$s</string>
+    <string name="timelog_absence_hour_range">%1$s · %2$s–%3$s</string>
+    <string name="timelog_absence_date_range">%1$s – %2$s</string>
+    <string name="timelog_absence_calendar_suffix">, assenza registrata</string>
+    <plurals name="timelog_absence_day_count">
+        <item quantity="one">%d giorno</item>
+        <item quantity="other">%d giorni</item>
+    </plurals>
 </resources>

@@ -122,6 +122,7 @@ internal fun TaskOrganizerApp(
     val listItems = remember(archiveLoadResult) { mutableStateListOf<OrganizerListItem>().also { it.addAll(archive.listItems) } }
     val listGroups = remember(archiveLoadResult) { mutableStateListOf<OrganizerListGroup>().also { it.addAll(archive.listGroups) } }
     val workLogEntries = remember(archiveLoadResult) { mutableStateListOf<WorkLogEntry>().also { it.addAll(archive.workLogEntries) } }
+    var workAbsences by remember(archiveLoadResult) { mutableStateOf(archive.workAbsences) }
     var workLogSettings by remember(archiveLoadResult) { mutableStateOf(archive.workLogSettings) }
     var activeWorkTimerStartedAt by remember(archiveLoadResult) { mutableStateOf(archive.activeWorkTimerStartedAt) }
     var activeWorkTimerAutoStop by remember(archiveLoadResult) { mutableStateOf(archive.activeWorkTimerAutoStop) }
@@ -188,6 +189,7 @@ internal fun TaskOrganizerApp(
         listGroups.addAll(updated.listGroups)
         workLogEntries.clear()
         workLogEntries.addAll(updated.workLogEntries)
+        workAbsences = updated.workAbsences
         workLogSettings = updated.workLogSettings
         activeWorkTimerStartedAt = updated.activeWorkTimerStartedAt
         activeWorkTimerAutoStop = updated.activeWorkTimerAutoStop
@@ -494,6 +496,7 @@ internal fun TaskOrganizerApp(
                 listItems.clear()
                 listGroups.clear()
                 workLogEntries.clear()
+                workAbsences = emptyList()
                 workLogSettings = WorkLogSettings()
                 activeWorkTimerStartedAt = null
                 activeWorkTimerAutoStop = null
@@ -694,6 +697,20 @@ internal fun TaskOrganizerApp(
                 OrganizerScreen.TimeLog -> TimeLogScreen(
                     profileId = profileId,
                     entries = workLogEntries.toList(),
+                    absences = workAbsences,
+                    onSaveAbsence = { absence, onFinished ->
+                        updateArchive(change = { disk ->
+                            val index = disk.workAbsences.indexOfFirst { it.id == absence.id }
+                            val updated = if (index >= 0) disk.workAbsences.toMutableList().also { it[index] = absence }
+                            else disk.workAbsences + absence
+                            disk.copy(workAbsences = updated)
+                        }, onFailure = { onFinished(false) }) { onFinished(true) }
+                    },
+                    onDeleteAbsence = { id, onFinished ->
+                        updateArchive(change = { disk ->
+                            disk.copy(workAbsences = disk.workAbsences.filterNot { it.id == id })
+                        }, onFailure = { onFinished(false) }) { onFinished(true) }
+                    },
                     settings = workLogSettings,
                     activeTimerStartedAt = activeWorkTimerStartedAt,
                     activeTimerAutoStop = activeWorkTimerAutoStop,

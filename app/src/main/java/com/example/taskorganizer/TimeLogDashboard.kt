@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -68,6 +69,11 @@ import java.util.Locale
 @Composable
 internal fun TimeLogDashboard(
     entries: List<WorkLogEntry>,
+    absences: List<WorkAbsence>,
+    revealedAbsenceDate: String?,
+    onAbsenceShown: () -> Unit,
+    onAddAbsence: (LocalDate) -> Unit,
+    onEditAbsence: (WorkAbsence) -> Unit,
     rateCents: Long,
     activeTimerStartedAt: Long?,
     activeTimerAutoStop: WorkTimerAutoStop?,
@@ -90,6 +96,10 @@ internal fun TimeLogDashboard(
     val selectedDate = selectedDateText?.let(LocalDate::parse)
     val listState = rememberLazyListState()
     val entryCounts = remember(entries) { entries.groupingBy { it.date }.eachCount() }
+    val period = if (selectedDate != null) selectedDate..selectedDate
+    else if (monthView) YearMonth.from(browseDate).workLogDateRange()
+    else workLogWeek(browseDate)
+    val visibleAbsences = remember(absences, period) { absences.filter { it.overlaps(period) }.sortedBy { it.firstDay } }
     val visible = remember(entries, monthView, browseDate, selectedDateText) {
         val scope = if (selectedDateText == null) {
             filterWorkEntries(entries, if (monthView) "month" else "week", browseDate)
@@ -113,13 +123,21 @@ internal fun TimeLogDashboard(
         if (entries.none { it.id == saved.id }) return@LaunchedEffect
         browseDateText = saved.date
         selectedDateText = saved.date
-        listState.scrollToItem(2)
+            listState.scrollToItem(3)
         onSavedEntryShown()
+    }
+    LaunchedEffect(revealedAbsenceDate) {
+        if (revealedAbsenceDate != null) {
+            browseDateText = revealedAbsenceDate
+            selectedDateText = null
+            listState.scrollToItem(2)
+            onAbsenceShown()
+        }
     }
 
     if (calendarOpen) {
         Dialog(onDismissRequest = { calendarOpen = false }) {
-            TimeLogCalendar(entries, browseDate, selectedDate) {
+            TimeLogCalendar(entries, browseDate, selectedDate, absences) {
                 selectDate(it)
                 calendarOpen = false
             }
@@ -163,6 +181,7 @@ internal fun TimeLogDashboard(
                     date = browseDate,
                     selectedDate = selectedDate ?: today,
                     entryCounts = entryCounts,
+                    absences = absences,
                     monthView = monthView,
                     accent = accent,
                     onPrevious = { moveCalendar(-1) },
@@ -170,6 +189,9 @@ internal fun TimeLogDashboard(
                     onOpenCalendar = { calendarOpen = true },
                     onSelect = ::selectDate
                 )
+            }
+            item(key = "absences") {
+                AbsencesCard(visibleAbsences, period, summarized = false, onAdd = { onAddAbsence(selectedDate ?: browseDate) }, onEdit = onEditAbsence)
             }
             item {
                 Row(
@@ -303,6 +325,7 @@ private fun DashboardCalendar(
     date: LocalDate,
     selectedDate: LocalDate,
     entryCounts: Map<String, Int>,
+    absences: List<WorkAbsence>,
     monthView: Boolean,
     accent: Color,
     onPrevious: () -> Unit,
@@ -339,6 +362,7 @@ private fun DashboardCalendar(
                     repeat(7) { index ->
                         val day = monday.plusDays(index.toLong())
                         val count = entryCounts[day.toString()] ?: 0
+                        val hasAbsence = absences.any { day in it.firstDay..it.lastDay }
                         val selected = day == selectedDate
                         val dayLabel = day.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
                             .trimEnd('.').replaceFirstChar { it.titlecase(locale) }
@@ -347,7 +371,7 @@ private fun DashboardCalendar(
                             R.string.timelog_calendar_day_accessibility,
                             day.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale)),
                             countLabel,
-                            ""
+                            if (hasAbsence) stringResource(R.string.timelog_absence_calendar_suffix) else ""
                         )
                         val color = if (selected) Color.White else MainText
                         val cell = RoundedCornerShape(16.dp)
@@ -362,7 +386,10 @@ private fun DashboardCalendar(
                         ) {
                             Text(dayLabel, color = color, style = MaterialTheme.typography.labelSmall)
                             Text(day.dayOfMonth.toString(), color = color, style = MaterialTheme.typography.titleMedium)
-                            Box(Modifier.size(4.dp).background(if (count > 0) color else Color.Transparent, CircleShape))
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Box(Modifier.size(4.dp).background(if (count > 0) color else Color.Transparent, CircleShape))
+                                if (hasAbsence) AbsenceCalendarMark(color)
+                            }
                         }
                     }
                 }

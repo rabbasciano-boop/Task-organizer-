@@ -64,7 +64,7 @@ internal fun TimeLogMonthPicker(
 }
 
 @Composable
-private fun <T> TimeLogPeriodField(
+internal fun <T> TimeLogPeriodField(
     title: String,
     selected: T,
     options: List<T>,

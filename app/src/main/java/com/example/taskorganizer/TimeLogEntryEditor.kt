@@ -39,7 +39,10 @@ internal fun TimeLogEntryEditor(
     onTimerDraftChanged: (Long, Int, String) -> Unit,
     onStopTimer: (Long, Int, String) -> Unit,
     onSave: (WorkLogEntry) -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    showAbsence: Boolean = false,
+    onAbsenceSelected: () -> Unit = {},
+    absenceEditor: (@Composable () -> Unit)? = null
 ) {
     val seed = remember(existing?.id, resetToken) {
         existing ?: WorkLogEntry(date = LocalDate.now().toString(), startTime = "09:00", endTime = "18:00", breakMinutes = 60)
@@ -70,17 +73,19 @@ internal fun TimeLogEntryEditor(
         ) {
             item(key = "mode") {
                 TimeLogPillSelector(
-                    secondSelected = showLiveTimer,
-                    firstLabel = R.string.timelog_entry_manual,
-                    secondLabel = R.string.time_log_timer_dal_vivo,
+                    selectedIndex = if (showAbsence) 2 else if (showLiveTimer) 1 else 0,
+                    labels = if (absenceEditor == null) listOf(R.string.timelog_entry_manual, R.string.time_log_timer_dal_vivo)
+                    else listOf(R.string.timelog_entry_manual, R.string.time_log_timer_dal_vivo, R.string.timelog_absence_mode),
                     track = CardBlue,
                     selection = actionColor,
                     selectedText = Color.White,
                     unselectedText = MainText,
-                    onSelected = onModeSelected
+                    onSelected = { if (it == 2) onAbsenceSelected() else onModeSelected(it == 1) }
                 )
             }
-            if (showLiveTimer) {
+            if (showAbsence && absenceEditor != null) {
+                item(key = "absence") { absenceEditor() }
+            } else if (showLiveTimer) {
                 item(key = "timer") {
                     LiveTimerCard(
                         startedAt = activeTimerStartedAt,

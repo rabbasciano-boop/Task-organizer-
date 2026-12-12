@@ -33,15 +33,22 @@ private val summaryPeriods = listOf("week", "month", "all")
 private val summaryPeriodLabels = listOf(R.string.timelog_period_week, R.string.timelog_period_month, R.string.timelog_period_all)
 
 @Composable
-internal fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExportCsv: (String, String) -> Unit) {
+internal fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExportCsv: (String, String) -> Unit, absences: List<WorkAbsence> = emptyList()) {
     val header = stringResource(R.string.timelog_csv_header)
     val locale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var period by rememberSaveable { mutableStateOf("month") }
     var monthKey by rememberSaveable { mutableStateOf<String?>(null) }
     val today = LocalDate.now()
     val months = remember(entries) { workEntriesByMonth(entries) }
+    val availableMonths = remember(months, absences) { (months.keys + workAbsenceMonths(absences)).sortedDescending() }
     val preferredMonth = monthKey?.let(YearMonth::parse) ?: YearMonth.from(today)
-    val selectedMonth = selectWorkMonth(months.keys, preferredMonth)
+    val selectedMonth = selectWorkMonth(availableMonths, preferredMonth)
+    val absencePeriod = when (period) {
+        "week" -> workLogWeek(today)
+        "month" -> (selectedMonth ?: preferredMonth).workLogDateRange()
+        else -> LocalDate.MIN..LocalDate.MAX
+    }
+    val matchingAbsences = remember(absences, absencePeriod) { absences.filter { it.overlaps(absencePeriod) }.sortedBy { it.firstDay } }
     val filtered = remember(entries, months, period, today, selectedMonth) {
         val matching = if (period == "month") selectedMonth?.let(months::get).orEmpty()
         else filterWorkEntries(entries, period, today)
@@ -69,10 +76,11 @@ internal fun TimeLogSummary(entries: List<WorkLogEntry>, rateCents: Long, onExpo
             }
             if (period == "month" && selectedMonth != null) {
                 item(key = "month") {
-                    TimeLogMonthPicker(months.keys, selectedMonth, locale) { monthKey = it.toString() }
+                    TimeLogMonthPicker(availableMonths, selectedMonth, locale) { monthKey = it.toString() }
                 }
             }
             item(key = "totals") { SummaryTotals(minutes, days, rateCents, accent) }
+            item(key = "absences") { AbsencesCard(matchingAbsences, absencePeriod, summarized = true) }
             item(key = "details") {
                 SummaryDetailsHeader(filtered.size, accent) {
                     val exportPeriod = selectedMonth?.takeIf { period == "month" }?.toString() ?: "${period}_${today}"

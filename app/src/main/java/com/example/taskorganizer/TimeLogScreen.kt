@@ -54,6 +54,9 @@ private enum class TimeLogTab(val label: Int, val icon: Int) {
 internal fun TimeLogScreen(
     profileId: String,
     entries: List<WorkLogEntry>,
+    absences: List<WorkAbsence>,
+    onSaveAbsence: (WorkAbsence, (Boolean) -> Unit) -> Unit,
+    onDeleteAbsence: (String, (Boolean) -> Unit) -> Unit,
     settings: WorkLogSettings,
     activeTimerStartedAt: Long?,
     activeTimerAutoStop: WorkTimerAutoStop?,
@@ -72,6 +75,11 @@ internal fun TimeLogScreen(
     val tab = TimeLogTab.valueOf(tabName)
     var editorId by rememberSaveable { mutableStateOf<String?>(null) }
     var showLiveTimer by rememberSaveable { mutableStateOf(false) }
+    var showAbsence by rememberSaveable { mutableStateOf(false) }
+    var absenceId by rememberSaveable { mutableStateOf<String?>(null) }
+    var absenceEditorToken by rememberSaveable { mutableIntStateOf(0) }
+    var absenceReference by rememberSaveable { mutableStateOf<String?>(null) }
+    var revealedAbsenceDate by rememberSaveable { mutableStateOf<String?>(null) }
     var resetEditorToken by rememberSaveable { mutableIntStateOf(0) }
     var timerSaving by remember { mutableStateOf(false) }
     var savedTimerEntryId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -104,12 +112,32 @@ internal fun TimeLogScreen(
         editorId = entry?.id
         resetEditorToken++
         showLiveTimer = false
+        showAbsence = false
         tabName = TimeLogTab.INSERT.name
     }
 
     fun openLiveTimer() {
         showLiveTimer = true
+        showAbsence = false
         tabName = TimeLogTab.INSERT.name
+    }
+
+    fun openAbsenceEditor(entry: WorkAbsence?, reference: LocalDate) {
+        editorId = null
+        absenceId = entry?.id
+        absenceReference = reference.toString()
+        absenceEditorToken++
+        showAbsence = true
+        showLiveTimer = false
+        tabName = TimeLogTab.INSERT.name
+    }
+
+    fun finishAbsenceEdit(date: LocalDate?) {
+        revealedAbsenceDate = date?.toString()
+        absenceId = null
+        showAbsence = false
+        absenceReference = null
+        tabName = TimeLogTab.DASHBOARD.name
     }
     var observedTimerStart by remember { mutableStateOf(activeTimerStartedAt) }
     LaunchedEffect(activeTimerStartedAt, entries) {
@@ -197,6 +225,11 @@ internal fun TimeLogScreen(
             when (tab) {
                 TimeLogTab.DASHBOARD -> TimeLogDashboard(
                     entries = entries.filterNot { candidate -> pendingDeletions.any { it.entry.id == candidate.id } },
+                    absences = absences,
+                    revealedAbsenceDate = revealedAbsenceDate,
+                    onAbsenceShown = { revealedAbsenceDate = null },
+                    onAddAbsence = { date -> openAbsenceEditor(null, date) },
+                    onEditAbsence = { absence -> openAbsenceEditor(absence, absence.firstDay) },
                     rateCents = settings.hourlyRateCents,
                     activeTimerStartedAt = activeTimerStartedAt,
                     activeTimerAutoStop = activeTimerAutoStop,
@@ -220,7 +253,7 @@ internal fun TimeLogScreen(
                     resetToken = resetEditorToken,
                     settings = settings,
                     showLiveTimer = showLiveTimer,
-                    onModeSelected = { showLiveTimer = it },
+                    onModeSelected = { showAbsence = false; showLiveTimer = it },
                     activeTimerStartedAt = activeTimerStartedAt, activeTimerAutoStop = activeTimerAutoStop, notificationPermissionAllowed = notificationPermissionAllowed,
                     timerSaving = timerSaving || timerStartPending,
                     savedTimerEntry = entries.firstOrNull { it.id == savedTimerEntryId },
@@ -241,9 +274,32 @@ internal fun TimeLogScreen(
                         else saveStoppedTimer(startedAt, recorded)
                     },
                     onSave = { entry -> onSaveEntry(entry) { saved -> if (saved) { editorId = null; tabName = TimeLogTab.DASHBOARD.name } } },
-                    onCancel = { editorId = null; tabName = TimeLogTab.DASHBOARD.name }
+                    onCancel = { editorId = null; tabName = TimeLogTab.DASHBOARD.name },
+                    showAbsence = showAbsence,
+                    onAbsenceSelected = { showAbsence = true; showLiveTimer = false },
+                    absenceEditor = {
+                        key(absenceEditorToken) {
+                            val existing = absences.firstOrNull { it.id == absenceId }
+                            AbsenceEditor(
+                                existing = existing,
+                                referenceDate = absenceReference?.let(LocalDate::parse) ?: LocalDate.now(),
+                                onSave = { absence, finished ->
+                                    onSaveAbsence(absence) { saved ->
+                                        finished(saved)
+                                        if (saved) finishAbsenceEdit(absence.firstDay)
+                                    }
+                                },
+                                onDelete = { id, finished ->
+                                    onDeleteAbsence(id) { saved ->
+                                        finished(saved)
+                                        if (saved) finishAbsenceEdit(existing?.firstDay)
+                                    }
+                                }
+                            )
+                        }
+                    }
                 )
-                TimeLogTab.SUMMARY -> TimeLogSummary(entries.filterNot { candidate -> pendingDeletions.any { it.entry.id == candidate.id } }, settings.hourlyRateCents, onExportCsv)
+                TimeLogTab.SUMMARY -> TimeLogSummary(entries.filterNot { candidate -> pendingDeletions.any { it.entry.id == candidate.id } }, settings.hourlyRateCents, onExportCsv, absences)
                 TimeLogTab.SETTINGS -> TimeLogSettingsPage(settings, onSaveSettings)
             }
         }
@@ -358,7 +414,10 @@ internal fun TimeLogRateDialog(hourlyRateCents: Long, onDismiss: () -> Unit, onS
 }
 
 @Composable
-internal fun TimeLogCalendar(entries: List<WorkLogEntry>, referenceDate: LocalDate, selectedDate: LocalDate?, onSelected: (LocalDate) -> Unit) {
+internal fun TimeLogCalendar(
+    entries: List<WorkLogEntry>, referenceDate: LocalDate, selectedDate: LocalDate?,
+    absences: List<WorkAbsence> = emptyList(), onSelected: (LocalDate) -> Unit
+) {
     val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
     var shownMonthText by rememberSaveable { mutableStateOf(YearMonth.from(referenceDate).toString()) }
     val shownMonth = runCatching { YearMonth.parse(shownMonthText) }.getOrDefault(YearMonth.now())
@@ -394,9 +453,11 @@ internal fun TimeLogCalendar(entries: List<WorkLogEntry>, referenceDate: LocalDa
                         else {
                             val date = shownMonth.atDay(day)
                             val count = entriesByDate[date] ?: 0
+                            val hasAbsence = absences.any { date in it.firstDay..it.lastDay }
                             val isSelected = date == selectedDate
                             val entryCountDescription = pluralStringResource(R.plurals.timelog_calendar_entries_accessibility, count, count)
-                            val selectedSuffix = if (isSelected) stringResource(R.string.timelog_calendar_selected_suffix) else ""
+                            val selectedSuffix = (if (isSelected) stringResource(R.string.timelog_calendar_selected_suffix) else "") +
+                                (if (hasAbsence) stringResource(R.string.timelog_absence_calendar_suffix) else "")
                             val dayDescription = stringResource(R.string.timelog_calendar_day_accessibility, date.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", uiLocale)), entryCountDescription, selectedSuffix)
                             Column(
                                 modifier = Modifier.weight(1f).height(38.dp).padding(horizontal = 2.dp)
@@ -408,7 +469,10 @@ internal fun TimeLogCalendar(entries: List<WorkLogEntry>, referenceDate: LocalDa
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Text(day.toString(), color = if (isSelected) NightBlue else MainText, fontWeight = if (isSelected || count > 0) FontWeight.ExtraBold else FontWeight.Normal, fontSize = 11.sp)
-                                if (count > 0) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { repeat(count.coerceAtMost(3)) { Box(Modifier.size(3.dp).background(if (isSelected) NightBlue else Gold, CircleShape)) } }
+                                if (count > 0 || hasAbsence) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    repeat(count.coerceAtMost(3)) { Box(Modifier.size(3.dp).background(if (isSelected) NightBlue else Gold, CircleShape)) }
+                                    if (hasAbsence) AbsenceCalendarMark(if (isSelected) NightBlue else Gold)
+                                }
                             }
                         }
                     }

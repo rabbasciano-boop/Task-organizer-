@@ -9,6 +9,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalTime
 import java.security.KeyStore
 import java.security.SecureRandom
 import java.util.UUID
@@ -125,7 +126,8 @@ data class TaskArchive(
     /** A running timer is persisted so elapsed time is correct after leaving or reopening the app. */
     val activeWorkTimerStartedAt: Long? = null,
     val activeWorkTimerAutoStop: WorkTimerAutoStop? = null,
-    val listGroups: List<OrganizerListGroup> = emptyList()
+    val listGroups: List<OrganizerListGroup> = emptyList(),
+    val workAbsences: List<WorkAbsence> = emptyList()
 )
 
 /** Keeps the newest item for each id so a malformed imported archive cannot break lazy lists. */
@@ -146,7 +148,10 @@ internal fun normalizeArchiveIds(archive: TaskArchive): TaskArchive {
         .groupBy { it.id }
         .values
         .map { duplicates -> duplicates.maxByOrNull { it.createdAt }!! }
-    return archive.copy(tasks = activeTasks, deletedTasks = deletedTasks, listItems = listItems, workLogEntries = workLogEntries)
+    return archive.copy(
+        tasks = activeTasks, deletedTasks = deletedTasks, listItems = listItems, workLogEntries = workLogEntries,
+        workAbsences = archive.workAbsences.distinctBy { it.id }
+    )
 }
 
 /** The UI must distinguish a new empty archive from an existing archive that cannot be read. */
@@ -472,6 +477,15 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         val groups = JSONArray()
         archive.listGroups.forEach { group -> groups.put(JSONObject().put("id", group.id).put("name", group.name).put("icon", group.icon)) }
         return JSONObject().put("version", 10).put("tasks", items).put("deletedTasks", deletedItems).put("listItems", listEntries).put("listGroups", groups).put("customCategories", categories).put("customCategoryIcons", categoryIcons).put("workLogEntries", workLogEntries).put("workLogSettings", workLogSettings).put("activeWorkTimerStartedAt", archive.activeWorkTimerStartedAt ?: 0L).apply {
+            if (archive.workAbsences.isNotEmpty()) put("workAbsences", JSONArray().apply {
+                archive.workAbsences.forEach { absence ->
+                    put(JSONObject()
+                        .put("id", absence.id).put("kind", absence.kind.storageKey)
+                        .put("firstDay", absence.firstDay.toString()).put("lastDay", absence.lastDay.toString())
+                        .put("fromTime", absence.fromTime?.toString()).put("toTime", absence.toTime?.toString())
+                        .put("notes", absence.notes))
+                }
+            })
             archive.activeWorkTimerAutoStop?.let { timer -> put("activeWorkTimerAutoStop", JSONObject().put("deadlineAt", timer.deadlineAt).put("breakMinutes", timer.breakMinutes).put("notes", timer.notes).put("startedElapsedRealtime", timer.startedElapsedRealtime ?: -1L).put("bootCount", timer.bootCount ?: -1)) }
         }.toString().toByteArray(Charsets.UTF_8)
     }
@@ -592,7 +606,25 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                 if (id.isEmpty() || name.isEmpty()) null else OrganizerListGroup(id, name, group.optString("icon", "📋"))
             }.distinctBy { it.id }
         }.orEmpty()
-        return normalizeArchiveIds(TaskArchive(tasks, customCategories, customCategoryIcons, deletedTasks, listItems, workLogEntries, workLogSettings, activeWorkTimerStartedAt, activeWorkTimerAutoStop, listGroups))
+        val workAbsences = archive.optJSONArray("workAbsences")?.let { absences ->
+            (0 until absences.length()).mapNotNull { index ->
+                val item = absences.optJSONObject(index) ?: return@mapNotNull null
+                val kind = WorkAbsenceKind.entries.firstOrNull { it.storageKey == item.optString("kind") }
+                    ?: return@mapNotNull null
+                runCatching {
+                    WorkAbsence(
+                        kind = kind,
+                        firstDay = LocalDate.parse(item.getString("firstDay")),
+                        lastDay = LocalDate.parse(item.getString("lastDay")),
+                        fromTime = item.optString("fromTime").takeIf { it.isNotBlank() }?.let(LocalTime::parse),
+                        toTime = item.optString("toTime").takeIf { it.isNotBlank() }?.let(LocalTime::parse),
+                        notes = item.optString("notes"),
+                        id = item.getString("id")
+                    ).takeIf { it.id.isNotBlank() && it.isValid() }
+                }.getOrNull()
+            }
+        }.orEmpty()
+        return normalizeArchiveIds(TaskArchive(tasks, customCategories, customCategoryIcons, deletedTasks, listItems, workLogEntries, workLogSettings, activeWorkTimerStartedAt, activeWorkTimerAutoStop, listGroups, workAbsences))
     }
 
     private fun taskJson(task: OrganizerTask): JSONObject = JSONObject()
