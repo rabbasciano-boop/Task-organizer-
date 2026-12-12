@@ -2,6 +2,7 @@ package com.example.taskorganizer
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -14,35 +15,68 @@ class TaskPostponementTest {
         note = "Capitolo 4", reminderMinutesBefore = 30, alarmEnabled = true, subtasks = listOf(checked, pending)
     )
 
-    @Test fun moveKeepsTaskAndRemovesOnlyCompletedSteps() {
-        val move = requireNotNull(TaskPostponement.create(task, today))
-        assertEquals(task.copy(date = "2027-01-01", subtasks = listOf(pending)), move.postponed)
-        assertEquals(task, move.undo(move.postponed))
+    @Test fun copyKeepsOriginalAndIncludesOnlyPendingSteps() {
+        val archive = TaskArchive(tasks = listOf(task))
+        val postponement = requireNotNull(TaskPostponement.create(task, today))
+        val copy = postponement.postponedCopy
+        assertNotEquals(task.id, copy.id)
+        assertNotEquals(pending.id, copy.subtasks.single().id)
+        assertEquals(
+            task.copy(id = copy.id, date = "2027-01-01", createdAt = copy.createdAt, subtasks = listOf(pending.copy(id = copy.subtasks.single().id))),
+            copy
+        )
+        val updated = requireNotNull(postponement.addCopyTo(archive))
+        assertEquals(listOf(task, copy), updated.tasks)
+        assertEquals(archive, postponement.undo(updated))
     }
 
-    @Test fun overdueTaskWithoutStepsMovesToTomorrow() {
+    @Test fun overdueTaskWithoutStepsIsCopiedToTomorrow() {
         val overdue = task.copy(date = "2026-12-01", time = null, endTime = null, subtasks = emptyList())
-        val move = requireNotNull(TaskPostponement.create(overdue, today))
-        assertEquals(overdue.copy(date = "2027-01-01"), move.postponed)
+        val copy = requireNotNull(TaskPostponement.create(overdue, today)).postponedCopy
+        assertEquals(overdue.copy(id = copy.id, date = "2027-01-01", createdAt = copy.createdAt), copy)
     }
 
-    @Test fun taskCanBeMovedAgainFromItsNewDate() {
-        val firstMove = requireNotNull(TaskPostponement.create(task, today))
-        val secondMove = requireNotNull(TaskPostponement.create(firstMove.postponed, today))
-        assertEquals(firstMove.postponed.copy(date = "2027-01-02"), secondMove.postponed)
-        assertEquals(firstMove.postponed, secondMove.undo(secondMove.postponed))
+    @Test fun copyCanBePostponedAgainFromItsOwnDate() {
+        val first = requireNotNull(TaskPostponement.create(task, today))
+        val second = requireNotNull(TaskPostponement.create(first.postponedCopy, today))
+        assertEquals("2027-01-02", second.postponedCopy.date)
+        assertNotEquals(first.postponedCopy.id, second.postponedCopy.id)
+        val archive = TaskArchive(tasks = listOf(task, first.postponedCopy))
+        val updated = requireNotNull(second.addCopyTo(archive))
+        assertEquals(listOf(task, first.postponedCopy, second.postponedCopy), updated.tasks)
+        assertEquals(archive, second.undo(updated))
     }
 
-    @Test fun completedTrashedAndInvalidTasksCannotBeMoved() {
+    @Test fun completedTrashedAndInvalidTasksCannotBeCopied() {
         assertNull(TaskPostponement.create(task.copy(completed = true), today))
         assertNull(TaskPostponement.create(task.copy(deletedAt = 1L), today))
         assertNull(TaskPostponement.create(task.copy(date = "invalid"), today))
     }
 
-    @Test fun undoPreservesUnrelatedEditsAndRejectsAnEditedChecklist() {
-        val move = requireNotNull(TaskPostponement.create(task, today))
-        assertEquals(task.copy(note = "Nuova nota"), move.undo(move.postponed.copy(note = "Nuova nota")))
-        assertNull(move.undo(move.postponed.copy(subtasks = listOf(pending.copy(done = true)))))
-        assertNull(move.undo(move.postponed.copy(date = "2027-01-02")))
+    @Test fun undoPreservesAnEditedOriginalAndProtectsAnEditedCopy() {
+        val postponement = requireNotNull(TaskPostponement.create(task, today))
+        val changedOriginal = TaskArchive(tasks = listOf(task.copy(note = "Nuova nota")))
+        val updated = requireNotNull(postponement.addCopyTo(changedOriginal))
+        assertEquals(changedOriginal, postponement.undo(updated))
+        val editedCopy = postponement.postponedCopy.copy(note = "Appunti sulla copia")
+        assertNull(postponement.undo(changedOriginal.copy(tasks = changedOriginal.tasks + editedCopy)))
+    }
+
+    @Test fun retryCannotCreateDuplicateCopy() {
+        val postponement = requireNotNull(TaskPostponement.create(task, today))
+        val retry = requireNotNull(TaskPostponement.create(task, today))
+        val archive = TaskArchive(tasks = listOf(task, postponement.postponedCopy))
+        assertNull(retry.addCopyTo(archive))
+        assertNull(retry.addCopyTo(TaskArchive(tasks = listOf(task), deletedTasks = listOf(postponement.postponedCopy.copy(deletedAt = 1)))))
+    }
+
+    @Test fun copyOfRecurringTaskIsOneOffAndOriginalKeepsItsSeries() {
+        val recurring = task.copy(recurrence = "weekly", seriesId = "series", recurrenceAnchorDate = task.date)
+        val postponement = requireNotNull(TaskPostponement.create(recurring, today))
+        val updated = requireNotNull(postponement.addCopyTo(TaskArchive(tasks = listOf(recurring))))
+        assertEquals(recurring, updated.tasks.first())
+        assertEquals("none", postponement.postponedCopy.recurrence)
+        assertNull(postponement.postponedCopy.seriesId)
+        assertNull(postponement.postponedCopy.recurrenceAnchorDate)
     }
 }

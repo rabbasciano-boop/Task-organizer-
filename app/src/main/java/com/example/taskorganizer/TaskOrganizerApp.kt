@@ -356,46 +356,48 @@ internal fun TaskOrganizerApp(
         })
     }
 
-    fun changeTaskDate(
-        taskId: String,
-        transform: (OrganizerTask) -> OrganizerTask?,
-        onFinished: (TaskDateChangeResult) -> Unit
-    ) {
-        var changedTask: OrganizerTask? = null
+    fun postponeTask(taskId: String, onFinished: (TaskPostponement?, TaskPostponementResult) -> Unit) {
+        var savedPostponement: TaskPostponement? = null
+        var alreadyCopied = false
         updateArchive(change = { disk ->
-            val index = disk.tasks.indexOfFirst { it.id == taskId }
-            if (index < 0) return@updateArchive disk
-            val updated = transform(disk.tasks[index]) ?: return@updateArchive disk
-            val seriesId = updated.seriesId
-            if (seriesId != null && disk.tasks.any { it.id != taskId && it.seriesId == seriesId && it.date == updated.date }) {
+            val task = disk.tasks.firstOrNull { it.id == taskId } ?: return@updateArchive disk
+            val postponement = TaskPostponement.create(task, java.time.LocalDate.now()) ?: return@updateArchive disk
+            val updated = postponement.addCopyTo(disk)
+            if (updated == null) {
+                alreadyCopied = true
                 return@updateArchive disk
             }
-            changedTask = updated
-            disk.copy(tasks = disk.tasks.toMutableList().also { it[index] = updated })
-        }, onFailure = { onFinished(TaskDateChangeResult.FAILED) }) {
-            val task = changedTask
-            if (task == null) {
-                onFinished(TaskDateChangeResult.FAILED)
+            savedPostponement = postponement
+            updated
+        }, onFailure = { onFinished(null, TaskPostponementResult.FAILED) }) {
+            val postponement = savedPostponement
+            if (postponement == null) {
+                onFinished(null, if (alreadyCopied) TaskPostponementResult.ALREADY_COPIED else TaskPostponementResult.FAILED)
             } else {
                 val scheduled = withContext(Dispatchers.IO) {
-                    runCatching { TaskReminderScheduler.schedule(context, task, profileId) }.isSuccess
+                    runCatching { TaskReminderScheduler.schedule(context, postponement.postponedCopy, profileId) }.isSuccess
                 }
-                onFinished(if (scheduled) TaskDateChangeResult.SAVED else TaskDateChangeResult.SAVED_WITHOUT_REMINDER)
+                onFinished(postponement, if (scheduled) TaskPostponementResult.SUCCESS else TaskPostponementResult.REMINDER_ERROR)
             }
         }
     }
 
-    fun postponeTask(taskId: String, onFinished: (TaskPostponement?, TaskDateChangeResult) -> Unit) {
-        var postponement: TaskPostponement? = null
-        changeTaskDate(taskId, transform = { task ->
-            TaskPostponement.create(task, java.time.LocalDate.now()).also { postponement = it }?.postponed
-        }) { result ->
-            onFinished(postponement.takeUnless { result == TaskDateChangeResult.FAILED }, result)
+    fun undoTaskPostponement(postponement: TaskPostponement, onFinished: (TaskPostponementResult) -> Unit) {
+        var removed = false
+        updateArchive(change = { disk ->
+            val updated = postponement.undo(disk) ?: return@updateArchive disk
+            removed = true
+            updated
+        }, onFailure = { onFinished(TaskPostponementResult.FAILED) }) {
+            if (!removed) {
+                onFinished(TaskPostponementResult.FAILED)
+            } else {
+                val cancelled = withContext(Dispatchers.IO) {
+                    runCatching { TaskReminderScheduler.cancel(context, postponement.postponedCopy, profileId) }.isSuccess
+                }
+                onFinished(if (cancelled) TaskPostponementResult.SUCCESS else TaskPostponementResult.REMINDER_ERROR)
+            }
         }
-    }
-
-    fun undoTaskPostponement(postponement: TaskPostponement, onFinished: (TaskDateChangeResult) -> Unit) {
-        changeTaskDate(postponement.postponed.id, postponement::undo, onFinished)
     }
 
     fun completeTaskById(taskId: String) {

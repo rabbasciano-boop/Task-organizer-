@@ -76,8 +76,8 @@ internal fun TodayScreen(
     onOpenTimeLog: () -> Unit,
     onManageAccount: () -> Unit,
     onOpenPrivacy: () -> Unit,
-    onPostponeTask: ((String, (TaskPostponement?, TaskDateChangeResult) -> Unit) -> Unit)? = null,
-    onUndoTaskPostponement: (TaskPostponement, (TaskDateChangeResult) -> Unit) -> Unit = { _, _ -> }
+    onPostponeTask: ((String, (TaskPostponement?, TaskPostponementResult) -> Unit) -> Unit)? = null,
+    onUndoTaskPostponement: (TaskPostponement, (TaskPostponementResult) -> Unit) -> Unit = { _, _ -> }
 ) {
     val resources = LocalResources.current
     val quickExample = stringResource(R.string.first_steps_example)
@@ -144,15 +144,16 @@ internal fun TodayScreen(
         onPostponeTask?.invoke(task.id) { postponement, result ->
             scope.launch {
                 if (postponement == null) {
-                    snackbar.showSnackbar(resources.getString(R.string.task_postpone_failed))
+                    val message = if (result == TaskPostponementResult.ALREADY_COPIED) {
+                        R.string.task_postpone_already_copied
+                    } else R.string.task_postpone_failed
+                    snackbar.showSnackbar(resources.getString(message))
                     return@launch
                 }
-                if (selectedDateValue == task.date) selectedDateValue = postponement.postponed.date
-                val removedSteps = postponement.original.subtasks.size - postponement.postponed.subtasks.size
+                val copyDate = LocalDate.parse(postponement.postponedCopy.date)
                 val message = when {
-                    result == TaskDateChangeResult.SAVED_WITHOUT_REMINDER -> resources.getString(R.string.task_postponed_reminder_failed)
-                    removedSteps > 0 -> resources.getQuantityString(R.plurals.task_postponed_steps_removed, removedSteps, removedSteps)
-                    postponement.original.date > currentDate.toString() -> resources.getString(R.string.task_postponed_one_day)
+                    result == TaskPostponementResult.REMINDER_ERROR -> resources.getString(R.string.task_postponed_reminder_failed)
+                    copyDate != currentDate.plusDays(1) -> resources.getString(R.string.task_postponed_for_date, dateFormatter.format(copyDate))
                     else -> resources.getString(R.string.task_postponed_tomorrow)
                 }
                 if (snackbar.showSnackbar(
@@ -163,13 +164,10 @@ internal fun TodayScreen(
                 ) {
                     onUndoTaskPostponement(postponement) { undoResult ->
                         scope.launch {
-                            if (undoResult != TaskDateChangeResult.FAILED && selectedDateValue == postponement.postponed.date) {
-                                selectedDateValue = postponement.original.date
-                            }
                             val undoMessage = when (undoResult) {
-                                TaskDateChangeResult.SAVED -> R.string.task_postpone_undone
-                                TaskDateChangeResult.SAVED_WITHOUT_REMINDER -> R.string.task_postpone_undone_reminder_failed
-                                TaskDateChangeResult.FAILED -> R.string.task_postpone_undo_failed
+                                TaskPostponementResult.SUCCESS -> R.string.task_postpone_undone
+                                TaskPostponementResult.REMINDER_ERROR -> R.string.task_postpone_undone_reminder_failed
+                                else -> R.string.task_postpone_undo_failed
                             }
                             snackbar.showSnackbar(resources.getString(undoMessage))
                         }

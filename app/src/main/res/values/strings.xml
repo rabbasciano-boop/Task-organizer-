@@ -207,17 +207,14 @@
     <string name="home_undo">Annulla</string>
     <string name="task_postpone_tomorrow">Rimanda a domani</string>
     <string name="task_postpone_one_day">Rimanda di un giorno</string>
-    <string name="task_postponed_tomorrow">Attività rimandata a domani</string>
-    <string name="task_postponed_one_day">Attività rimandata di un giorno</string>
-    <plurals name="task_postponed_steps_removed">
-        <item quantity="one">Attività rimandata. Rimosso %d passaggio completato.</item>
-        <item quantity="other">Attività rimandata. Rimossi %d passaggi completati.</item>
-    </plurals>
-    <string name="task_postponed_reminder_failed">Attività rimandata. Impossibile aggiornare il promemoria.</string>
-    <string name="task_postpone_failed">Impossibile rimandare l’attività.</string>
-    <string name="task_postpone_undone">Attività riportata alla data originale</string>
-    <string name="task_postpone_undone_reminder_failed">Data originale ripristinata. Impossibile aggiornare il promemoria.</string>
-    <string name="task_postpone_undo_failed">Impossibile annullare lo spostamento.</string>
+    <string name="task_postponed_tomorrow">Copia con il lavoro da fare creata per domani</string>
+    <string name="task_postponed_for_date">Copia creata per %1$s</string>
+    <string name="task_postponed_reminder_failed">Copia creata. Impossibile programmare il suo promemoria.</string>
+    <string name="task_postpone_already_copied">Esiste già una copia per quel giorno. Controlla anche il Cestino.</string>
+    <string name="task_postpone_failed">Impossibile creare la copia.</string>
+    <string name="task_postpone_undone">Copia rimossa</string>
+    <string name="task_postpone_undone_reminder_failed">Copia rimossa. Impossibile annullare il suo promemoria.</string>
+    <string name="task_postpone_undo_failed">Impossibile annullare la creazione della copia.</string>
     <string name="home_today_tasks">Attività di oggi</string>
     <string name="home_date_today">%1$s • Oggi</string>
     <string name="home_today_completion">Oggi: %1$d/%2$d completate</string>

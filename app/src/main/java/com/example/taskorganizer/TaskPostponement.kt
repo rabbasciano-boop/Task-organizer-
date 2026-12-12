@@ -2,13 +2,18 @@ package com.example.taskorganizer
 
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import java.util.UUID
 
-internal data class TaskPostponement(val original: OrganizerTask, val postponed: OrganizerTask) {
-    fun undo(current: OrganizerTask): OrganizerTask? {
-        if (current.id != postponed.id || current.completed || current.deletedAt != 0L ||
-            current.date != postponed.date || current.subtasks != postponed.subtasks
-        ) return null
-        return current.copy(date = original.date, subtasks = original.subtasks)
+internal data class TaskPostponement(val postponedCopy: OrganizerTask) {
+    fun addCopyTo(archive: TaskArchive): TaskArchive? {
+        val copyId = postponedCopy.id
+        if (archive.tasks.any { it.id == copyId } || archive.deletedTasks.any { it.id == copyId }) return null
+        return archive.copy(tasks = archive.tasks + postponedCopy)
+    }
+
+    fun undo(archive: TaskArchive): TaskArchive? {
+        if (postponedCopy !in archive.tasks) return null
+        return archive.copy(tasks = archive.tasks.filterNot { it.id == postponedCopy.id })
     }
 
     companion object {
@@ -25,15 +30,23 @@ internal data class TaskPostponement(val original: OrganizerTask, val postponed:
 
         fun create(task: OrganizerTask, today: LocalDate): TaskPostponement? {
             val date = dateToPostpone(task) ?: return null
-            val postponed = task.copy(
-                date = maxOf(date, today).plusDays(1).toString(),
-                subtasks = task.subtasks.filterNot { it.done }
+            val destination = maxOf(date, today).plusDays(1).toString()
+            // The same source and destination identify one copy, even if the request is retried.
+            val copyId = UUID.nameUUIDFromBytes("task-postponement:${task.id}:$destination".toByteArray(Charsets.UTF_8))
+            val postponedCopy = task.copy(
+                id = copyId.toString(),
+                date = destination,
+                createdAt = System.currentTimeMillis(),
+                recurrence = "none",
+                seriesId = null,
+                recurrenceAnchorDate = null,
+                subtasks = task.subtasks.filterNot { it.done }.map { Subtask(title = it.title) }
             )
-            return TaskPostponement(task, postponed)
+            return TaskPostponement(postponedCopy)
         }
     }
 }
 
-internal enum class TaskDateChangeResult {
-    SAVED, SAVED_WITHOUT_REMINDER, FAILED
+internal enum class TaskPostponementResult {
+    SUCCESS, REMINDER_ERROR, ALREADY_COPIED, FAILED
 }
