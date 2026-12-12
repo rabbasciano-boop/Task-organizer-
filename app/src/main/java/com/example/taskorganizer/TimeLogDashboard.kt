@@ -123,7 +123,7 @@ internal fun TimeLogDashboard(
         if (entries.none { it.id == saved.id }) return@LaunchedEffect
         browseDateText = saved.date
         selectedDateText = saved.date
-            listState.scrollToItem(3)
+        listState.scrollToItem(3)
         onSavedEntryShown()
     }
     LaunchedEffect(revealedAbsenceDate) {
