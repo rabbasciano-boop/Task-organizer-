@@ -33,8 +33,11 @@ import java.util.Locale
 fun CompactTaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit) {
     val toggleDescription = stringResource(if (task.completed) R.string.task_card_mark_todo else R.string.task_card_mark_done, task.title)
     val shape = RoundedCornerShape(18.dp)
-    val useSunsetGradient = OrganizerPalette.gradientTaskCards
-    Card(modifier = (if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(shape).sunsetTaskSurface(task.cardColor, shape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, shape) else Modifier).defaultTaskSurface(task.cardColor, shape).sunsetGlow(shape)).atelierFoldedCorner(), colors = CardDefaults.cardColors(containerColor = if (useSunsetGradient || usesDefaultTaskGradient(task.cardColor)) Color.Transparent else taskCardBackground(task.cardColor)), shape = shape, border = nordicTaskBorder) {
+    Card(
+        modifier = Modifier.themedTaskSurface(task.cardColor, shape, task.completed, strongGlow = false).atelierFoldedCorner(),
+        colors = CardDefaults.cardColors(containerColor = themedTaskContainer(task.cardColor, task.completed)),
+        shape = shape, border = themedTaskBorder(task.cardColor, task.completed)
+    ) {
         Row(modifier = Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(48.dp).clickable(onClick = onToggle).semantics {
@@ -60,16 +63,18 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
     val titleColor = taskCardTextColor(task)
     val mutedColor = taskCardMutedColor(task)
     val shape = RoundedCornerShape(20.dp)
-    val useSunsetGradient = OrganizerPalette.gradientTaskCards
     val cardActionColor = when {
         atelierCards -> atelierCardText(task.cardColor)
-        originalChampagne(task.cardColor) -> Color(0xFF24312E)
         lightPastelCards -> if (nordicCards) Color(0xFF183538) else Color(0xFF24312E)
         OrganizerPalette.agendaReale -> Color(0xFF240833)
         OrganizerPalette.sunsetGlow -> Color.White
         else -> null
     }
-    Card(modifier = (if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(shape, strong = true).sunsetTaskSurface(task.cardColor, shape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, shape) else Modifier).defaultTaskSurface(task.cardColor, shape).sunsetGlow(shape, strong = useSunsetGradient)).atelierFoldedCorner(), colors = CardDefaults.cardColors(containerColor = if (useSunsetGradient || usesDefaultTaskGradient(task.cardColor)) Color.Transparent else taskCardBackground(task.cardColor)), shape = shape, border = nordicTaskBorder) {
+    Card(
+        modifier = Modifier.themedTaskSurface(task.cardColor, shape, task.completed).atelierFoldedCorner(),
+        colors = CardDefaults.cardColors(containerColor = themedTaskContainer(task.cardColor, task.completed)),
+        shape = shape, border = themedTaskBorder(task.cardColor, task.completed)
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -102,11 +107,23 @@ fun TaskCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDe
 
 @Composable
 internal fun TaskCompletionMark(task: OrganizerTask) {
-    if (task.completed && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) {
+    if (obsidianTheme) {
+        ObsidianCompletionMark(task.completed)
+    } else if (task.completed && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) {
         Box(Modifier.size(28.dp).background(goldFoilBrush(), CircleShape).border(1.5.dp, Color(0xFF8F6A22), CircleShape), contentAlignment = Alignment.Center) {
             Text("✓", color = NightBlue, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
     } else {
         Text(if (task.completed) "✓" else "○", color = taskCompletionColor(task), fontSize = 24.sp)
+    }
+}
+
+@Composable
+internal fun ObsidianCompletionMark(completed: Boolean) {
+    val surface = if (completed) Modifier.obsidianGoldSurface(CircleShape) else {
+        Modifier.background(NightBlue.copy(alpha = .7f), CircleShape).border(1.5.dp, Gold.copy(alpha = .60f), CircleShape)
+    }
+    Box(Modifier.size(28.dp).then(surface), contentAlignment = Alignment.Center) {
+        if (completed) Text("✓", color = NightBlue, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
     }
 }

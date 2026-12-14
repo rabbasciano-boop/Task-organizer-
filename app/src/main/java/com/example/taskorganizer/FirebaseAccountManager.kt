@@ -32,8 +32,11 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
     private val resultPreferences = activity.applicationContext.getSharedPreferences(ACCOUNT_RESULT_PREFERENCES, Context.MODE_PRIVATE)
 
     fun currentAccount(): SignedInAccount? = auth.currentUser?.let { user ->
+        val googleProfile = user.providerData.firstOrNull { it.providerId == GoogleAuthProvider.PROVIDER_ID }
         SignedInAccount(
-            displayName = user.displayName?.ifBlank { null } ?: activity.getString(R.string.account_google_default_user),
+            displayName = googleProfile?.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                ?: user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                ?: activity.getString(R.string.account_google_default_user),
             email = user.email?.ifBlank { null } ?: activity.getString(R.string.account_google_default_account),
             photoUrl = user.photoUrl?.toString()
         )

@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
+import com.example.taskorganizer.ui.theme.ObsidianColors
+import com.example.taskorganizer.ui.theme.ObsidianHeadingFont
 import java.io.ByteArrayOutputStream
 import java.net.URL
 import java.util.Locale
@@ -80,15 +82,13 @@ fun HomeAgendaTaskCard(
     val titleColor = taskCardTextColor(task)
     val mutedColor = taskCardMutedColor(task)
     val cardShape = RoundedCornerShape(if (atelierCards) 20.dp else 24.dp)
-    val useSunsetGradient = action == null && OrganizerPalette.gradientTaskCards
     Card(
-        colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> if (useSunsetGradient || usesDefaultTaskGradient(task.cardColor)) Color.Transparent else taskCardBackground(task.cardColor) }),
+        colors = CardDefaults.cardColors(containerColor = when (action) { "complete" -> Success; "delete" -> Danger; else -> themedTaskContainer(task.cardColor, task.completed) }),
         shape = cardShape,
-        border = if (action == null) nordicTaskBorder else null,
+        border = if (action == null) themedTaskBorder(task.cardColor, task.completed) else null,
         modifier = Modifier.fillMaxWidth().graphicsLayer { translationX = dragOffset }.then(
             if (action != null) Modifier
-            else if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(cardShape, strong = true).sunsetTaskSurface(task.cardColor, cardShape)
-            else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(task.cardColor, cardShape) else Modifier).defaultTaskSurface(task.cardColor, cardShape).sunsetGlow(cardShape, strong = useSunsetGradient)
+            else Modifier.themedTaskSurface(task.cardColor, cardShape, task.completed)
         ).semantics {
             customActions = buildList {
                 add(CustomAccessibilityAction(toggleActionDescription) { onToggle(); true })
@@ -118,9 +118,15 @@ fun HomeAgendaTaskCard(
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(categoryIcon(task.category, task.categoryIcon), fontSize = 24.sp)
+                if (obsidianTheme) {
+                    Box(
+                        Modifier.size(42.dp).background(ObsidianColors.background.copy(alpha = .75f), RoundedCornerShape(14.dp))
+                            .obsidianSurfaceBorder(RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) { ObsidianCategoryIcon(task.category, task.categoryIcon, 20.dp) }
+                } else Text(categoryIcon(task.category, task.categoryIcon), fontSize = 24.sp)
                 Column(Modifier.weight(1f)) {
-                    Text(task.title, color = if (task.completed) mutedColor else titleColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None)
+                    Text(task.title, color = if (task.completed) mutedColor else titleColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = if (obsidianTheme) ObsidianHeadingFont else null, textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None)
                     val noTimeLabel = stringResource(R.string.home_card_no_time_titlecase)
                     Text(listOfNotNull(formatTimeRange(task), categoryLabel(resources, task.category), subtaskCount(task.subtasks)).joinToString(" • ").ifBlank { noTimeLabel }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     if (expanded && task.subtasks.isNotEmpty()) {
@@ -146,19 +152,23 @@ fun HomeAgendaTaskCard(
                         .semantics { contentDescription = toggleActionDescription },
                     contentAlignment = Alignment.Center
                 ) {
-                    val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
-                    val circleShape = RoundedCornerShape(50)
-                    Box(Modifier.size(28.dp).then(when {
-                        task.completed && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA -> Modifier.background(goldFoilBrush(), circleShape).border(1.5.dp, Color(0xFF8F6A22), circleShape)
-                        atelierCards -> Modifier.background(if (task.completed) atelierCardText(task.cardColor) else Color.Transparent, circleShape).border(2.dp, atelierCardText(task.cardColor), circleShape)
-                        OrganizerPalette.sunsetGlow -> Modifier.background(if (task.completed) Color.White else Color.Transparent, circleShape).border(2.dp, Color.White, circleShape)
-                        else -> Modifier.background(if (task.completed) Success else CardBlueLight.copy(alpha = .82f), circleShape)
-                    }).then(when {
-                        nordic && !task.completed -> Modifier.border(2.dp, Color(0xFF08766D), circleShape)
-                        OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA && !task.completed -> Modifier.border(0.8.dp, Color(0xFF8F6A22), circleShape)
-                        else -> Modifier
-                    }), contentAlignment = Alignment.Center) {
-                        Text(if (task.completed) "✓" else "", modifier = Modifier.clearAndSetSemantics { }, color = if (atelierCards) taskCardBackground(task.cardColor) else if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
+                    if (obsidianTheme) {
+                        ObsidianCompletionMark(task.completed)
+                    } else {
+                        val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
+                        val circleShape = RoundedCornerShape(50)
+                        Box(Modifier.size(28.dp).then(when {
+                            task.completed && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA -> Modifier.background(goldFoilBrush(), circleShape).border(1.5.dp, Color(0xFF8F6A22), circleShape)
+                            atelierCards -> Modifier.background(if (task.completed) atelierCardText(task.cardColor) else Color.Transparent, circleShape).border(2.dp, atelierCardText(task.cardColor), circleShape)
+                            OrganizerPalette.sunsetGlow -> Modifier.background(if (task.completed) Color.White else Color.Transparent, circleShape).border(2.dp, Color.White, circleShape)
+                            else -> Modifier.background(if (task.completed) Success else CardBlueLight.copy(alpha = .82f), circleShape)
+                        }).then(when {
+                            nordic && !task.completed -> Modifier.border(2.dp, Color(0xFF08766D), circleShape)
+                            OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA && !task.completed -> Modifier.border(0.8.dp, Color(0xFF8F6A22), circleShape)
+                            else -> Modifier
+                        }), contentAlignment = Alignment.Center) {
+                            Text(if (task.completed) "✓" else "", modifier = Modifier.clearAndSetSemantics { }, color = if (atelierCards) taskCardBackground(task.cardColor) else if (OrganizerPalette.sunsetGlow) Color(0xFF2B1620) else NightBlue, fontWeight = FontWeight.ExtraBold)
+                        }
                     }
                 }
             }
@@ -185,7 +195,7 @@ fun HomeAgendaTaskCard(
                     }
                 }
                 TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) {
-                    Text(stringResource(R.string.task_cards_modifica), color = if (atelierCards || nordicCards || originalChampagne(task.cardColor)) titleColor else Gold)
+                    Text(stringResource(R.string.task_cards_modifica), color = if (atelierCards || nordicCards) titleColor else Gold)
                 }
             }
         }
@@ -193,13 +203,12 @@ fun HomeAgendaTaskCard(
 }
 
 @Composable
-fun AccountAvatar(photoUrl: String?, initial: String, onClick: () -> Unit) {
-    val openAccountDescription = stringResource(R.string.home_open_account_menu)
+internal fun AccountAvatar(photoUrl: String?, initial: String) {
     var profileImage by remember(photoUrl) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(photoUrl) { profileImage = photoUrl?.let { address -> withContext(Dispatchers.IO) { loadProfileImage(address) } } }
-    Card(colors = CardDefaults.cardColors(containerColor = Success.copy(alpha = 0.14f)), shape = RoundedCornerShape(50.dp), modifier = Modifier.size(42.dp).clickable(onClick = onClick).semantics { contentDescription = openAccountDescription; role = Role.Button }) {
+    Card(colors = CardDefaults.cardColors(containerColor = Success.copy(alpha = 0.14f)), shape = RoundedCornerShape(50.dp), modifier = Modifier.size(42.dp).clearAndSetSemantics { }) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            profileImage?.let { image -> Image(image.asImageBitmap(), stringResource(R.string.home_google_account_connected), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+            profileImage?.let { image -> Image(image.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                 ?: Text(initial, color = Success, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         }
     }

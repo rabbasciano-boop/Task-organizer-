@@ -548,7 +548,7 @@ object TaskWidgetUpdater {
                 WidgetPalette(background.toArgb(), surface.toArgb(), accent.toArgb(), text.toArgb(), muted.toArgb(), success.toArgb())
             }
             "agenda_reale" -> WidgetPalette(Color.rgb(35, 11, 46), Color.rgb(70, 23, 90), Color.rgb(255, 105, 180), Color.rgb(245, 248, 252), Color.rgb(200, 211, 224), Color.rgb(94, 234, 212))
-            else -> WidgetPalette(Color.rgb(13, 27, 47), Color.rgb(45, 67, 81), Color.rgb(225, 185, 77), Color.rgb(251, 248, 241), Color.rgb(217, 211, 199), Color.rgb(128, 214, 171))
+            else -> WidgetPalette(Color.rgb(6, 11, 25), Color.rgb(15, 23, 42), Color.rgb(212, 175, 55), Color.rgb(248, 250, 252), Color.rgb(148, 163, 184), Color.rgb(52, 211, 153))
         }
     }
 

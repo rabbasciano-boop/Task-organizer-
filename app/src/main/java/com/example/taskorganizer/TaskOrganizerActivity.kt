@@ -238,7 +238,8 @@ open class TaskOrganizerActivity : FragmentActivity() {
                 }
                 onDispose { unsubscribe() }
             }
-            val signIn: () -> Unit = {
+            val signIn: () -> Unit = signIn@{
+                if (accountWorking) return@signIn
                 accountWorking = true
                 accountMessage = null
                 prepareProfileSwitch {
@@ -477,7 +478,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
     ) OrganizerTheme.ORIGINAL_DARK else OrganizerTheme.CARTA_DORATA
 
     private fun initialBackgroundColor(theme: OrganizerTheme): Int = when (theme) {
-        OrganizerTheme.ORIGINAL_DARK -> AndroidColor.rgb(13, 27, 47)
+        OrganizerTheme.ORIGINAL_DARK -> AndroidColor.rgb(6, 11, 25)
         OrganizerTheme.CARTA_DORATA -> AndroidColor.rgb(246, 240, 229)
         OrganizerTheme.AURORA_MIDNIGHT -> AndroidColor.rgb(7, 10, 24)
         OrganizerTheme.AURORA_NORDIC -> AndroidColor.rgb(238, 246, 248)
@@ -653,10 +654,10 @@ internal fun editorFieldColors() = OutlinedTextFieldDefaults.colors(
 internal fun compactEditorFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = MainText,
     unfocusedTextColor = MainText,
-    focusedContainerColor = CardBlueLight.copy(alpha = 0.62f),
-    unfocusedContainerColor = CardBlueLight.copy(alpha = 0.48f),
-    focusedBorderColor = Gold.copy(alpha = 0.75f),
-    unfocusedBorderColor = SoftText.copy(alpha = 0.22f),
+    focusedContainerColor = CardBlueLight.copy(alpha = if (obsidianTheme) 0.80f else 0.62f),
+    unfocusedContainerColor = CardBlueLight.copy(alpha = if (obsidianTheme) 0.80f else 0.48f),
+    focusedBorderColor = Gold.copy(alpha = if (obsidianTheme) 1f else 0.75f),
+    unfocusedBorderColor = if (obsidianTheme) com.example.taskorganizer.ui.theme.ObsidianColors.border else SoftText.copy(alpha = 0.22f),
     focusedLabelColor = Gold,
     unfocusedLabelColor = SoftText,
     cursorColor = Gold,
@@ -664,7 +665,7 @@ internal fun compactEditorFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedPlaceholderColor = SoftText
 )
 
-@Preview(showBackground = true, backgroundColor = 0xFF0D1B2F)
+@Preview(showBackground = true, backgroundColor = 0xFF060B19)
 @Composable
 private fun TaskOrganizerPreview() {
     val context = LocalContext.current

@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -17,7 +16,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.taskorganizer.ui.theme.OrganizerPalette
 import java.util.Locale
 
 @Composable
@@ -25,13 +23,11 @@ internal fun ActivityListCard(task: OrganizerTask, onToggle: () -> Unit, onEdit:
     var expanded by rememberSaveable(task.id) { mutableStateOf(false) }
     val resources = LocalResources.current
     val shape = RoundedCornerShape(20.dp)
-    val gradient = OrganizerPalette.gradientTaskCards
     val titleColor = taskCardTextColor(task)
     val mutedColor = taskCardMutedColor(task)
-    val background = if (gradient || usesDefaultTaskGradient(task.cardColor)) Color.Transparent else taskCardBackground(task.cardColor)
-    val surface = if (OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(shape, strong = true).sunsetTaskSurface(task.cardColor, shape)
-        else Modifier.then(if (gradient) Modifier.sunsetTaskSurface(task.cardColor, shape) else Modifier).defaultTaskSurface(task.cardColor, shape).sunsetGlow(shape, strong = gradient)
-    Card(modifier = Modifier.fillMaxWidth().then(surface).animateContentSize(), shape = shape, border = nordicTaskBorder, colors = CardDefaults.cardColors(containerColor = background)) {
+    val background = themedTaskContainer(task.cardColor, task.completed)
+    val surface = Modifier.themedTaskSurface(task.cardColor, shape, task.completed)
+    Card(modifier = Modifier.fillMaxWidth().then(surface).animateContentSize(), shape = shape, border = themedTaskBorder(task.cardColor, task.completed), colors = CardDefaults.cardColors(containerColor = background)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val toggleDescription = stringResource(if (task.completed) R.string.task_card_mark_todo else R.string.task_card_mark_done, task.title)

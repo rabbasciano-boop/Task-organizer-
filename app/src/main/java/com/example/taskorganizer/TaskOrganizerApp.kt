@@ -83,7 +83,12 @@ internal fun TaskOrganizerApp(
     val cleanupScope = appScope
     val archiveUpdateMutex = remember(profileId) { archiveWriteLock(profileId) }
     val profile = remember(profileId) { context.getSharedPreferences("task_organizer_profile_$profileId", android.content.Context.MODE_PRIVATE) }
-    var nickname by remember { mutableStateOf(profile.getString("nickname", "Utente").orEmpty().ifBlank { "Utente" }) }
+    var nickname by remember(profileId) {
+        mutableStateOf(readProfileNickname(profile.getString(NICKNAME_KEY, null), profile.getBoolean(NICKNAME_EXPLICIT_KEY, false)))
+    }
+    var showNicknameTip by remember(profileId) {
+        mutableStateOf(signedInAccount != null && !profile.getBoolean(NICKNAME_TIP_SEEN_KEY, false))
+    }
     var archiveLoadResult by remember { mutableStateOf<TaskArchiveLoadResult?>(null) }
     LaunchedEffect(store) {
         archiveLoadResult = archiveUpdateMutex.withLock { withContext(Dispatchers.IO) { store.loadSafely() } }
@@ -128,6 +133,7 @@ internal fun TaskOrganizerApp(
     var activeWorkTimerAutoStop by remember(archiveLoadResult) { mutableStateOf(archive.activeWorkTimerAutoStop) }
     var selectedScreenIndex by rememberSaveable { mutableIntStateOf(0) }
     var tabHistory by rememberSaveable { mutableStateOf(emptyList<Int>()) }
+    var openNicknameSettings by rememberSaveable { mutableStateOf(false) }
     var editorTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     val editorTask = editorTaskId?.let { id -> tasks.firstOrNull { it.id == id } }
     var editorOpen by rememberSaveable { mutableStateOf(false) }
@@ -173,6 +179,7 @@ internal fun TaskOrganizerApp(
             selectedScreenIndex = tab
         }
     }
+
 
     fun applyArchive(updated: TaskArchive) {
         tasks.clear()
@@ -676,7 +683,19 @@ internal fun TaskOrganizerApp(
                     onOpenCalendar = { navigateToTab(3) },
                     onOpenTimeLog = { navigateToTab(5) },
                     onManageAccount = { navigateToTab(4) },
-                    onOpenPrivacy = { privacyInfoOpen = true }
+                    onOpenPrivacy = { privacyInfoOpen = true },
+                    onGoogleSignIn = onGoogleSignIn,
+                    accountWorking = accountWorking,
+                    accountMessage = accountMessage,
+                    showNicknameTip = showNicknameTip,
+                    onNicknameTipShown = {
+                        profile.edit().putBoolean(NICKNAME_TIP_SEEN_KEY, true).apply()
+                        showNicknameTip = false
+                    },
+                    onOpenNickname = {
+                        openNicknameSettings = true
+                        navigateToTab(4)
+                    }
                 )
                 OrganizerScreen.Activities -> ActivitiesScreen(tasks, deletedTasks, openNewTask, ::toggleTaskById, openEditTask, ::deleteTaskById, ::restoreTaskById, ::permanentlyDeleteTaskById, ::restoreTasksById, ::permanentlyDeleteTasksById)
                 OrganizerScreen.Lists -> ShoppingListsScreen(
@@ -776,9 +795,14 @@ internal fun TaskOrganizerApp(
                     onOpenBackup = { backupOpen = true },
                     nickname = nickname,
                     onNicknameChanged = { newNickname ->
-                        nickname = newNickname.ifBlank { "Utente" }
-                        profile.edit().putString("nickname", nickname).apply()
+                        nickname = newNickname.trim()
+                        profile.edit().apply {
+                            if (nickname.isBlank()) remove(NICKNAME_KEY).remove(NICKNAME_EXPLICIT_KEY)
+                            else putString(NICKNAME_KEY, nickname).putBoolean(NICKNAME_EXPLICIT_KEY, true)
+                        }.apply()
                     },
+                    openAccountProfile = openNicknameSettings,
+                    onAccountProfileOpened = { openNicknameSettings = false },
                     signedInAccount = signedInAccount,
                     accountWorking = accountWorking,
                     accountMessage = accountMessage,
@@ -791,11 +815,11 @@ internal fun TaskOrganizerApp(
                         onDeleteAccount { deleted ->
                             if (deleted && deleteLocalData) {
                                 clearLocalData()
-                                nickname = "Utente"
+                                nickname = ""
                             }
                         }
                     },
-                    onDeleteGuestData = { clearLocalData { cleared -> if (cleared) nickname = "Utente" } }
+                    onDeleteGuestData = { clearLocalData { cleared -> if (cleared) nickname = "" } }
                 )
             }
         }

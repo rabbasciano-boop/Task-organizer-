@@ -1,5 +1,10 @@
 <resources>
-    <string name="card_color_champagne">Champagne gold</string>
+    <string name="obsidian_card_cobalt">Midnight Cobalt</string>
+    <string name="obsidian_card_emerald">Deep Emerald</string>
+    <string name="obsidian_card_amethyst">Velvet Amethyst</string>
+    <string name="obsidian_card_bronze">Burnished Bronze</string>
+    <string name="obsidian_card_pearl">Pearl Slate</string>
+    <string name="obsidian_steps_count">%1$d/%2$d steps</string>
     <string name="activity_more_actions">Actions for %1$s</string>
     <string name="activity_hide_actions">Hide actions for %1$s</string>
     <string name="activity_list_heading">Your activities</string>
@@ -203,8 +208,11 @@
     <string name="kanban_tag_shopping">🛒 Shopping</string>
     <string name="kanban_tag_list">📌 List</string>
     <string name="kanban_target">%1$s %2$s</string>
-    <string name="home_open_account_menu">Open account menu</string>
-    <string name="home_google_account_connected">Google account connected</string>
+    <string name="home_open_navigation_menu">Open side menu</string>
+    <string name="home_change_google_account">Switch account</string>
+    <string name="home_google_sign_in_working">Signing in…</string>
+    <string name="home_nickname_tip">You can change the name in your greeting by choosing a nickname in your profile.</string>
+    <string name="home_nickname_tip_action">Open profile</string>
     <string name="home_create_task_accessibility">Create a new task</string>
     <string name="timelog_add_entry_accessibility">Add time entry</string>
     <string name="timelog_back_accessibility">Back</string>
@@ -443,7 +451,7 @@
     <string name="light_themes">Light themes</string>
     <string name="dark_themes">Dark themes</string>
     <string name="theme_original_dark">🌙 Original Dark</string>
-    <string name="theme_original_dark_description">Classic midnight blue with gold accents</string>
+    <string name="theme_original_dark_description">Obsidian, sapphire and satin gold</string>
     <string name="theme_golden_paper">📜 Carta Dorata</string>
     <string name="theme_golden_paper_description">Warm, soft and readable light theme</string>
     <string name="theme_aurora_midnight">✨ Aurora Midnight</string>
@@ -478,7 +486,7 @@
     <string name="information_compatibility">Compatibility</string>
     <string name="information_compatibility_description">The app works on Android 7.0 and later. Fingerprint unlock requires Android 9 or later and a compatible phone.</string>
     <string name="licenses_title">Open source licenses</string>
-    <string name="licenses_fonts">Fonts: Inter, Hanken Grotesk and Cormorant Garamond, licensed under the SIL Open Font License 1.1.</string>
+    <string name="licenses_fonts">Fonts: Inter, Hanken Grotesk, Cormorant Garamond and Plus Jakarta Sans, licensed under the SIL Open Font License 1.1.</string>
     <string name="information_android_version">Android 7.0+</string>
     <string name="information_support">Support</string>
     <string name="information_support_description">An official support channel will be provided here before publication.</string>

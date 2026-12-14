@@ -2,6 +2,7 @@ package com.example.taskorganizer
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,10 +28,19 @@ fun SettingsScreen(
     onGoogleSignIn: () -> Unit,
     onSignOut: (deleteLocalData: Boolean) -> Unit,
     onDeleteAccount: (deleteLocalData: Boolean) -> Unit,
-    onDeleteGuestData: () -> Unit
+    onDeleteGuestData: () -> Unit,
+    openAccountProfile: Boolean = false,
+    onAccountProfileOpened: () -> Unit = {}
 ) {
     var section by rememberSaveable { mutableStateOf("root") }
     var sectionHistory by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    LaunchedEffect(openAccountProfile) {
+        if (openAccountProfile) {
+            sectionHistory = listOf("root", "account")
+            section = "accountProfile"
+            onAccountProfileOpened()
+        }
+    }
     fun openSection(destination: String) {
         if (destination != section) {
             sectionHistory = sectionHistory + section

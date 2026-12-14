@@ -35,11 +35,18 @@ class NordicThemeTest {
 }
 
 class SoftTaskColorTest {
-    @Test fun originalDarkChampagneUsesExistingSavedColorAndReadableSlateSurfaces() {
+    @Test fun originalDarkUsesObsidianPaletteAndKeepsExistingSavedColorKeys() {
         val palette = OrganizerPalette.apply(OrganizerTheme.ORIGINAL_DARK)
         try {
-            assertTrue(originalChampagne("miele"))
-            assertEquals(Color(0xFFE6D6B2), taskCardBackground("miele"))
+            assertEquals(Color(0xFF060B19), palette.background)
+            assertEquals(Color(0xFF0F172A), palette.card)
+            assertEquals(Color(0xFF15203B), palette.cardLight)
+            assertEquals(Color(0xFFD4AF37), palette.accent)
+            assertEquals(listOf("default", "oceano", "salvia", "prugna", "corallo", "miele"), obsidianCardStyles.keys.toList())
+            assertEquals(
+                listOf(Color(0xFFD4AF37), Color(0xFF1E3A8A), Color(0xFF0F5132), Color(0xFF581C87), Color(0xFF9A3412), Color(0xFFCBD5E1)),
+                obsidianCardStyles.values.map { it.swatch }
+            )
             listOf(palette.card, palette.cardLight).forEach { background ->
                 val ratio = (palette.accent.luminance() + .05f) / (background.luminance() + .05f)
                 assertTrue("Gold on slate contrast $ratio", ratio >= 4.5f)
@@ -55,11 +62,18 @@ class SoftTaskColorTest {
                 val options = listOf("default", "oceano", "salvia", "prugna", "corallo", "miele")
                 options.forEach { option ->
                     val task = OrganizerTask(title = "Prova", date = "2026-12-02", cardColor = option)
-                    val backgrounds = if (option == "default") requireNotNull(defaultTaskGradient(theme)) else listOf(taskCardBackground(option))
+                    val backgrounds = when {
+                        theme == OrganizerTheme.ORIGINAL_DARK -> with(obsidianCardStyle(option)) {
+                            listOf(start, midpoint, end.compositeOver(NightBlue))
+                        }
+                        option == "default" -> requireNotNull(defaultTaskGradient(theme))
+                        else -> listOf(taskCardBackground(option))
+                    }
                     backgrounds.forEach { background ->
                         listOf(taskCardTextColor(task), taskCardMutedColor(task)).forEach { text ->
-                            val lighter = maxOf(text.luminance(), background.luminance())
-                            val darker = minOf(text.luminance(), background.luminance())
+                            val textLuminance = text.compositeOver(background).luminance()
+                            val lighter = maxOf(textLuminance, background.luminance())
+                            val darker = minOf(textLuminance, background.luminance())
                             val contrast = (lighter + .05f) / (darker + .05f)
                             assertTrue("$theme $option contrast $contrast", contrast >= 4.5f)
                         }

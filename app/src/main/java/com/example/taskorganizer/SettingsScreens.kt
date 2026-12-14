@@ -218,7 +218,7 @@ private fun ThemeChoiceCard(
     onThemeChanged: (OrganizerTheme) -> Unit
 ) {
     val previewBackground = when (theme) {
-        OrganizerTheme.ORIGINAL_DARK -> Color(0xFF2D4351)
+        OrganizerTheme.ORIGINAL_DARK -> com.example.taskorganizer.ui.theme.ObsidianColors.surface
         OrganizerTheme.CARTA_DORATA -> Color(0xFFFFFDF8)
         OrganizerTheme.AURORA_MIDNIGHT -> Color(0xFF171E3A)
         OrganizerTheme.AURORA_NORDIC -> Color(0xFFF0F9F8)
@@ -236,7 +236,7 @@ private fun ThemeChoiceCard(
         else -> false
     }
     val previewAccent = when (theme) {
-        OrganizerTheme.ORIGINAL_DARK -> Color(0xFFE1B94D)
+        OrganizerTheme.ORIGINAL_DARK -> com.example.taskorganizer.ui.theme.ObsidianColors.gold
         OrganizerTheme.CARTA_DORATA -> Color(0xFF805C1D)
         OrganizerTheme.AURORA_MIDNIGHT -> Color(0xFF38BDF8)
         OrganizerTheme.AURORA_NORDIC -> Color(0xFF08766D)

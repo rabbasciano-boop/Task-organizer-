@@ -37,7 +37,8 @@ internal fun subtaskCount(subtasks: List<Subtask>): String? =
 
 @Composable
 internal fun SubtaskEditor(subtasks: List<Subtask>, draft: String, onDraftChange: (String) -> Unit, onSubtasksChange: (List<Subtask>) -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
+    val shape = RoundedCornerShape(22.dp)
+    Card(modifier = Modifier.obsidianSurfaceBorder(shape), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = shape) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.subtasks_title), color = MainText, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.subtasks_description), color = SoftText, fontSize = 12.sp)

@@ -1,6 +1,11 @@
 <resources>
     <string name="widget_add_symbol" translatable="false">+</string>
-    <string name="card_color_champagne">Oro champagne</string>
+    <string name="obsidian_card_cobalt">Midnight Cobalt</string>
+    <string name="obsidian_card_emerald">Deep Emerald</string>
+    <string name="obsidian_card_amethyst">Velvet Amethyst</string>
+    <string name="obsidian_card_bronze">Burnished Bronze</string>
+    <string name="obsidian_card_pearl">Pearl Slate</string>
+    <string name="obsidian_steps_count">%1$d/%2$d passaggi</string>
     <string name="activity_more_actions">Azioni per %1$s</string>
     <string name="activity_hide_actions">Nascondi azioni per %1$s</string>
     <string name="activity_list_heading">Le tue attività</string>
@@ -262,8 +267,11 @@
     <string name="kanban_tag_shopping">🛒 Spesa</string>
     <string name="kanban_tag_list">📌 Lista</string>
     <string name="kanban_target">%1$s %2$s</string>
-    <string name="home_open_account_menu">Apri menu account</string>
-    <string name="home_google_account_connected">Account Google collegato</string>
+    <string name="home_open_navigation_menu">Apri menu laterale</string>
+    <string name="home_change_google_account">Cambia account</string>
+    <string name="home_google_sign_in_working">Accesso in corso…</string>
+    <string name="home_nickname_tip">Puoi cambiare il nome del saluto scegliendo un nickname nel tuo profilo.</string>
+    <string name="home_nickname_tip_action">Apri profilo</string>
     <string name="home_create_task_accessibility">Crea una nuova attività</string>
     <string name="timelog_add_entry_accessibility">Aggiungi orario</string>
     <string name="timelog_back_accessibility">Indietro</string>
@@ -472,7 +480,7 @@
     <string name="light_themes">Temi chiari</string>
     <string name="dark_themes">Temi scuri</string>
     <string name="theme_original_dark">🌙 Originale Dark</string>
-    <string name="theme_original_dark_description">Blu notte classico con accenti oro</string>
+    <string name="theme_original_dark_description">Ossidiana, zaffiro e oro satinato</string>
     <string name="theme_golden_paper">📜 Carta Dorata</string>
     <string name="theme_golden_paper_description">Chiaro caldo, morbido e leggibile</string>
     <string name="theme_aurora_midnight">✨ Aurora Midnight</string>
@@ -508,7 +516,7 @@
     <string name="information_compatibility">Compatibilità</string>
     <string name="information_compatibility_description">L\'app funziona da Android 7.0 in poi. L\'impronta richiede Android 9 o successivo e un telefono compatibile.</string>
     <string name="licenses_title">Licenze open source</string>
-    <string name="licenses_fonts">Caratteri: Inter, Hanken Grotesk e Cormorant Garamond, con licenza SIL Open Font License 1.1.</string>
+    <string name="licenses_fonts">Caratteri: Inter, Hanken Grotesk, Cormorant Garamond e Plus Jakarta Sans, con licenza SIL Open Font License 1.1.</string>
     <string name="information_android_version">Android 7.0+</string>
     <string name="information_support">Assistenza</string>
     <string name="information_support_description">Prima della pubblicazione verrà indicato qui un canale di assistenza ufficiale.</string>

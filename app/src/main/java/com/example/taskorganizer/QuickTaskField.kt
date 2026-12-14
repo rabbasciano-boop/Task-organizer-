@@ -34,7 +34,8 @@ internal enum class QuickTaskSaveResult { SAVED, SAVED_WITHOUT_REMINDER, FAILED 
 @Composable
 internal fun QuickTaskField(text: String, draft: QuickTaskDraft?, now: LocalDateTime, saving: Boolean, onTextChange: (String) -> Unit, onSubmit: () -> Unit, focusRequester: FocusRequester? = null) {
     val enabled = text.isNotBlank() && !saving
-    Card(colors = CardDefaults.cardColors(containerColor = CardBlue.copy(alpha = .92f)), shape = RoundedCornerShape(22.dp)) {
+    val shape = RoundedCornerShape(22.dp)
+    Card(modifier = Modifier.obsidianSurfaceBorder(shape), colors = CardDefaults.cardColors(containerColor = CardBlue.copy(alpha = .92f)), shape = shape) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = text, onValueChange = onTextChange, enabled = !saving,

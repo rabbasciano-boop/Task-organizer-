@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
+import com.example.taskorganizer.ui.theme.ObsidianColors
 
 /** Main destinations used by the app's bottom navigation. */
 sealed interface OrganizerScreen {
@@ -58,6 +59,7 @@ fun OrganizerNavigationBar(
             val label = stringResource(screen.labelResource)
             val isSelected = selected == screen
             val goldSelected = isSelected && OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA
+            val obsidianSelected = isSelected && obsidianTheme
             NavigationBarItem(
                 selected = isSelected,
                 onClick = { onSelected(screen) },
@@ -65,6 +67,11 @@ fun OrganizerNavigationBar(
                     if (goldSelected) {
                         Box(Modifier.size(width = 64.dp, height = 32.dp).background(goldFoilBrush(alpha = .32f), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                             Icon(painter = painterResource(screen.icon), contentDescription = null)
+                        }
+                    } else if (obsidianSelected) {
+                        val shape = RoundedCornerShape(14.dp)
+                        Box(Modifier.size(64.dp, 32.dp).background(ObsidianColors.sapphire, shape).obsidianSurfaceBorder(shape), contentAlignment = Alignment.Center) {
+                            Icon(painterResource(screen.icon), contentDescription = null)
                         }
                     } else {
                         Icon(painter = painterResource(screen.icon), contentDescription = if (isSelected) null else label)
@@ -76,9 +83,9 @@ fun OrganizerNavigationBar(
                         autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.5.sp))
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = selectedColor,
-                    selectedTextColor = selectedColor,
-                    indicatorColor = if (goldSelected) Color.Transparent else indicatorColor,
+                    selectedIconColor = if (obsidianSelected) ObsidianColors.champagne else selectedColor,
+                    selectedTextColor = if (obsidianSelected) ObsidianColors.champagne else selectedColor,
+                    indicatorColor = if (goldSelected || obsidianSelected) Color.Transparent else indicatorColor,
                     unselectedIconColor = mutedColor,
                     unselectedTextColor = mutedColor
                 )

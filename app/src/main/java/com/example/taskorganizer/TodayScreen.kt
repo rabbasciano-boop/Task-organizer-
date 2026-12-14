@@ -48,6 +48,7 @@ import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.taskorganizer.ui.theme.CartaHeadingFont
+import com.example.taskorganizer.ui.theme.ObsidianColors
 import com.example.taskorganizer.ui.theme.OrganizerPalette
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 
@@ -77,7 +78,13 @@ internal fun TodayScreen(
     onManageAccount: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onPostponeTask: ((String, (TaskPostponement?, TaskPostponementResult) -> Unit) -> Unit)? = null,
-    onUndoTaskPostponement: (TaskPostponement, (TaskPostponementResult) -> Unit) -> Unit = { _, _ -> }
+    onUndoTaskPostponement: (TaskPostponement, (TaskPostponementResult) -> Unit) -> Unit = { _, _ -> },
+    onGoogleSignIn: (() -> Unit)? = null,
+    accountWorking: Boolean = false,
+    accountMessage: String? = null,
+    showNicknameTip: Boolean = false,
+    onNicknameTipShown: () -> Unit = {},
+    onOpenNickname: () -> Unit = onManageAccount
 ) {
     val resources = LocalResources.current
     val quickExample = stringResource(R.string.first_steps_example)
@@ -87,6 +94,24 @@ internal fun TodayScreen(
     val quickLocale = resources.configuration.locales[0] ?: Locale.ITALIAN
     val uiLocale = organizerLocale(quickLocale)
     val snackbar = remember { SnackbarHostState() }
+    var startedDrawerSignIn by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(accountWorking, accountMessage) {
+        if (startedDrawerSignIn && !accountWorking) {
+            startedDrawerSignIn = false
+            if (accountMessage != null) snackbar.showSnackbar(accountMessage)
+        }
+    }
+    LaunchedEffect(showNicknameTip) {
+        if (showNicknameTip) {
+            val result = snackbar.showSnackbar(
+                resources.getString(R.string.home_nickname_tip),
+                actionLabel = resources.getString(R.string.home_nickname_tip_action),
+                withDismissAction = true, duration = SnackbarDuration.Long
+            )
+            onNicknameTipShown()
+            if (result == SnackbarResult.ActionPerformed) onOpenNickname()
+        }
+    }
     var deletedId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(deletedId) {
         val taskId = deletedId ?: return@LaunchedEffect
@@ -123,6 +148,19 @@ internal fun TodayScreen(
     val dateFormatter = remember(uiLocale) { DateTimeFormatter.ofPattern("EEEE d MMMM", uiLocale) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val chooseGoogleAccount = onGoogleSignIn?.let { signIn ->
+        {
+            startedDrawerSignIn = true
+            scope.launch { drawerState.close() }
+            signIn()
+        }
+    }
+    val header: @Composable () -> Unit = {
+        HomeAccountHeader(
+            nickname, signedInAccount, selectedDate, isToday, dateFormatter,
+            { scope.launch { drawerState.open() } }, onOpenCalendar
+        )
+    }
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val configuration = LocalConfiguration.current
     val compactLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE && configuration.screenHeightDp < 480
@@ -245,6 +283,8 @@ internal fun TodayScreen(
         drawerContent = {
             HomeAccountDrawer(
                 nickname, signedInAccount,
+                accountWorking = accountWorking,
+                onChooseGoogleAccount = chooseGoogleAccount,
                 onOpenActivities = { scope.launch { drawerState.close() }; onOpenActivities() },
                 onOpenLists = { scope.launch { drawerState.close() }; onOpenLists() },
                 onOpenCalendar = { scope.launch { drawerState.close() }; onOpenCalendar() },
@@ -258,7 +298,7 @@ internal fun TodayScreen(
         Box(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 6.dp, bottom = if (keyboardVisible || compactLandscape) 0.dp else 84.dp)) {
                 if (!compactLandscape) {
-                    HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter)
+                    header()
                     HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() }
                 }
                 LazyColumn(
@@ -270,7 +310,7 @@ internal fun TodayScreen(
                     homeTopItems.forEach { topItem ->
                         item(key = "home_top_${topItem.name}") {
                             when (topItem) {
-                                HomeTopItem.HEADER -> HomeHeader(nickname, signedInAccount, selectedDate, isToday, { scope.launch { drawerState.open() } }, onOpenCalendar, dateFormatter)
+                                HomeTopItem.HEADER -> header()
                                 HomeTopItem.WEEK -> HomeWeekStrip(weekDays, selectedDate, currentDate, tasks) { selectedDateValue = it.toString() }
                                 HomeTopItem.QUICK -> QuickTaskField(quickText, quickDraft, quickNow, quickSaving, { value -> if (quickText != value) { quickText = value; quickId = java.util.UUID.randomUUID().toString() } }, ::submitQuickTask, quickFocus)
                             }
@@ -316,34 +356,15 @@ internal fun TodayScreen(
             val addShape = RoundedCornerShape(18.dp)
             if (!keyboardVisible) Box(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 18.dp).then(if (compactLandscape) Modifier.size(52.dp) else Modifier.height(52.dp))
-                    .then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.gradientTaskCards) Modifier.sunsetGlow(addShape, strong = true).sunsetPrimarySurface(addShape) else Modifier.background(Gold, addShape).sunsetGlow(addShape))
+                    .then(when {
+                        obsidianTheme -> Modifier.obsidianGoldSurface(addShape)
+                        OrganizerPalette.gradientTaskCards -> Modifier.sunsetGlow(addShape, strong = true).sunsetPrimarySurface(addShape)
+                        else -> Modifier.background(Gold, addShape)
+                    })
                     .clip(addShape).clickable(onClick = onAdd).semantics { contentDescription = createTaskDescription; role = Role.Button }
                     .then(if (compactLandscape) Modifier else Modifier.padding(horizontal = 18.dp)), contentAlignment = Alignment.Center
             ) { Row(verticalAlignment = Alignment.CenterVertically) { Text("+", color = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else NightBlue, fontSize = 22.sp, fontWeight = FontWeight.Bold); if (!compactLandscape) Text(stringResource(R.string.today_nuova_attivita), Modifier.padding(start = 7.dp), color = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else NightBlue, fontWeight = FontWeight.ExtraBold) } }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(start = 18.dp, end = 18.dp, bottom = 84.dp))
-        }
-    }
-}
-
-@Composable
-private fun HomeHeader(nickname: String, account: SignedInAccount?, selectedDate: LocalDate, isToday: Boolean, onOpenDrawer: () -> Unit, onOpenCalendar: () -> Unit, formatter: DateTimeFormatter) {
-    val uiLocale = organizerLocale(LocalResources.current.configuration.locales[0] ?: Locale.ITALIAN)
-    val openCalendarDescription = stringResource(R.string.editor_open_calendar)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(contentAlignment = Alignment.BottomEnd) {
-            AccountAvatar(account?.photoUrl, account?.email?.firstOrNull()?.uppercase() ?: nickname.firstOrNull()?.uppercase() ?: "U", onOpenDrawer)
-            Box(Modifier.size(15.dp).background(Gold, CircleShape).border(1.dp, CardBlue, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_nav_menu), contentDescription = null, tint = NightBlue, modifier = Modifier.size(10.dp))
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            val formattedDate = formatter.format(selectedDate).replaceFirstChar { it.titlecase(uiLocale) }
-            Text(if (isToday) stringResource(R.string.home_date_today, formattedDate) else formattedDate, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
-            Text(greetingFor(nickname, LocalResources.current), modifier = Modifier.heightIn(max = 120.dp).verticalScroll(rememberScrollState()), color = MainText, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, fontFamily = if (OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) CartaHeadingFont else null)
-        }
-        val calendarShape = RoundedCornerShape(16.dp)
-        Box(Modifier.size(43.dp).then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(calendarShape) else Modifier).clip(calendarShape).background(CardBlue.copy(alpha = .92f)).border(1.dp, Gold.copy(alpha = .24f), calendarShape).clickable(onClick = onOpenCalendar).semantics { contentDescription = openCalendarDescription; role = Role.Button }, contentAlignment = Alignment.Center) {
-            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_nav_calendar), null, tint = Gold)
         }
     }
 }
@@ -373,10 +394,15 @@ private fun HomeWeekStrip(weekDays: List<LocalDate>, selectedDate: LocalDate, cu
             Column(
                 Modifier.weight(1f)
                     .then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(dayShape, strong = selected) else Modifier)
-                    .then(if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.gradientTaskCards) Modifier.sunsetPrimarySurface(dayShape) else Modifier.background(if (selected) Gold else CardBlue.copy(alpha = .88f), dayShape))
+                    .then(when {
+                        selected && obsidianTheme -> Modifier.obsidianGoldSurface(dayShape)
+                        selected && OrganizerPalette.gradientTaskCards -> Modifier.sunsetPrimarySurface(dayShape)
+                        else -> Modifier.background(if (selected) Gold else CardBlue.copy(alpha = .88f), dayShape)
+                    })
                     .then(
                         if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.border(1.25.dp, sunsetBorderBrush(), dayShape)
                         else if (date == currentDate && !selected) Modifier.border(1.dp, Gold, dayShape)
+                        else if (!selected) Modifier.obsidianSurfaceBorder(dayShape)
                         else Modifier
                     )
                     .semantics {
@@ -389,7 +415,7 @@ private fun HomeWeekStrip(weekDays: List<LocalDate>, selectedDate: LocalDate, cu
                 Text(date.dayOfMonth.toString(), color = if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else MainText, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (hasPending) Box(Modifier.size(4.dp).background(if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else Gold, CircleShape))
-                    if (hasCompleted) Box(Modifier.size(4.dp).background(if (selected) NightBlue else Success, CircleShape))
+                    if (hasCompleted) Box(Modifier.size(4.dp).background(if (selected) NightBlue else if (obsidianTheme) Gold else Success, CircleShape))
                 }
             }
         }
@@ -403,6 +429,7 @@ internal fun DailySummaryCard(isToday: Boolean, completed: Int, total: Int, next
     val summaryShape = RoundedCornerShape(24.dp)
     Column(
         Modifier.fillMaxWidth().then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(summaryShape) else Modifier).background(CardBlue.copy(alpha = .92f), summaryShape)
+            .obsidianSurfaceBorder(summaryShape)
             .then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.border(1.5.dp, sunsetBorderBrush(), summaryShape) else Modifier)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -411,7 +438,12 @@ internal fun DailySummaryCard(isToday: Boolean, completed: Int, total: Int, next
             Text(stringResource(if (isToday) R.string.home_today_completion else R.string.home_date_completion, completed, total), color = MainText, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             Text(if (nextTime != null) stringResource(R.string.home_next_time, nextTime) else stringResource(R.string.home_no_next), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        if (com.example.taskorganizer.ui.theme.OrganizerPalette.currentTheme == com.example.taskorganizer.ui.theme.OrganizerTheme.CARTA_DORATA) {
+        if (obsidianTheme) {
+            Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(Color(0xFF070C1A))
+                .semantics { progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(progress, 0f..1f) }) {
+                if (progress > 0) Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().obsidianGoldSurface(CircleShape))
+            }
+        } else if (OrganizerPalette.currentTheme == OrganizerTheme.CARTA_DORATA) {
             Box(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(Color(0xFFE6D8BD)).semantics { progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(progress, 0f..1f) }) {
                 Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(7.dp).background(goldFoilBrush()))
             }
@@ -427,7 +459,12 @@ private fun HomeFilters(filter: String, tasks: List<OrganizerTask>, completed: I
         listOf("all" to stringResource(R.string.home_filter_all, tasks.size), "scheduled" to stringResource(R.string.home_filter_todo, tasks.count { !it.completed }), "alarm" to stringResource(R.string.home_filter_alarms, tasks.count { it.alarmEnabled }), "completed" to stringResource(R.string.home_filter_done, completed)).forEach { (key, label) ->
             val selected = filter == key
             val shape = RoundedCornerShape(50)
-            Text(label, color = if (selected && com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = (if (selected) Modifier.sunsetPrimarySurface(shape).sunsetGlow(shape, strong = true) else Modifier.background(CardBlue.copy(alpha = .88f), shape).sunsetGlow(shape)).clickable { onChange(key) }.padding(horizontal = 14.dp, vertical = 9.dp))
+            val surface = when {
+                selected && obsidianTheme -> Modifier.obsidianGoldSurface(shape)
+                selected -> Modifier.sunsetPrimarySurface(shape).sunsetGlow(shape, strong = true)
+                else -> Modifier.background(CardBlue.copy(alpha = .88f), shape).obsidianSurfaceBorder(shape).sunsetGlow(shape)
+            }
+            Text(label, color = if (selected && OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = surface.clickable { onChange(key) }.padding(horizontal = 14.dp, vertical = 9.dp))
         }
     }
 }
@@ -436,6 +473,8 @@ private fun HomeFilters(filter: String, tasks: List<OrganizerTask>, completed: I
 private fun HomeAccountDrawer(
     nickname: String,
     account: SignedInAccount?,
+    accountWorking: Boolean,
+    onChooseGoogleAccount: (() -> Unit)?,
     onOpenActivities: () -> Unit,
     onOpenLists: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -462,14 +501,7 @@ private fun HomeAccountDrawer(
             }
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                AccountAvatar(account?.photoUrl, account?.email?.firstOrNull()?.uppercase() ?: nickname.firstOrNull()?.uppercase() ?: "U", {})
-                Column(Modifier.weight(1f)) {
-                    Text(account?.displayName?.ifBlank { nickname } ?: nickname, color = MainText, fontWeight = FontWeight.ExtraBold)
-                    Text(if (account == null) stringResource(R.string.today_modalita_ospite) else stringResource(R.string.today_account_collegato), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                TextButton(onClick = onClose) { Text(stringResource(R.string.today_chiudi), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
-            }
+            HomeDrawerProfile(nickname, account, accountWorking, onChooseGoogleAccount, onClose)
             HorizontalDivider(color = CardBlueLight, modifier = Modifier.padding(vertical = 10.dp))
             Text(stringResource(R.string.today_menu), color = SoftText, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 12.dp, bottom = 3.dp))
             HomeDrawerItem(R.drawable.ic_nav_activities, stringResource(R.string.home_drawer_activities), onOpenActivities)

@@ -190,9 +190,10 @@ internal fun TaskEditorScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = ::requestClose) { Text(stringResource(R.string.task_editor_label), color = MainText, fontSize = 26.sp) }
-            Text(if (task == null) stringResource(R.string.task_editor_nuova_attivita) else stringResource(R.string.task_editor_modifica_attivita), color = MainText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(if (task == null) stringResource(R.string.task_editor_nuova_attivita) else stringResource(R.string.task_editor_modifica_attivita), color = MainText, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = if (obsidianTheme) com.example.taskorganizer.ui.theme.ObsidianHeadingFont else null)
             TextButton(onClick = { attemptSave() }) { Text(stringResource(R.string.task_editor_salva), color = Gold, fontWeight = FontWeight.Bold) }
         }
+        if (obsidianTheme) HorizontalDivider(color = com.example.taskorganizer.ui.theme.ObsidianColors.border.copy(alpha = .80f))
         if (error.isNotBlank()) {
             Text(error, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), color = Danger, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
@@ -419,7 +420,7 @@ internal fun TaskEditorScreen(
 
 @Composable
 private fun Modifier.editorSunsetGlow(shape: RoundedCornerShape = RoundedCornerShape(22.dp), strong: Boolean = false): Modifier =
-    if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) sunsetGlow(shape, strong) else this
+    if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) sunsetGlow(shape, strong) else obsidianSurfaceBorder(shape)
 
 @Composable
 private fun TaskEditorPreview(
@@ -439,11 +440,11 @@ private fun TaskEditorPreview(
 ) {
     val useSunsetGradient = com.example.taskorganizer.ui.theme.OrganizerPalette.gradientTaskCards
     val previewShape = RoundedCornerShape(22.dp)
-    val previewBackground = if (useSunsetGradient || usesDefaultTaskGradient(cardColor)) Color.Transparent else taskCardBackground(cardColor)
-    val previewText = if (atelierCards) atelierCardText(cardColor) else if (lightPastelCards || originalChampagne(cardColor)) if (nordicCards) Color(0xFF183538) else Color(0xFF24312E) else if (useSunsetGradient) {
+    val previewBackground = themedTaskContainer(cardColor)
+    val previewText = if (atelierCards) atelierCardText(cardColor) else if (lightPastelCards) if (nordicCards) Color(0xFF183538) else Color(0xFF24312E) else if (useSunsetGradient) {
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833) else Color.White
     } else if (cardColor == DefaultCardColor) MainText else Color(0xFFF7F9FC)
-    val previewMuted = if (atelierCards) atelierCardText(cardColor).copy(alpha = .9f) else if (lightPastelCards || originalChampagne(cardColor)) if (nordicCards) Color(0xFF304A4C) else Color(0xFF394C49) else if (useSunsetGradient) {
+    val previewMuted = if (atelierCards) atelierCardText(cardColor).copy(alpha = .9f) else if (lightPastelCards) if (nordicCards) Color(0xFF304A4C) else Color(0xFF394C49) else if (useSunsetGradient) {
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833).copy(alpha = 0.78f) else Color.White
     } else if (cardColor == DefaultCardColor) SoftText else Color(0xFFD8E1EC)
     val reminderText = when (reminderMinutesBefore) {
@@ -453,7 +454,15 @@ private fun TaskEditorPreview(
         1440 -> stringResource(R.string.editor_before_one_day)
         else -> pluralStringResource(R.plurals.editor_before_minutes, reminderMinutesBefore, reminderMinutesBefore)
     }
-    Card(modifier = if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetGlow(previewShape, strong = true).sunsetTaskSurface(cardColor, previewShape) else Modifier.then(if (useSunsetGradient) Modifier.sunsetTaskSurface(cardColor, previewShape) else Modifier).defaultTaskSurface(cardColor, previewShape).sunsetGlow(previewShape, strong = useSunsetGradient), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape, border = nordicTaskBorder) {
+    val dateTime = "$date${if (time.isNotBlank()) " · $time${if (endTime.isNotBlank()) "–$endTime" else ""}" else ""}"
+    if (obsidianTheme) {
+        ObsidianEditorPreview(
+            title, note, dateTime, category, categoryIcon, priority,
+            reminderText.takeIf { reminderEnabled && time.isNotBlank() }, alarmEnabled, cardColor, subtasks
+        )
+        return
+    }
+    Card(modifier = Modifier.themedTaskSurface(cardColor, previewShape), colors = CardDefaults.cardColors(containerColor = previewBackground), shape = previewShape, border = nordicTaskBorder) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(listOfNotNull(categoryDisplay(LocalResources.current, category, categoryIcon), subtaskCount(subtasks)).joinToString(" · "), color = previewText, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -466,7 +475,7 @@ private fun TaskEditorPreview(
             if (note.isNotBlank()) Text("📝 $note", color = previewMuted, fontSize = 12.sp, maxLines = 1)
             HorizontalDivider(color = previewMuted.copy(alpha = 0.25f))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("📅 $date${if (time.isNotBlank()) " · $time${if (endTime.isNotBlank()) "–$endTime" else ""}" else ""}", color = previewMuted, fontSize = 12.sp)
+                Text("📅 $dateTime", color = previewMuted, fontSize = 12.sp)
                 if (reminderEnabled && time.isNotBlank()) Text("🔔 $reminderText", color = previewMuted, fontSize = 12.sp)
             }
         }
@@ -569,6 +578,10 @@ private fun TimeField(label: String, value: String, optional: Boolean = false, o
 
 @Composable
 private fun TaskColorPicker(selectedColor: String, onSelected: (String) -> Unit) {
+    if (obsidianTheme) {
+        ObsidianColorPicker(selectedColor, onSelected)
+        return
+    }
     val options = when {
         atelierCards -> listOf(DefaultCardColor to R.string.atelier_china, "oceano" to R.string.atelier_blue, "salvia" to R.string.atelier_sage, "corallo" to R.string.atelier_terracotta, "miele" to R.string.atelier_ochre, "prugna" to R.string.atelier_wisteria)
         com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow -> {
@@ -586,18 +599,18 @@ private fun TaskColorPicker(selectedColor: String, onSelected: (String) -> Unit)
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.task_editor_colore_della_card), color = MainText, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(if (originalChampagne(selectedColor)) R.string.card_color_champagne else options.firstOrNull { it.first == selectedColor }?.second ?: R.string.card_color_default), color = SoftText, fontSize = 12.sp)
+        Text(stringResource(options.firstOrNull { it.first == selectedColor }?.second ?: R.string.card_color_default), color = SoftText, fontSize = 12.sp)
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         options.forEach { (color, label) ->
-            val colorName = stringResource(if (originalChampagne(color)) R.string.card_color_champagne else label)
+            val colorName = stringResource(label)
             Card(
                 modifier = Modifier.size(34.dp).defaultTaskSurface(color, RoundedCornerShape(50)).then(if (com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Modifier.sunsetTaskSurface(color, RoundedCornerShape(50)) else Modifier).border(if (selectedColor == color) 2.dp else 0.dp, Gold, RoundedCornerShape(50)).clickable { onSelected(color) }.semantics { contentDescription = colorName; selected = selectedColor == color; role = Role.RadioButton },
                 colors = CardDefaults.cardColors(containerColor = if (usesDefaultTaskGradient(color) || com.example.taskorganizer.ui.theme.OrganizerPalette.sunsetGlow) Color.Transparent else taskCardBackground(color)),
                 shape = RoundedCornerShape(50)
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (selectedColor == color) "✓" else "", color = if (atelierCards) atelierCardText(color) else if (lightPastelCards || originalChampagne(color)) Color(0xFF183538) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(if (selectedColor == color) "✓" else "", color = if (atelierCards) atelierCardText(color) else if (lightPastelCards) Color(0xFF183538) else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

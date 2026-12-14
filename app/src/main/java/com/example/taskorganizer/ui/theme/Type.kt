@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.unit.sp
 import com.example.taskorganizer.R
@@ -44,6 +45,29 @@ val AtelierTypography: Typography = Typography().let { base ->
         labelLarge = base.labelLarge.copy(fontFamily = AtelierFont),
         labelMedium = base.labelMedium.copy(fontFamily = AtelierFont),
         labelSmall = base.labelSmall.copy(fontFamily = AtelierFont)
+    )
+}
+
+internal val ObsidianHeadingFont = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map { weight ->
+        Font(R.font.plus_jakarta_sans, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+    }
+)
+
+internal val ObsidianTypography = AtelierTypography.let { base ->
+    base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = ObsidianHeadingFont),
+        displayMedium = base.displayMedium.copy(fontFamily = ObsidianHeadingFont),
+        displaySmall = base.displaySmall.copy(fontFamily = ObsidianHeadingFont),
+        headlineLarge = base.headlineLarge.copy(fontFamily = ObsidianHeadingFont),
+        headlineMedium = base.headlineMedium.copy(fontFamily = ObsidianHeadingFont),
+        headlineSmall = base.headlineSmall.copy(fontFamily = ObsidianHeadingFont),
+        titleLarge = base.titleLarge.copy(fontFamily = ObsidianHeadingFont),
+        titleMedium = base.titleMedium.copy(fontFamily = ObsidianHeadingFont),
+        titleSmall = base.titleSmall.copy(fontFamily = ObsidianHeadingFont),
+        labelLarge = base.labelLarge.copy(fontFamily = ObsidianHeadingFont),
+        labelMedium = base.labelMedium.copy(fontFamily = ObsidianHeadingFont),
+        labelSmall = base.labelSmall.copy(fontFamily = ObsidianHeadingFont)
     )
 }
 

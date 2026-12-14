@@ -46,6 +46,18 @@ internal object SunsetDuskColors {
     val success = Color(0xFF71D4B0)
 }
 
+internal object ObsidianColors {
+    val background = Color(0xFF060B19)
+    val surface = Color(0xFF0F172A)
+    val sapphire = Color(0xFF15203B)
+    val border = Color(0xFF1E293B)
+    val gold = Color(0xFFD4AF37)
+    val champagne = Color(0xFFF3E5AB)
+    val ivory = Color(0xFFF8FAFC)
+    val silver = Color(0xFF94A3B8)
+    val completedCard = Color(0xFF0C1427)
+}
+
 data class OrganizerColorPalette(
     val theme: OrganizerTheme,
     val background: Color,
@@ -65,7 +77,9 @@ data class OrganizerColorPalette(
 }
 
 private fun paletteFor(theme: OrganizerTheme): OrganizerColorPalette = when (theme) {
-    OrganizerTheme.ORIGINAL_DARK -> OrganizerColorPalette(theme, Color(0xFF0D1B2F), Color(0xFF2D4351), Color(0xFF334B5B), Color(0xFFE1B94D), Color(0xFFD9D3C7), Color(0xFFFBF8F1), Color(0xFFE1B94D), Color(0xFF80D6AB), Color(0xFFFFAAA4))
+    OrganizerTheme.ORIGINAL_DARK -> with(ObsidianColors) {
+        OrganizerColorPalette(theme, background, surface, sapphire, gold, silver, ivory, champagne, Color(0xFF34D399), Color(0xFFF87171))
+    }
     OrganizerTheme.CARTA_DORATA -> OrganizerColorPalette(theme, Color(0xFFF6F0E5), Color(0xFFFFFDF8), Color(0xFFF0E4D0), Color(0xFF805C1D), Color(0xFF4C5864), Color(0xFF14243B), Color(0xFF805C1D), Color(0xFF1E7F57), Color(0xFFB3261E))
     OrganizerTheme.AURORA_MIDNIGHT -> OrganizerColorPalette(theme, Color(0xFF070A18), Color(0xE6171830), Color(0xB3161E3A), Color(0xFF38BDF8), Color(0xFFCBD5E1), Color(0xFFF8FAFC), Color(0xFFA855F7), Color(0xFF4ADE80), Color(0xFFFCA5A5))
     OrganizerTheme.AURORA_NORDIC -> OrganizerColorPalette(theme, Color(0xFFEEF6F8), Color(0xE6FFFFFF), Color(0xCCFFFFFF), Color(0xFF08766D), Color(0xFF334155), Color(0xFF0F172A), Color(0xFF4F46E5), Color(0xFF176B4D), Color(0xFFB42318))
@@ -121,7 +135,12 @@ fun TaskOrganizerTheme(theme: OrganizerTheme = OrganizerTheme.ORIGINAL_DARK, con
     CompositionLocalProvider(LocalOrganizerPalette provides palette) {
         MaterialTheme(
             colorScheme = colors,
-            typography = when (theme) { OrganizerTheme.CARTA_DORATA -> CartaTypography; OrganizerTheme.ATELIER -> AtelierTypography; else -> Typography },
+            typography = when (theme) {
+                OrganizerTheme.ORIGINAL_DARK -> ObsidianTypography
+                OrganizerTheme.CARTA_DORATA -> CartaTypography
+                OrganizerTheme.ATELIER -> AtelierTypography
+                else -> Typography
+            },
             content = content
         )
     }
