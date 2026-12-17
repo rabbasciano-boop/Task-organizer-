@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider
 class UiSessionViewModel(hasPin: Boolean) : ViewModel() {
     var isUnlocked by mutableStateOf(!hasPin)
     var showOpening by mutableStateOf(true)
+    internal var tomorrowReminder by mutableStateOf<TomorrowReminderRequest?>(null)
     private var pendingBackupExportPassword: CharArray? = null
     var pendingBackupImportProfile: String? = null
     var pendingBackupExportProfile: String? = null

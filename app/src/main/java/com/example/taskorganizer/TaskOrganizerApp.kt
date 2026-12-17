@@ -312,7 +312,11 @@ internal fun TaskOrganizerApp(
     fun saveTask(task: OrganizerTask) {
         updateArchive(change = { disk ->
             val index = disk.tasks.indexOfFirst { it.id == task.id }
-            disk.copy(tasks = if (index >= 0) disk.tasks.toMutableList().also { it[index] = task } else disk.tasks + task)
+            if (index < 0) disk.copy(tasks = disk.tasks + task)
+            else {
+                val deferredTime = TomorrowReminderTiming.retainDeferredTime(disk.tasks[index], task)
+                disk.copy(tasks = disk.tasks.toMutableList().also { it[index] = task.copy(reminderDeferredTime = deferredTime) })
+            }
         }) { saved ->
             withContext(Dispatchers.IO) {
                 saved.tasks.firstOrNull { it.id == task.id }?.let { TaskReminderScheduler.schedule(context, it, profileId) }

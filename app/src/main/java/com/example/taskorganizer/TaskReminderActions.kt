@@ -10,6 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import java.time.ZoneId
 
 internal const val ACTION_ARCHIVE_CHANGED = "com.example.taskorganizer.ARCHIVE_CHANGED"
 internal const val EXTRA_CHANGED_PROFILE = "changed_profile"
@@ -48,6 +49,15 @@ internal object ReminderNotificationActions {
         if (canSnooze(TaskReminderScheduler.snoozeCount(source))) {
             builder.addAction(action(SNOOZE, R.string.notification_action_snooze))
         }
+        val startAt = TaskReminderScheduler.taskStartAt(source)
+        if (TaskReminderScheduler.isDayBeforeReminder(source) &&
+            TomorrowReminderTiming.beginsTomorrow(startAt, System.currentTimeMillis(), ZoneId.systemDefault())
+        ) {
+            val open = TomorrowReminderRequest(profile, taskId, startAt).pendingIntent(context)
+            val tomorrow = Notification.Action.Builder(0, context.getString(R.string.notification_action_tomorrow), open)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) tomorrow.setAuthenticationRequired(true)
+            builder.addAction(tomorrow.build())
+        }
     }
 }
 
@@ -77,7 +87,7 @@ class TaskReminderActionReceiver : BroadcastReceiver() {
                         TaskWidgetUpdater.updateAll(app)
                     }
                     // Dismiss every displayed reminder for this task after a successful or stale action.
-                    for (index in 0..TaskReminderScheduler.SNOOZE_INDEX) manager.cancel(taskId, index)
+                    for (index in 0..TaskReminderScheduler.DEFERRED_INDEX) manager.cancel(taskId, index)
                 } else {
                     val count = TaskReminderScheduler.snoozeCount(intent)
                     val task = if (store.hasArchive()) store.load().tasks.firstOrNull { it.id == taskId && it.deletedAt == 0L && !it.completed && it.reminderEnabled && it.time != null } else null

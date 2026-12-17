@@ -425,6 +425,13 @@
     <string name="subtasks_accessibility">%1$d passaggi completati su %2$d</string>
     <string name="notification_action_complete">Completa</string>
     <string name="notification_action_snooze">Posticipa 10 min</string>
+    <string name="notification_action_tomorrow">Avvisa domani</string>
+    <string name="reminder_tomorrow_title">Ricordamelo domani</string>
+    <string name="reminder_tomorrow_choose_time">Scegli un orario per il %1$s, entro le %2$s.</string>
+    <string name="reminder_tomorrow_invalid_time">Scegli un orario disponibile entro l’inizio dell’attività.</string>
+    <string name="reminder_tomorrow_unavailable">Questo promemoria non è più disponibile.</string>
+    <string name="reminder_tomorrow_save_error">Non è stato possibile programmare l’avviso. Riprova.</string>
+    <string name="reminder_tomorrow_saved">Promemoria programmato alle %1$s.</string>
     <string name="activity_search_label">Cerca attività</string>
     <string name="activity_search_hint">Titolo, note o categoria</string>
     <string name="activity_search_clear">Cancella ricerca</string>

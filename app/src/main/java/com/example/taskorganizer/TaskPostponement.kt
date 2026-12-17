@@ -34,6 +34,7 @@ internal data class TaskPostponement(val postponedCopy: OrganizerTask) {
             // The same source and destination identify one copy, even if the request is retried.
             val copyId = UUID.nameUUIDFromBytes("task-postponement:${task.id}:$destination".toByteArray(Charsets.UTF_8))
             val postponedCopy = task.copy(
+                reminderDeferredTime = null,
                 id = copyId.toString(),
                 date = destination,
                 createdAt = System.currentTimeMillis(),

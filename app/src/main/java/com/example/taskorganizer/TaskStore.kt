@@ -43,7 +43,8 @@ data class OrganizerTask(
     val recurrence: String = "none",
     val seriesId: String? = null,
     val recurrenceAnchorDate: String? = null,
-    val subtasks: List<Subtask> = emptyList()
+    val subtasks: List<Subtask> = emptyList(),
+    val reminderDeferredTime: String? = null
 )
 
 data class OrganizerListItem(
@@ -516,7 +517,8 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                 recurrence = item.optString("recurrence", "none"),
                 seriesId = item.optString("seriesId").ifBlank { null },
                 recurrenceAnchorDate = item.optString("recurrenceAnchorDate").ifBlank { null },
-                subtasks = decodeSubtasks(item.optJSONArray("subtasks"))
+                subtasks = decodeSubtasks(item.optJSONArray("subtasks")),
+                reminderDeferredTime = item.optString("reminderDeferredTime").ifBlank { null }
             )
         }
         val tasks = tasksFrom(archive.getJSONArray("tasks"))
@@ -641,6 +643,7 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         .put("reminderEnabled", task.reminderEnabled)
         .put("reminderMinutesBefore", task.reminderMinutesBefore)
         .put("reminderRepeatMinutes", task.reminderRepeatMinutes)
+        .put("reminderDeferredTime", task.reminderDeferredTime)
         .put("alarmEnabled", task.alarmEnabled)
         .put("cardColor", task.cardColor)
         .put("examStatus", task.examStatus ?: "")

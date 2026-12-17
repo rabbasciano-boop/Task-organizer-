@@ -2,6 +2,7 @@ package com.example.taskorganizer
 
 import android.content.Context
 import android.Manifest
+import android.content.Intent
 import android.app.NotificationManager
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
@@ -155,6 +156,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
             }
         }
         widgetQuickAdd = intent.getBooleanExtra(EXTRA_OPEN_NEW_TASK, false)
+        if (savedInstanceState == null) uiSession.tomorrowReminder = TomorrowReminderRequest.from(intent)
         val initialSettings = getSharedPreferences("task_organizer_settings", MODE_PRIVATE)
         val initialTheme = OrganizerTheme.fromStorage(
             initialSettings.getString("theme_mode", null),
@@ -450,6 +452,13 @@ open class TaskOrganizerActivity : FragmentActivity() {
                                 }
                             )
                         }
+                        session.tomorrowReminder?.let { request ->
+                            if (session.isUnlocked && !accountWorking && !showAccountChoice &&
+                                (!needsAssociation || associationDismissed)
+                            ) key(request) {
+                                TomorrowReminderDialog(request) { session.tomorrowReminder = null }
+                            }
+                        }
                         if (!session.isUnlocked) {
                             AppLockScreen(
                                 security = security,
@@ -555,10 +564,11 @@ open class TaskOrganizerActivity : FragmentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_NEW_TASK, false)) widgetQuickAdd = true
+        TomorrowReminderRequest.from(intent)?.let { uiSession.tomorrowReminder = it }
     }
 
     private fun canUseBiometrics(): Boolean = when {

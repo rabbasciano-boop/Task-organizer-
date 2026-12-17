@@ -408,6 +408,13 @@
     <string name="subtasks_pending">Add or clear the step you typed before saving.</string>
     <string name="subtasks_accessibility">%1$d of %2$d steps completed</string>
     <string name="notification_action_snooze">Snooze 10 min</string>
+    <string name="notification_action_tomorrow">Alert tomorrow</string>
+    <string name="reminder_tomorrow_title">Remind me tomorrow</string>
+    <string name="reminder_tomorrow_choose_time">Choose a time on %1$s, by %2$s.</string>
+    <string name="reminder_tomorrow_invalid_time">Choose an available time no later than the start of the task.</string>
+    <string name="reminder_tomorrow_unavailable">This reminder is no longer available.</string>
+    <string name="reminder_tomorrow_save_error">Couldn’t schedule the reminder. Try again.</string>
+    <string name="reminder_tomorrow_saved">Reminder scheduled for %1$s.</string>
     <string name="activity_search_label">Search tasks</string>
     <string name="activity_search_hint">Title, notes or category</string>
     <string name="activity_search_clear">Clear search</string>

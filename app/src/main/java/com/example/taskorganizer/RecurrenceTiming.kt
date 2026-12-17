@@ -27,7 +27,11 @@ internal object RecurrenceTiming {
             completesRecurrence -> requestedTask.recurrenceAnchorDate ?: requestedTask.date
             else -> requestedTask.recurrenceAnchorDate
         }
-        val updatedTask = requestedTask.copy(seriesId = seriesId, recurrenceAnchorDate = anchorDate)
+        val updatedTask = requestedTask.copy(
+            seriesId = seriesId,
+            recurrenceAnchorDate = anchorDate,
+            reminderDeferredTime = TomorrowReminderTiming.retainDeferredTime(previous, requestedTask)
+        )
         val nextDate = if (completesRecurrence) firstFutureDate(updatedTask.date, anchorDate ?: updatedTask.date, updatedTask.recurrence, today) else null
         val activeFutureOccurrences = if (nextDate != null) archive.tasks.filter { candidate ->
             candidate.id != previous.id && candidate.seriesId == seriesId && candidate.date == nextDate
