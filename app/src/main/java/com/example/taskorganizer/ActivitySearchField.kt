@@ -1,6 +1,7 @@
 package com.example.taskorganizer
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,8 +20,8 @@ internal fun ActivitySearchField(query: String, onQueryChange: (String) -> Unit)
         value = query,
         onValueChange = { onQueryChange(it.take(100)) },
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.activity_search_label)) },
-        placeholder = { Text(stringResource(R.string.activity_search_hint)) },
+        leadingIcon = { Icon(painterResource(R.drawable.act_search), null, Modifier.size(19.dp), tint = SoftText) },
+        placeholder = { Text(stringResource(R.string.activity_search_label), color = SoftText) },
         singleLine = true,
         shape = RoundedCornerShape(18.dp),
         colors = if (atelierCards) compactEditorFieldColors().copy(focusedContainerColor = Color(0xFFF9FBFF), unfocusedContainerColor = Color(0xFFF9FBFF)) else compactEditorFieldColors(),

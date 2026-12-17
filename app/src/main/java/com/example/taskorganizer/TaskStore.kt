@@ -64,7 +64,10 @@ data class OrganizerListItem(
 data class OrganizerListGroup(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
-    val icon: String = "📋"
+    val icon: String = "📋",
+    val template: String = "",
+    val sections: List<String> = emptyList(),
+    val assignments: Map<String, String> = emptyMap()
 )
 
 /** A worked time interval. Dates and hours use the same ISO/24-hour format as activities. */
@@ -476,8 +479,12 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
             .put("hourlyRateCents", archive.workLogSettings.hourlyRateCents)
             .put("presets", presets)
         val groups = JSONArray()
-        archive.listGroups.forEach { group -> groups.put(JSONObject().put("id", group.id).put("name", group.name).put("icon", group.icon)) }
-        return JSONObject().put("version", 10).put("tasks", items).put("deletedTasks", deletedItems).put("listItems", listEntries).put("listGroups", groups).put("customCategories", categories).put("customCategoryIcons", categoryIcons).put("workLogEntries", workLogEntries).put("workLogSettings", workLogSettings).put("activeWorkTimerStartedAt", archive.activeWorkTimerStartedAt ?: 0L).apply {
+        archive.listGroups.forEach { group ->
+            groups.put(JSONObject().put("id", group.id).put("name", group.name).put("icon", group.icon)
+                .put("template", group.template).put("sections", JSONArray(group.sections))
+                .put("assignments", JSONObject(group.assignments)))
+        }
+        return JSONObject().put("version", 11).put("tasks", items).put("deletedTasks", deletedItems).put("listItems", listEntries).put("listGroups", groups).put("customCategories", categories).put("customCategoryIcons", categoryIcons).put("workLogEntries", workLogEntries).put("workLogSettings", workLogSettings).put("activeWorkTimerStartedAt", archive.activeWorkTimerStartedAt ?: 0L).apply {
             if (archive.workAbsences.isNotEmpty()) put("workAbsences", JSONArray().apply {
                 archive.workAbsences.forEach { absence ->
                     put(JSONObject()
@@ -605,7 +612,17 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                 val group = groups.optJSONObject(index) ?: return@mapNotNull null
                 val id = group.optString("id").trim()
                 val name = group.optString("name").trim()
-                if (id.isEmpty() || name.isEmpty()) null else OrganizerListGroup(id, name, group.optString("icon", "📋"))
+                // v10 and older have no template, section order or learned assignments.
+                // Empty values preserve the original list and let the UI infer a compatible model.
+                val sections = group.optJSONArray("sections")?.let { values ->
+                    List(values.length()) { values.optString(it) }.filter { it.isNotBlank() }.distinct()
+                }.orEmpty()
+                val assignments = group.optJSONObject("assignments")?.let { values ->
+                    values.keys().asSequence().associateWith { values.optString(it) }
+                }.orEmpty()
+                if (id.isEmpty() || name.isEmpty()) null else OrganizerListGroup(
+                    id, name, group.optString("icon", "📋"), group.optString("template"), sections, assignments
+                )
             }.distinctBy { it.id }
         }.orEmpty()
         val workAbsences = archive.optJSONArray("workAbsences")?.let { absences ->

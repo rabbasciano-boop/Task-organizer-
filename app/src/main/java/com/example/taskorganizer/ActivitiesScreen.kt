@@ -28,190 +28,201 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+
 
 private data class IndexedActivity(val task: OrganizerTask, val fields: List<String>)
-private data class ActivityIndex(val source: List<OrganizerTask>, val labels: Map<String, String>, val entries: List<IndexedActivity>)
-private data class ActivitySearchResult(val index: ActivityIndex, val query: String, val month: String, val category: String, val status: String, val tasks: List<OrganizerTask>)
+private data class ActivityIndex(val source: List<OrganizerTask>, val labels: Map<String, String>, val entries: List<ActivityEntry>)
+
 @Composable
-fun ActivitiesScreen(
-    tasks: List<OrganizerTask>,
-    deletedTasks: List<OrganizerTask>,
-    onAdd: () -> Unit,
-    onToggle: (String) -> Unit,
-    onEdit: (OrganizerTask) -> Unit,
-    onDelete: (String) -> Unit,
-    onRestore: (String) -> Unit,
-    onPermanentlyDelete: (String) -> Unit,
-    onRestoreMany: (Set<String>) -> Unit,
-    onPermanentlyDeleteMany: (Set<String>) -> Unit,
-    onDuplicate: (OrganizerTask) -> Unit = {}
+internal fun ActivitiesScreen(
+    tasks: List<OrganizerTask>, deletedTasks: List<OrganizerTask>, onAdd: () -> Unit,
+    onToggle: (String) -> Unit, onEdit: (OrganizerTask) -> Unit, onDelete: (String) -> Unit,
+    onRestore: (String) -> Unit, onPermanentlyDelete: (String) -> Unit,
+    onRestoreMany: (Set<String>) -> Unit, onPermanentlyDeleteMany: (Set<String>) -> Unit,
+    onDuplicate: (OrganizerTask) -> Unit = {}, customCategories: List<String> = emptyList(),
+    customIcons: Map<String, String> = emptyMap(),
+    onBatch: ((ActivityBatch, (ActivityDelta?, Boolean) -> Unit) -> Unit)? = null,
+    onToggleSubtask: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    onPostpone: (String, (TaskPostponement?, TaskPostponementResult) -> Unit) -> Unit = { _, _ -> },
+    onUndoPostpone: (TaskPostponement, (TaskPostponementResult) -> Unit) -> Unit = { _, _ -> }
 ) {
     val resources = LocalResources.current
-    var selectedMonth by rememberSaveable { mutableStateOf("") }
-    var selectedCategory by rememberSaveable { mutableStateOf("") }
-    var selectedStatus by rememberSaveable { mutableStateOf("all") }
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var filterOpen by rememberSaveable { mutableStateOf<String?>(null) }
-    var taskToDeleteId by rememberSaveable { mutableStateOf<String?>(null) }
-    val taskToDelete = taskToDeleteId?.let { id -> tasks.firstOrNull { it.id == id } }
+    val locale = organizerLocale(resources.configuration.locales[0])
+    val today = java.time.LocalDate.now()
+    var filters by rememberSaveable(stateSaver = activityFilterSaver) { mutableStateOf(ActivityFilters()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var filterOpen by rememberSaveable { mutableStateOf(false) }
     var trashOpen by rememberSaveable { mutableStateOf(false) }
-    val monthOptions = listOf("" to stringResource(R.string.activities_all_months)) + tasks.map { it.date.take(7) }.distinct().sorted().map { it to formatMonthKey(it, resources.configuration.locales[0] ?: Locale.ITALIAN) }
-    val categoryOptions = listOf("" to stringResource(R.string.activities_all_categories)) + tasks.map { it.category to it.categoryIcon }
-        .distinctBy { it.first }
-        .sortedBy { it.first }
-        .map { (category, icon) -> category to categoryDisplay(resources, category, icon) }
-    val statusOptions = listOf("all" to stringResource(R.string.activities_status_all), "todo" to stringResource(R.string.activities_status_todo), "done" to stringResource(R.string.activities_status_done))
-    val taskSnapshot = tasks.toList()
-    val displayedCategories = taskSnapshot.map { it.category }.distinct().associateWith { categoryLabel(resources, it) }
-    val index by produceState<ActivityIndex?>(null, taskSnapshot, displayedCategories) {
+    var pendingDelete by remember { mutableStateOf<Set<String>?>(null) }
+    var categoryOpen by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf(setOf<String>()) }
+    var collapsed by remember { mutableStateOf(setOf(ActivityGroup.DONE)) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    androidx.activity.compose.BackHandler(selected.isNotEmpty()) { selected = emptySet() }
+    val snapshot = tasks.toList()
+    val labels = snapshot.map { it.category }.distinct().associateWith { categoryLabel(resources, it) }
+    val index by produceState<ActivityIndex?>(null, snapshot, labels, today) {
+        value = withContext(Dispatchers.Default) {
+            ActivityIndex(snapshot, labels, snapshot.map { task ->
+                coroutineContext.ensureActive()
+                ActivityEntry(task, searchableTaskFields(task, labels.getValue(task.category)), groupActivity(task, today))
+            })
+        }
+    }
+    val current = index?.takeIf { it.source == snapshot && it.labels == labels }
+    val entries = current?.entries.orEmpty()
+    val filtered by produceState<List<ActivityEntry>?>(null, current, filters, query) {
+        val source = current ?: return@produceState
         value = null
-        value = withContext(Dispatchers.Default) {
-            val entries = taskSnapshot.sortedWith(compareBy<OrganizerTask> { it.completed }.thenBy { it.date }.thenBy { it.time ?: "99:99" }).map { task ->
-                coroutineContext.ensureActive()
-                IndexedActivity(task, searchableTaskFields(task, displayedCategories.getValue(task.category)))
+        if (query.isNotBlank()) delay(200)
+        value = withContext(Dispatchers.Default) { source.entries.filter(activityMatches(filters, today, query)) }
+    }
+    val visible = if (current == null) null else filtered
+    val categories = (snapshot.map { it.category } + customCategories).distinct().sorted()
+    val months = snapshot.map { it.date.take(7) }.filter { it.length == 7 }.distinct().sortedDescending()
+    val completed = snapshot.count { it.completed }
+    fun change(action: ActivityBatch, message: Int) {
+        onBatch?.invoke(action) { delta, ok ->
+            selected = emptySet()
+            scope.launch {
+                val text = resources.getString(if (ok) message else R.string.act_alert_error)
+                val result = snackbar.showSnackbar(text, if (delta != null) resources.getString(R.string.home_undo) else null,
+                    duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed && delta != null) onBatch.invoke(ActivityBatch.Undo(delta)) { restored, _ ->
+                    if (restored == null) scope.launch { snackbar.showSnackbar(resources.getString(R.string.act_undo_error)) }
+                }
             }
-            ActivityIndex(taskSnapshot, displayedCategories, entries)
         }
     }
-    val currentIndex = index?.takeIf { it.source == taskSnapshot && it.labels == displayedCategories }
-    val result by produceState<ActivitySearchResult?>(null, currentIndex, selectedMonth, selectedCategory, selectedStatus, searchQuery) {
-        val source = currentIndex ?: return@produceState
-        if (searchQuery.isNotBlank()) delay(200)
-        value = withContext(Dispatchers.Default) {
-            val words = searchWords(searchQuery)
-            val filtered = source.entries.mapNotNull { entry ->
-                coroutineContext.ensureActive()
-                val task = entry.task
-                if ((selectedMonth.isBlank() || task.date.startsWith(selectedMonth)) &&
-                    (selectedCategory.isBlank() || task.category == selectedCategory) &&
-                    taskMatchesWords(entry.fields, words) &&
-                    when (selectedStatus) { "todo" -> !task.completed; "done" -> task.completed; else -> true }) task else null
-            }
-            ActivitySearchResult(source, searchQuery, selectedMonth, selectedCategory, selectedStatus, filtered)
-        }
-    }
-    val currentResult = result?.takeIf { it.index === currentIndex && it.query == searchQuery && it.month == selectedMonth && it.category == selectedCategory && it.status == selectedStatus }
-    val sortedTasks = currentResult?.tasks.orEmpty()
-    val completed = tasks.count { it.completed }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                LazyPageColumn {
+                    item {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            if (selected.isNotEmpty()) {
+                                TextButton({ selected = emptySet() }) { Text("×", color = Gold) }
+                                Text(stringResource(R.string.act_selected, selected.size), Modifier.weight(1f), color = MainText, fontWeight = FontWeight.Bold)
+                                TextButton({ selected = visible.orEmpty().map { it.task.id }.toSet() }) {
+                                    Text(stringResource(R.string.activities_seleziona_tutto), color = Gold)
+                                }
+                            } else {
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.activities_attivita), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
-    LazyPageColumn {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.activities_attivita), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.activities_tutto_quello_che_devi_fare_in_un_unico_posto), color = SoftText)
-                }
-                IconButton(onClick = { trashOpen = true }, enabled = deletedTasks.isNotEmpty()) {
-                    Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.activities_cestino_2, deletedTasks.size), tint = if (deletedTasks.isNotEmpty()) Gold else SoftText.copy(alpha = .5f))
-                }
-            }
-        }
-        item { Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) { Text(stringResource(R.string.activities_nuova_attivita), fontWeight = FontWeight.Bold) } }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(24.dp)) {
-                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceAround) {
-                    Stat("${tasks.size}", stringResource(R.string.activities_stat_total))
-                    Stat("$completed", stringResource(R.string.activities_stat_done))
-                    Stat("${tasks.size - completed}", stringResource(R.string.activities_stat_todo))
-                }
-            }
-        }
-        item { ActivitySearchField(searchQuery) { searchQuery = it } }
-        item {
-            val month = if (selectedMonth.isEmpty()) stringResource(R.string.activities_filter_month) else monthOptions.firstOrNull { it.first == selectedMonth }?.second ?: stringResource(R.string.activities_all_months)
-            val category = if (selectedCategory.isEmpty()) stringResource(R.string.activities_filter_category) else categoryOptions.firstOrNull { it.first == selectedCategory }?.second ?: stringResource(R.string.activities_all_categories)
-            val status = if (selectedStatus == "all") stringResource(R.string.activities_filter_status) else statusOptions.firstOrNull { it.first == selectedStatus }?.second ?: stringResource(R.string.activities_status_all)
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (LocalDensity.current.fontScale > 1.3f || maxWidth < 300.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ActivityFilterChip(month, Modifier.fillMaxWidth()) { filterOpen = "month" }
-                        ActivityFilterChip(category, Modifier.fillMaxWidth()) { filterOpen = "category" }
-                        ActivityFilterChip(status, Modifier.fillMaxWidth()) { filterOpen = "status" }
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ActivityFilterChip(month, Modifier.weight(1f)) { filterOpen = "month" }
-                        ActivityFilterChip(category, Modifier.weight(1f)) { filterOpen = "category" }
-                        ActivityFilterChip(status, Modifier.weight(1f)) { filterOpen = "status" }
-                    }
-                }
-            }
-        }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.activity_list_heading), color = MainText, fontWeight = FontWeight.Bold); if (currentResult != null) Text(pluralStringResource(R.plurals.activities_attivita_mostrate, sortedTasks.size, sortedTasks.size), color = SoftText, fontSize = 12.sp) } }
-        if (currentResult == null) {
-            item { CircularProgressIndicator(modifier = Modifier.size(24.dp).testTag("activity_search_loading"), color = Gold) }
-        } else if (sortedTasks.isEmpty()) {
-            item {
-                if (searchQuery.isNotBlank()) {
-                    EmptyState(stringResource(R.string.activity_search_no_results, searchQuery.trim()), stringResource(R.string.activity_search_no_results_hint))
-                } else {
-                    EmptyState(stringResource(R.string.activities_nessuna_attivita_trovata), stringResource(R.string.activities_prova_a_cambiare_i_filtri_oppure_aggiungi_una))
-                }
-            }
-        } else {
-            items(sortedTasks, key = { it.id }) { task ->
-                ActivityListCard(task, onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) },
-                    onDuplicate = { onDuplicate(task) }, onDelete = { taskToDeleteId = task.id })
-            }
-        }
-    }
-    filterOpen?.let { filter ->
-        val title = when (filter) {
-            "month" -> stringResource(R.string.activities_filter_month_title)
-            "category" -> stringResource(R.string.activities_filter_category_title)
-            else -> stringResource(R.string.activities_filter_status_title)
-        }
-        val options = when (filter) {
-            "month" -> monthOptions
-            "category" -> categoryOptions
-            else -> statusOptions
-        }
-        AlertDialog(
-            onDismissRequest = { filterOpen = null },
-            containerColor = CardBlue,
-            title = { Text(title, color = MainText) },
-            text = {
-                Column {
-                    options.forEach { (value, label) ->
-                        Text(label, color = MainText, modifier = Modifier.fillMaxWidth().clickable {
-                            when (filter) {
-                                "month" -> selectedMonth = value
-                                "category" -> selectedCategory = value
-                                else -> selectedStatus = value
+                                }
+                                Button(onClick = onAdd, contentPadding = PaddingValues(horizontal = 10.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) { Text(stringResource(R.string.activities_nuova_attivita), fontSize = 12.sp, maxLines = 1) }
+                                IconButton(onClick = { trashOpen = true }, enabled = deletedTasks.isNotEmpty()) {
+                                    Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.activities_cestino_2, deletedTasks.size), tint = Gold)
+                                }
                             }
-                            filterOpen = null
-                        }.padding(vertical = 12.dp))
+                        }
+                    }
+                    item {
+                        ActivitySummary(snapshot.size, completed, filters.status) { filters = filters.copy(status = it) }
+                    }
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { ActivitySearchField(query) { query = it } }
+                            OutlinedButton(onClick = { filterOpen = true }, contentPadding = PaddingValues(horizontal = 10.dp)) {
+                                Icon(painterResource(R.drawable.act_filter), null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.act_filter))
+                            }
+                        }
+                        ActivityFilterTags(filters) { filters = it }
+                    }
+                    if (visible == null) {
+                        item { CircularProgressIndicator(modifier = Modifier.size(24.dp).testTag("activity_search_loading"), color = Gold) }
+                    } else if (visible!!.isEmpty()) {
+                        item {
+                            if (query.isNotBlank()) EmptyState(stringResource(R.string.activity_search_no_results, query.trim()), stringResource(R.string.activity_search_no_results_hint))
+                            else EmptyState(stringResource(R.string.activities_nessuna_attivita_trovata), stringResource(R.string.activities_prova_a_cambiare_i_filtri_oppure_aggiungi_una))
+                        }
+                    } else {
+                        ActivityGroup.entries.forEach { group ->
+                            val rows = visible!!.filter { it.group == group }.map { it.task }.sortedWith(activityOrder(filters.order, locale))
+                            if (rows.isNotEmpty()) {
+                                item(key = "group_${group.name}") {
+                                    Row(Modifier.fillMaxWidth().clickable { collapsed = if (group in collapsed) collapsed - group else collapsed + group }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(painterResource(group.icon), null, Modifier.size(18.dp), tint = Gold)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(stringResource(group.title), color = MainText, fontWeight = FontWeight.Bold)
+                                        Text("  ${rows.size}", color = SoftText)
+                                        Spacer(Modifier.weight(1f))
+                                        Text(if (group in collapsed) "⌄" else "⌃", color = SoftText)
+                                    }
+                                }
+                                if (group !in collapsed || query.isNotBlank() || filters != ActivityFilters()) {
+                                    items(rows, key = { it.id }) { task ->
+                                        ActivityListCard(task, today, selected.isNotEmpty(), task.id in selected,
+                                            onSelect = { selected = if (task.id in selected) selected - task.id else selected + task.id },
+                                            onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) },
+                                            onDelete = { pendingDelete = setOf(task.id) }, onDuplicate = { onDuplicate(task) },
+                                            onPostpone = { onPostpone(task.id) { postponement, result ->
+                                                scope.launch {
+                                                    if (postponement == null) {
+                                                        snackbar.showSnackbar(resources.getString(if (result == TaskPostponementResult.ALREADY_COPIED) R.string.task_postpone_already_copied else R.string.task_postpone_failed))
+                                                    } else {
+                                                        val date = postponement.postponedCopy.date
+                                                        val message = when {
+                                                            result == TaskPostponementResult.REMINDER_ERROR -> resources.getString(R.string.task_postponed_reminder_failed)
+                                                            date != today.plusDays(1).toString() -> resources.getString(R.string.task_postponed_for_date, formatDisplayDate(date, locale))
+                                                            else -> resources.getString(R.string.task_postponed_tomorrow)
+                                                        }
+                                                        if (snackbar.showSnackbar(message, resources.getString(R.string.home_undo), duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) {
+                                                            onUndoPostpone(postponement) { undo -> scope.launch {
+                                                                snackbar.showSnackbar(resources.getString(when (undo) {
+                                                                    TaskPostponementResult.SUCCESS -> R.string.task_postpone_undone
+                                                                    TaskPostponementResult.REMINDER_ERROR -> R.string.task_postpone_undone_reminder_failed
+                                                                    else -> R.string.task_postpone_undo_failed
+                                                                }))
+                                                            } }
+                                                        }
+                                                    }
+                                                }
+                                            } },
+                                            onStep = { step, checked -> onToggleSubtask(task.id, step, checked) })
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { filterOpen = null }) { Text(stringResource(R.string.activities_chiudi), color = Gold) } }
-        )
+            }
+            if (selected.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    TextButton({ change(ActivityBatch.Complete(selected), R.string.act_done) }) { Text(stringResource(R.string.act_complete), color = Gold) }
+                    TextButton({ categoryOpen = true }) { Text(stringResource(R.string.activities_filter_category), color = Gold) }
+                    TextButton({ pendingDelete = selected }) { Text(stringResource(R.string.activities_elimina), color = Danger) }
+                }
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (selected.isEmpty()) 8.dp else 60.dp))
     }
-    taskToDelete?.let { task ->
-        AlertDialog(
-            onDismissRequest = { taskToDeleteId = null },
-            containerColor = CardBlue,
+    if (filterOpen) ActivityFiltersSheet(filters, entries, today, query, categories, months,
+        close = { filterOpen = false }, apply = { filters = it; filterOpen = false })
+    if (categoryOpen) AlertDialog(onDismissRequest = { categoryOpen = false }, containerColor = CardBlue,
+        title = { Text(stringResource(R.string.act_category), color = MainText) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+            (listOf("Studio", "Personale", "Lavoro", "Esami") + customCategories).distinct().forEach { category ->
+                Text(categoryLabel(resources, category), Modifier.fillMaxWidth().clickable {
+                    change(ActivityBatch.Move(selected, category), R.string.act_updated); categoryOpen = false
+                }.padding(12.dp), color = MainText)
+            }
+        } }, confirmButton = { TextButton({ categoryOpen = false }) { Text(stringResource(R.string.activities_annulla)) } })
+    pendingDelete?.let { ids ->
+        AlertDialog(onDismissRequest = { pendingDelete = null }, containerColor = CardBlue,
             title = { Text(stringResource(R.string.activities_eliminare_attivita), color = MainText) },
-            text = { Text(stringResource(R.string.activities_vuoi_spostare_nel_cestino_potrai_ripristinarl, task.title), color = SoftText) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onDelete(task.id)
-                    taskToDeleteId = null
-                }) { Text(stringResource(R.string.activities_elimina), color = Danger) }
-            },
-            dismissButton = { TextButton(onClick = { taskToDeleteId = null }) { Text(stringResource(R.string.activities_annulla), color = SoftText) } }
-        )
+            text = { Text(stringResource(R.string.act_trash_many, ids.size), color = SoftText) },
+            confirmButton = { TextButton({ if (onBatch != null) change(ActivityBatch.Trash(ids), R.string.act_trashed) else ids.forEach(onDelete); pendingDelete = null }) { Text(stringResource(R.string.activities_elimina), color = Danger) } },
+            dismissButton = { TextButton({ pendingDelete = null }) { Text(stringResource(R.string.activities_annulla), color = SoftText) } })
     }
-    if (trashOpen) {
-        TrashDialog(
-            tasks = deletedTasks.sortedByDescending { it.createdAt },
-            onDismiss = { trashOpen = false },
-            onRestore = onRestore,
-            onPermanentlyDelete = onPermanentlyDelete,
-            onRestoreMany = onRestoreMany,
-            onPermanentlyDeleteMany = onPermanentlyDeleteMany
-        )
-    }
+    if (trashOpen) TrashDialog(tasks = deletedTasks.sortedByDescending { it.createdAt }, onDismiss = { trashOpen = false },
+        onRestore = onRestore, onPermanentlyDelete = onPermanentlyDelete,
+        onRestoreMany = onRestoreMany, onPermanentlyDeleteMany = onPermanentlyDeleteMany)
 }
 
 @Composable

@@ -361,6 +361,39 @@ internal fun TaskOrganizerApp(
         }
     }
 
+    fun applyActivityChange(action: ActivityBatch, finished: (ActivityDelta?, Boolean) -> Unit) {
+        var delta: ActivityDelta? = null
+        updateArchive(change = { disk ->
+            val result = disk.applyActivityBatch(action) ?: return@updateArchive disk
+            delta = ActivityDelta.between(disk, result)
+            result
+        }, onFailure = { finished(null, false) }) {
+            val changes = delta
+            if (changes == null) {
+                finished(null, false)
+                return@updateArchive
+            }
+            val remindersOk = withContext(Dispatchers.IO) {
+                var ok = true
+                changes.ids.forEach { id ->
+                    val old = changes.before[id]
+                    val new = changes.after[id]
+                    // A category change must not reset an already snoozed notification.
+                    if (old?.completed == new?.completed && old?.deletedAt == new?.deletedAt) return@forEach
+                    runCatching {
+                        if (new == null) TaskReminderScheduler.cancel(context, id, profileId)
+                        else TaskReminderScheduler.schedule(context, new, profileId)
+                    }.onFailure { ok = false }
+                }
+                ok
+            }
+            if (action !is ActivityBatch.Undo && changes.after.values.any { it.completed && changes.before[it.id]?.completed == false }) {
+                ThemeCompletionSound.play(context, selectedTheme)
+            }
+            finished(changes, remindersOk)
+        }
+    }
+
     fun toggleHomeSubtask(taskId: String, stepId: String, checked: Boolean) {
         updateArchive(change = { disk ->
             disk.copy(tasks = disk.tasks.map { current ->
@@ -709,6 +742,12 @@ internal fun TaskOrganizerApp(
                 OrganizerScreen.Activities -> ActivitiesScreen(
                     tasks, deletedTasks, openNewTask, ::toggleTaskById, openEditTask, ::deleteTaskById,
                     ::restoreTaskById, ::permanentlyDeleteTaskById, ::restoreTasksById, ::permanentlyDeleteTasksById,
+                    customCategories = customCategories,
+                    customIcons = customCategoryIcons,
+                    onBatch = ::applyActivityChange,
+                    onToggleSubtask = ::toggleHomeSubtask,
+                    onPostpone = ::postponeTask,
+                    onUndoPostpone = ::undoTaskPostponement,
                     onDuplicate = { source ->
                         editorTaskId = source.id
                         duplicating = true
@@ -718,16 +757,9 @@ internal fun TaskOrganizerApp(
                 OrganizerScreen.Lists -> ShoppingListsScreen(
                     items = listItems,
                     groups = listGroups,
-                    onAdd = { item, onFinished -> updateArchive(change = { disk -> disk.copy(listItems = disk.listItems + item) }, onFailure = { onFinished(false) }, afterSaved = { onFinished(true) }) },
-                    onChange = { id, transform ->
-                        updateArchive(change = { disk ->
-                            val index = disk.listItems.indexOfFirst { it.id == id }
-                            if (index < 0) disk else disk.copy(listItems = disk.listItems.toMutableList().also { it[index] = transform(it[index]) })
-                        })
-                    },
-                    onDelete = { item -> updateArchive(change = { disk -> disk.copy(listItems = disk.listItems.filterNot { it.id == item.id }) }) },
-                    onAddGroup = { group -> updateArchive(change = { disk -> disk.copy(listGroups = disk.listGroups + group) }) },
-                    onDeleteGroup = { id -> updateArchive(change = { disk -> disk.copy(listGroups = disk.listGroups.filterNot { it.id == id }, listItems = disk.listItems.filterNot { it.groupId == id }) }) }
+                    onSave = { change, finished ->
+                        updateArchive(change, onFailure = { finished(false) }, afterSaved = { finished(true) })
+                    }
                 )
                 OrganizerScreen.Calendar -> CalendarScreen(tasks, openNewTask, ::toggleTaskById, openEditTask)
                 OrganizerScreen.TimeLog -> TimeLogScreen(
