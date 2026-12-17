@@ -4,13 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -453,21 +450,6 @@ internal fun DailySummaryCard(isToday: Boolean, completed: Int, total: Int, next
     }
 }
 
-@Composable
-private fun HomeFilters(filter: String, tasks: List<OrganizerTask>, completed: Int, onChange: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("all" to stringResource(R.string.home_filter_all, tasks.size), "scheduled" to stringResource(R.string.home_filter_todo, tasks.count { !it.completed }), "alarm" to stringResource(R.string.home_filter_alarms, tasks.count { it.alarmEnabled }), "completed" to stringResource(R.string.home_filter_done, completed)).forEach { (key, label) ->
-            val selected = filter == key
-            val shape = RoundedCornerShape(50)
-            val surface = when {
-                selected && obsidianTheme -> Modifier.obsidianGoldSurface(shape)
-                selected -> Modifier.sunsetPrimarySurface(shape).sunsetGlow(shape, strong = true)
-                else -> Modifier.background(CardBlue.copy(alpha = .88f), shape).obsidianSurfaceBorder(shape).sunsetGlow(shape)
-            }
-            Text(label, color = if (selected && OrganizerPalette.sunsetGlow) Color.White else if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, modifier = surface.clickable { onChange(key) }.padding(horizontal = 14.dp, vertical = 9.dp))
-        }
-    }
-}
 
 @Composable
 private fun HomeAccountDrawer(
