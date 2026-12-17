@@ -16,9 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,7 +30,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -69,7 +65,6 @@ fun HomeAgendaTaskCard(
     postponeByOneDay: Boolean = false,
     onToggleSubtask: (String, Boolean) -> Unit
 ) {
-    val context = LocalContext.current
     val resources = LocalResources.current
     val subtaskDescription = if (task.subtasks.isEmpty()) "" else ", " + resources.getString(R.string.subtasks_accessibility, task.subtasks.count { it.done }, task.subtasks.size)
     val toggleActionDescription = stringResource(if (task.completed) R.string.home_card_todo_action else R.string.home_card_complete_action)
@@ -128,23 +123,12 @@ fun HomeAgendaTaskCard(
                 Column(Modifier.weight(1f)) {
                     Text(task.title, color = if (task.completed) mutedColor else titleColor, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = if (obsidianTheme) ObsidianHeadingFont else null, textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None)
                     val noTimeLabel = stringResource(R.string.home_card_no_time_titlecase)
-                    Text(listOfNotNull(formatTimeRange(task), categoryLabel(resources, task.category), subtaskCount(task.subtasks)).joinToString(" • ").ifBlank { noTimeLabel }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                    if (expanded && task.subtasks.isNotEmpty()) {
-                        Spacer(Modifier.height(12.dp))
-                        HorizontalDivider(color = mutedColor.copy(alpha = 0.25f))
-                        Spacer(Modifier.height(8.dp))
-                        task.subtasks.forEach { step ->
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(
-                                    checked = step.done,
-                                    onCheckedChange = { checked -> onToggleSubtask(step.id, checked) },
-                                    modifier = Modifier.testTag("home_step_${step.id}"),
-                                    colors = CheckboxDefaults.colors(checkedColor = if (atelierCards) titleColor else Gold, uncheckedColor = mutedColor, checkmarkColor = if (atelierCards) taskCardBackground(task.cardColor) else NightBlue)
-                                )
-                                Text(step.title, color = if (step.done) mutedColor else titleColor, modifier = Modifier.weight(1f), textDecoration = if (step.done) TextDecoration.LineThrough else TextDecoration.None)
-                            }
-                        }
-                    }
+                    val summary = listOfNotNull(
+                        formatTimeRange(task).takeUnless { expanded },
+                        categoryLabel(resources, task.category),
+                        subtaskCount(task.subtasks).takeUnless { expanded }
+                    )
+                    Text(summary.joinToString(" • ").ifBlank { noTimeLabel }, color = mutedColor, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                 }
                 Box(
                     modifier = Modifier.size(48.dp)
@@ -174,6 +158,7 @@ fun HomeAgendaTaskCard(
             }
         }
         if (expanded && action == null) {
+            ExpandedTaskDetails(task, titleColor, mutedColor, onToggleSubtask)
             FlowRow(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
@@ -195,7 +180,9 @@ fun HomeAgendaTaskCard(
                     }
                 }
                 TextButton(onClick = onEdit, modifier = Modifier.testTag("home_step_edit")) {
-                    Text(stringResource(R.string.task_cards_modifica), color = if (atelierCards || nordicCards) titleColor else Gold)
+                    Icon(painterResource(R.drawable.ic_task_edit), null, Modifier.size(16.dp), tint = titleColor)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.task_cards_modifica), color = titleColor)
                 }
             }
         }

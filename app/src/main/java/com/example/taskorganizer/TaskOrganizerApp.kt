@@ -135,6 +135,7 @@ internal fun TaskOrganizerApp(
     var tabHistory by rememberSaveable { mutableStateOf(emptyList<Int>()) }
     var openNicknameSettings by rememberSaveable { mutableStateOf(false) }
     var editorTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    var duplicating by rememberSaveable { mutableStateOf(false) }
     val editorTask = editorTaskId?.let { id -> tasks.firstOrNull { it.id == id } }
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
@@ -303,6 +304,7 @@ internal fun TaskOrganizerApp(
 
     LaunchedEffect(openNewFromWidget) {
         if (openNewFromWidget) {
+            duplicating = false
             editorTaskId = null
             editorOpen = true
             onWidgetQuickAddHandled()
@@ -603,6 +605,7 @@ internal fun TaskOrganizerApp(
     if (editorOpen) {
         TaskEditorScreen(
             task = editorTask,
+            duplicating = duplicating,
             customCategories = customCategories,
             customCategoryIcons = customCategoryIcons,
             onAddCustomCategory = { newCategory, icon ->
@@ -650,10 +653,12 @@ internal fun TaskOrganizerApp(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().organizerBackground().padding(padding).consumeWindowInsets(padding)) {
             val openNewTask = {
+                duplicating = false
                 editorTaskId = null
                 editorOpen = true
             }
             val openEditTask: (OrganizerTask) -> Unit = {
+                duplicating = false
                 editorTaskId = it.id
                 editorOpen = true
             }
@@ -701,7 +706,15 @@ internal fun TaskOrganizerApp(
                         navigateToTab(4)
                     }
                 )
-                OrganizerScreen.Activities -> ActivitiesScreen(tasks, deletedTasks, openNewTask, ::toggleTaskById, openEditTask, ::deleteTaskById, ::restoreTaskById, ::permanentlyDeleteTaskById, ::restoreTasksById, ::permanentlyDeleteTasksById)
+                OrganizerScreen.Activities -> ActivitiesScreen(
+                    tasks, deletedTasks, openNewTask, ::toggleTaskById, openEditTask, ::deleteTaskById,
+                    ::restoreTaskById, ::permanentlyDeleteTaskById, ::restoreTasksById, ::permanentlyDeleteTasksById,
+                    onDuplicate = { source ->
+                        editorTaskId = source.id
+                        duplicating = true
+                        editorOpen = true
+                    }
+                )
                 OrganizerScreen.Lists -> ShoppingListsScreen(
                     items = listItems,
                     groups = listGroups,

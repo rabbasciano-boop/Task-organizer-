@@ -1,6 +1,5 @@
 package com.example.taskorganizer
 
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -9,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,10 +55,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -83,48 +83,55 @@ internal fun TaskEditorScreen(
     onCancel: () -> Unit,
     onSave: (OrganizerTask) -> Unit,
     notificationPermissionAllowed: Boolean,
-    onRequestNotificationPermission: () -> Unit
+    onRequestNotificationPermission: () -> Unit,
+    duplicating: Boolean = false
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    var title by rememberSaveable(task?.id) { mutableStateOf(task?.title.orEmpty()) }
-    var date by rememberSaveable(task?.id) { mutableStateOf(task?.date?.let(::formatItalianDate) ?: LocalDate.now().format(ItalianDateFormatter)) }
-    var time by rememberSaveable(task?.id) { mutableStateOf(task?.time.orEmpty()) }
-    var endTime by rememberSaveable(task?.id) { mutableStateOf(task?.endTime.orEmpty()) }
-    var category by rememberSaveable(task?.id) { mutableStateOf(task?.category ?: "Personale") }
-    var categoryIcon by rememberSaveable(task?.id) { mutableStateOf(task?.categoryIcon ?: customCategoryIcons[task?.category]) }
-    var priority by rememberSaveable(task?.id) { mutableStateOf(task?.priority ?: "Media") }
-    var note by rememberSaveable(task?.id) { mutableStateOf(task?.note.orEmpty()) }
-    var examStatus by rememberSaveable(task?.id) { mutableStateOf(task?.examStatus ?: "Da prenotare") }
-    var reminderEnabled by rememberSaveable(task?.id) { mutableStateOf(task?.reminderEnabled ?: true) }
-    var reminderMinutesBefore by rememberSaveable(task?.id) { mutableStateOf(task?.reminderMinutesBefore ?: 15) }
-    var reminderRepeatMinutes by rememberSaveable(task?.id) { mutableStateOf(task?.reminderRepeatMinutes ?: 0) }
-    var alarmEnabled by rememberSaveable(task?.id) { mutableStateOf(task?.alarmEnabled ?: false) }
-    var cardColor by rememberSaveable(task?.id) { mutableStateOf(task?.cardColor ?: DefaultCardColor) }
-    var recurrence by rememberSaveable(task?.id) { mutableStateOf(task?.recurrence ?: "none") }
-    var subtasks by rememberSaveable(task?.id, stateSaver = SubtaskListSaver) { mutableStateOf(task?.subtasks.orEmpty()) }
-    var subtaskDraft by rememberSaveable(task?.id) { mutableStateOf("") }
-    var error by rememberSaveable(task?.id) { mutableStateOf("") }
-    var discardDialogOpen by rememberSaveable(task?.id) { mutableStateOf(false) }
-    var reminderAdvanceDialogOpen by rememberSaveable(task?.id) { mutableStateOf(false) }
-    var datePickerOpen by rememberSaveable(task?.id) { mutableStateOf(false) }
-    val initialDate = remember(task?.id) { task?.date?.let(::formatItalianDate) ?: LocalDate.now().format(ItalianDateFormatter) }
-    val hasUnsavedChanges = title != task?.title.orEmpty() ||
+    val draftId = rememberSaveable(task?.id, duplicating) { java.util.UUID.randomUUID().toString() }
+    val draft = remember(task, duplicating, draftId) {
+        if (duplicating) task?.duplicateDraft()?.copy(id = draftId) else task
+    }
+    var panel by rememberSaveable(draft?.id) { mutableStateOf(if (duplicating) EditorPanel.DATE else null) }
+    val togglePanel: (EditorPanel) -> Unit = { panel = if (panel == it) null else it }
+    var title by rememberSaveable(draft?.id) { mutableStateOf(draft?.title.orEmpty()) }
+    var date by rememberSaveable(draft?.id) { mutableStateOf(draft?.date?.let(::formatItalianDate) ?: LocalDate.now().format(ItalianDateFormatter)) }
+    var time by rememberSaveable(draft?.id) { mutableStateOf(draft?.time.orEmpty()) }
+    var endTime by rememberSaveable(draft?.id) { mutableStateOf(draft?.endTime.orEmpty()) }
+    var category by rememberSaveable(draft?.id) { mutableStateOf(draft?.category ?: "Personale") }
+    var categoryIcon by rememberSaveable(draft?.id) { mutableStateOf(draft?.categoryIcon ?: customCategoryIcons[draft?.category]) }
+    var priority by rememberSaveable(draft?.id) { mutableStateOf(draft?.priority ?: "Media") }
+    var note by rememberSaveable(draft?.id) { mutableStateOf(draft?.note.orEmpty()) }
+    var examStatus by rememberSaveable(draft?.id) { mutableStateOf(draft?.examStatus ?: "Da prenotare") }
+    var reminderEnabled by rememberSaveable(draft?.id) { mutableStateOf(draft?.reminderEnabled ?: true) }
+    var reminderMinutesBefore by rememberSaveable(draft?.id) { mutableStateOf(draft?.reminderMinutesBefore ?: 15) }
+    var reminderRepeatMinutes by rememberSaveable(draft?.id) { mutableStateOf(draft?.reminderRepeatMinutes ?: 0) }
+    var alarmEnabled by rememberSaveable(draft?.id) { mutableStateOf(draft?.alarmEnabled ?: false) }
+    var cardColor by rememberSaveable(draft?.id) { mutableStateOf(draft?.cardColor ?: DefaultCardColor) }
+    var recurrence by rememberSaveable(draft?.id) { mutableStateOf(draft?.recurrence ?: "none") }
+    var subtasks by rememberSaveable(draft?.id, stateSaver = SubtaskListSaver) { mutableStateOf(draft?.subtasks.orEmpty()) }
+    var subtaskDraft by rememberSaveable(draft?.id) { mutableStateOf("") }
+    var error by rememberSaveable(draft?.id) { mutableStateOf("") }
+    var discardDialogOpen by rememberSaveable(draft?.id) { mutableStateOf(false) }
+    var reminderAdvanceDialogOpen by rememberSaveable(draft?.id) { mutableStateOf(false) }
+    var datePickerOpen by rememberSaveable(draft?.id) { mutableStateOf(false) }
+    val initialDate = remember(draft?.id) { draft?.date?.let(::formatItalianDate) ?: LocalDate.now().format(ItalianDateFormatter) }
+    val hasUnsavedChanges = title != draft?.title.orEmpty() ||
         date != initialDate ||
-        time != task?.time.orEmpty() ||
-        endTime != task?.endTime.orEmpty() ||
-        category != (task?.category ?: "Personale") ||
-        categoryIcon != (task?.categoryIcon ?: customCategoryIcons[task?.category]) ||
-        priority != (task?.priority ?: "Media") ||
-        note != task?.note.orEmpty() ||
-        examStatus != (task?.examStatus ?: "Da prenotare") ||
-        reminderEnabled != (task?.reminderEnabled ?: true) ||
-        reminderMinutesBefore != (task?.reminderMinutesBefore ?: 15) ||
-        reminderRepeatMinutes != (task?.reminderRepeatMinutes ?: 0) ||
-        alarmEnabled != (task?.alarmEnabled ?: false) ||
-        cardColor != (task?.cardColor ?: DefaultCardColor) ||
-        recurrence != (task?.recurrence ?: "none") ||
-        subtasks != task?.subtasks.orEmpty() || subtaskDraft.isNotBlank()
+        time != draft?.time.orEmpty() ||
+        endTime != draft?.endTime.orEmpty() ||
+        category != (draft?.category ?: "Personale") ||
+        categoryIcon != (draft?.categoryIcon ?: customCategoryIcons[draft?.category]) ||
+        priority != (draft?.priority ?: "Media") ||
+        note != draft?.note.orEmpty() ||
+        examStatus != (draft?.examStatus ?: "Da prenotare") ||
+        reminderEnabled != (draft?.reminderEnabled ?: true) ||
+        reminderMinutesBefore != (draft?.reminderMinutesBefore ?: 15) ||
+        reminderRepeatMinutes != (draft?.reminderRepeatMinutes ?: 0) ||
+        alarmEnabled != (draft?.alarmEnabled ?: false) ||
+        cardColor != (draft?.cardColor ?: DefaultCardColor) ||
+        recurrence != (draft?.recurrence ?: "none") ||
+        subtasks != draft?.subtasks.orEmpty() || subtaskDraft.isNotBlank()
 
     fun requestClose() {
         if (hasUnsavedChanges) discardDialogOpen = true else onCancel()
@@ -146,25 +153,38 @@ internal fun TaskEditorScreen(
             normalizedTime != null && normalizedEndTime != null && normalizedEndTime <= normalizedTime -> resources.getString(R.string.editor_validation_end_after_start)
             else -> ""
         }
+        if (parsedDate == null) {
+            panel = EditorPanel.DATE
+            if (duplicating && date.isBlank()) error = resources.getString(R.string.task_duplicate_date)
+        } else if (!validTime || !validEndTime || (normalizedEndTime != null && (normalizedTime == null || normalizedEndTime <= normalizedTime))) {
+            panel = EditorPanel.TIME
+        }
         if (error.isBlank()) {
             val selectedAdvance = reminderOverride ?: reminderMinutesBefore
-            if (reminderEnabled && normalizedTime != null) {
+            val retainedAlert = if (!duplicating && task != null && reminderEnabled && normalizedTime != null) {
+                val edited = task.copy(date = parsedDate.toString(), time = normalizedTime,
+                    reminderMinutesBefore = selectedAdvance, reminderRepeatMinutes = reminderRepeatMinutes)
+                val start = TomorrowReminderTiming.taskStart(edited)
+                start != null && TomorrowReminderTiming.retainDeferredTime(task, edited) != null &&
+                    (TomorrowReminderTiming.savedTriggerAt(edited, start, ZoneId.systemDefault()) ?: 0L) > System.currentTimeMillis()
+            } else false
+            if (!retainedAlert && reminderEnabled && normalizedTime != null) {
                 val startAt = LocalDateTime.of(parsedDate, LocalTime.parse(normalizedTime)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 if (ReminderTiming.wouldMissAllFutureReminders(startAt, selectedAdvance, reminderRepeatMinutes, System.currentTimeMillis())) {
                     reminderAdvanceDialogOpen = true
                     return
                 }
             }
-            val recurrenceScheduleChanged = task != null &&
-                (task.date != parsedDate.toString() || task.recurrence != recurrence)
+            val recurrenceScheduleChanged = draft != null &&
+                (draft.date != parsedDate.toString() || draft.recurrence != recurrence)
             onSave(
                 OrganizerTask(
-                    id = task?.id ?: java.util.UUID.randomUUID().toString(), title = title.trim(), date = parsedDate.toString(),
+                    id = draft?.id ?: draftId, title = title.trim(), date = parsedDate.toString(),
                     time = normalizedTime, endTime = normalizedEndTime, category = category, categoryIcon = categoryIcon, priority = priority, note = note.trim(),
-                    completed = task?.completed ?: false, reminderEnabled = reminderEnabled && normalizedTime != null, reminderMinutesBefore = selectedAdvance, reminderRepeatMinutes = reminderRepeatMinutes, alarmEnabled = alarmEnabled && reminderEnabled && normalizedTime != null, cardColor = cardColor, examStatus = if (category == "Esami") examStatus else null,
-                    createdAt = task?.createdAt ?: System.currentTimeMillis(), deletedAt = task?.deletedAt ?: 0L, recurrence = recurrence,
-                    seriesId = if (recurrence == "none") null else task?.seriesId,
-                    recurrenceAnchorDate = if (recurrence == "none" || recurrenceScheduleChanged) null else task?.recurrenceAnchorDate,
+                    completed = draft?.completed ?: false, reminderEnabled = reminderEnabled && normalizedTime != null, reminderMinutesBefore = selectedAdvance, reminderRepeatMinutes = reminderRepeatMinutes, alarmEnabled = alarmEnabled && reminderEnabled && normalizedTime != null, cardColor = cardColor, examStatus = if (category == "Esami") examStatus else null,
+                    createdAt = if (duplicating) System.currentTimeMillis() else draft?.createdAt ?: System.currentTimeMillis(), deletedAt = draft?.deletedAt ?: 0L, recurrence = recurrence,
+                    seriesId = if (recurrence == "none") null else draft?.seriesId,
+                    recurrenceAnchorDate = if (recurrence == "none" || recurrenceScheduleChanged) null else draft?.recurrenceAnchorDate,
                     subtasks = subtasks
                 )
             )
@@ -178,7 +198,7 @@ internal fun TaskEditorScreen(
             title = { Text(stringResource(R.string.reminder_advance_passed_title), color = MainText) },
             text = { Text(stringResource(R.string.reminder_advance_passed_message), color = SoftText) },
             confirmButton = { TextButton(onClick = { reminderAdvanceDialogOpen = false; reminderMinutesBefore = 0; attemptSave(0) }) { Text(stringResource(R.string.reminder_notify_at_start), color = Gold) } },
-            dismissButton = { TextButton(onClick = { reminderAdvanceDialogOpen = false }) { Text(stringResource(R.string.reminder_change_advance), color = SoftText) } }
+            dismissButton = { TextButton(onClick = { reminderAdvanceDialogOpen = false; panel = EditorPanel.REMINDER }) { Text(stringResource(R.string.reminder_change_advance), color = SoftText) } }
         )
     }
 
@@ -190,207 +210,247 @@ internal fun TaskEditorScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = ::requestClose) { Text(stringResource(R.string.task_editor_label), color = MainText, fontSize = 26.sp) }
-            Text(if (task == null) stringResource(R.string.task_editor_nuova_attivita) else stringResource(R.string.task_editor_modifica_attivita), color = MainText, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = if (obsidianTheme) com.example.taskorganizer.ui.theme.ObsidianHeadingFont else null)
-            TextButton(onClick = { attemptSave() }) { Text(stringResource(R.string.task_editor_salva), color = Gold, fontWeight = FontWeight.Bold) }
+            Text(stringResource(when {
+                duplicating -> R.string.task_duplicate
+                task == null -> R.string.task_editor_nuova_attivita
+                else -> R.string.task_editor_modifica_attivita
+            }), modifier = Modifier.weight(1f), textAlign = TextAlign.Center, color = MainText, fontSize = 18.sp,
+                fontWeight = FontWeight.Bold, fontFamily = if (obsidianTheme) com.example.taskorganizer.ui.theme.ObsidianHeadingFont else null)
+            Button(onClick = { attemptSave() }, shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)) {
+                Text(stringResource(R.string.task_editor_salva), fontWeight = FontWeight.Bold)
+            }
         }
         if (obsidianTheme) HorizontalDivider(color = com.example.taskorganizer.ui.theme.ObsidianColors.border.copy(alpha = .80f))
         if (error.isNotBlank()) {
             Text(error, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), color = Danger, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.task_editor_anteprima_card_live), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        val config = LocalConfiguration.current
+        val pinned = config.screenHeightDp >= 650 && config.fontScale <= 1.25f && title.length <= 70
+        val preview: @Composable () -> Unit = {
+            Column(modifier = Modifier.padding(horizontal = if (pinned) 20.dp else 0.dp, vertical = 4.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.task_editor_anteprima_card_live), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.size(5.dp))
+                TaskEditorPreview(
+                    title = title,
+                    note = note,
+                    date = date.ifBlank { stringResource(R.string.task_duplicate_date) },
+                    time = time,
+                    endTime = endTime,
+                    category = category,
+                    categoryIcon = categoryIcon,
+                    priority = priority,
+                    reminderEnabled = reminderEnabled,
+                    reminderMinutesBefore = reminderMinutesBefore,
+                    alarmEnabled = alarmEnabled && reminderEnabled && time.isNotBlank(),
+                    cardColor = cardColor,
+                    subtasks = subtasks
+                )
             }
-            Spacer(Modifier.size(5.dp))
-            TaskEditorPreview(
-                title = title,
-                note = note,
-                date = date,
-                time = time,
-                endTime = endTime,
-                category = category,
-                categoryIcon = categoryIcon,
-                priority = priority,
-                reminderEnabled = reminderEnabled,
-                reminderMinutesBefore = reminderMinutesBefore,
-                alarmEnabled = alarmEnabled,
-                cardColor = cardColor,
-                subtasks = subtasks
-            )
         }
+        val fields: @Composable () -> Unit = {
+            Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.task_editor_titolo_attivita), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = title, onValueChange = { title = it }, placeholder = { Text(stringResource(R.string.task_editor_es_ripasso_capitolo_3)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
+                    Text(stringResource(R.string.task_editor_note_facoltative), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = note, onValueChange = { note = it }, placeholder = { Text(stringResource(R.string.task_editor_aggiungi_dettagli_o_cose_da_ricordare)) }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
+                    TaskColorPicker(selectedColor = cardColor, onSelected = { cardColor = it })
+                }
+            }
+        }
+        if (pinned) preview()
         Column(
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.task_editor_titolo_attivita), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        OutlinedTextField(value = title, onValueChange = { title = it }, placeholder = { Text(stringResource(R.string.task_editor_es_ripasso_capitolo_3)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
-                Text(stringResource(R.string.task_editor_note_facoltative), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                OutlinedTextField(value = note, onValueChange = { note = it }, placeholder = { Text(stringResource(R.string.task_editor_aggiungi_dettagli_o_cose_da_ricordare)) }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(18.dp), colors = compactEditorFieldColors())
-                TaskColorPicker(selectedColor = cardColor, onSelected = { cardColor = it })
-            }
+        if (!pinned) preview()
+        if (duplicating && task != null) {
+            Text(stringResource(R.string.task_editor_original, formatItalianDate(task.date)) +
+                if (task.subtasks.isEmpty()) "" else " · " + stringResource(R.string.task_editor_original_steps, task.subtasks.count { it.done }, task.subtasks.size),
+                color = SoftText, fontSize = 13.sp)
         }
-        SubtaskEditor(subtasks, subtaskDraft, { subtaskDraft = it }, { subtasks = it })
+        if (task == null || duplicating) fields()
         Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.task_editor_data_e_fascia_oraria), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CompactEditorChip(stringResource(R.string.editor_today), date == LocalDate.now().format(ItalianDateFormatter), { date = LocalDate.now().format(ItalianDateFormatter) }, Modifier.weight(1f))
-                    CompactEditorChip(stringResource(R.string.editor_tomorrow), date == LocalDate.now().plusDays(1).format(ItalianDateFormatter), { date = LocalDate.now().plusDays(1).format(ItalianDateFormatter) }, Modifier.weight(1f))
-                    CompactEditorChip("📅 $date", false, { datePickerOpen = true }, Modifier.weight(1f))
-                }
-        OutlinedTextField(
-            value = date,
-            onValueChange = { date = it },
-            label = { Text(stringResource(R.string.task_editor_data)) },
-            placeholder = { Text(stringResource(R.string.task_editor_gg_mm_aaaa_oppure_gg_mm_aaaa)) },
-            trailingIcon = {
-                IconButton(onClick = { datePickerOpen = true }) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_nav_calendar),
-                        contentDescription = stringResource(R.string.editor_open_calendar),
-                        tint = Gold
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                EditorSchedule(date, time, endTime, panel, togglePanel)
+                if (panel == EditorPanel.DATE) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CompactEditorChip(stringResource(R.string.editor_today), date == LocalDate.now().format(ItalianDateFormatter), { date = LocalDate.now().format(ItalianDateFormatter); panel = null }, Modifier.weight(1f))
+                        CompactEditorChip(stringResource(R.string.editor_tomorrow), date == LocalDate.now().plusDays(1).format(ItalianDateFormatter), { date = LocalDate.now().plusDays(1).format(ItalianDateFormatter); panel = null }, Modifier.weight(1f))
+                        CompactEditorChip(stringResource(R.string.nav_calendar), false, { datePickerOpen = true }, Modifier.weight(1f))
+                    }
+                    OutlinedTextField(
+                        value = date,
+                        onValueChange = { date = it },
+                        label = { Text(stringResource(R.string.task_editor_data)) },
+                        placeholder = { Text(stringResource(R.string.task_editor_gg_mm_aaaa_oppure_gg_mm_aaaa)) },
+                        trailingIcon = {
+                            IconButton(onClick = { datePickerOpen = true }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_nav_calendar),
+                                    contentDescription = stringResource(R.string.editor_open_calendar),
+                                    tint = Gold
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = compactEditorFieldColors()
                     )
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = RoundedCornerShape(18.dp),
-            colors = compactEditorFieldColors()
-        )
-        if (datePickerOpen) {
-            val initialDateMillis = remember(date) { parseItalianDate(date)?.toPickerMillis() }
-            val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialDateMillis)
-            DatePickerDialog(
-                onDismissRequest = { datePickerOpen = false },
-                confirmButton = {
-                    TextButton(onClick = {
-                        datePickerState.selectedDateMillis?.let { selectedMillis ->
-                            date = selectedMillis.toPickerDate().format(ItalianDateFormatter)
+                    if (datePickerOpen) {
+                        val initialDateMillis = remember(date) { parseItalianDate(date)?.toPickerMillis() }
+                        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialDateMillis)
+                        DatePickerDialog(
+                            onDismissRequest = { datePickerOpen = false },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    datePickerState.selectedDateMillis?.let { selectedMillis ->
+                                        date = selectedMillis.toPickerDate().format(ItalianDateFormatter)
+                                    }
+                                    datePickerOpen = false
+                                }) { Text(stringResource(R.string.task_editor_conferma), color = Gold) }
+                            },
+                            dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text(stringResource(R.string.task_editor_annulla), color = SoftText) } },
+                            colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = CardBlue)
+                        ) {
+                            DatePicker(state = datePickerState)
                         }
-                        datePickerOpen = false
-                    }) { Text(stringResource(R.string.task_editor_conferma), color = Gold) }
-                },
-                dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text(stringResource(R.string.task_editor_annulla), color = SoftText) } },
-                colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = CardBlue)
-            ) {
-                DatePicker(state = datePickerState)
-            }
-        }
-                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeField(label = stringResource(R.string.editor_start_time), value = time, onValueChange = { time = it })
-                    TimeField(label = stringResource(R.string.editor_end_time), value = endTime, optional = true, onValueChange = { endTime = it })
+                    }
+                }
+                if (panel == EditorPanel.TIME) {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TimeField(label = stringResource(R.string.editor_start_time), value = time, onValueChange = { time = it })
+                        TimeField(label = stringResource(R.string.editor_end_time), value = endTime, optional = true, onValueChange = { endTime = it })
+                    }
                 }
             }
         }
         Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.task_editor_promemoria_e_sveglia), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text(stringResource(R.string.task_editor_promemoria), color = MainText, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.task_editor_scegli_quando_ricevere_l_avviso), color = SoftText, fontSize = 13.sp)
-            }
-            Switch(checked = reminderEnabled && time.isNotBlank(), onCheckedChange = { reminderEnabled = it }, enabled = time.isNotBlank())
-        }
-        if (reminderEnabled && time.isNotBlank()) {
-            if (!notificationPermissionAllowed) {
-                Text(stringResource(R.string.task_editor_le_notifiche_sono_disattivate_puoi_comunque_s), color = Danger, fontSize = 13.sp)
-                OutlinedButton(
-                    onClick = onRequestNotificationPermission,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
-                ) { Text(stringResource(R.string.task_editor_attiva_notifiche), color = Gold, fontWeight = FontWeight.SemiBold) }
-            }
-            val advanceOptions = listOf(0 to stringResource(R.string.editor_at_time), 5 to stringResource(R.string.editor_five_minutes), 10 to stringResource(R.string.editor_ten_minutes), 15 to stringResource(R.string.editor_fifteen_minutes), 30 to stringResource(R.string.editor_thirty_minutes), 60 to stringResource(R.string.editor_one_hour), 120 to stringResource(R.string.editor_two_hours), 1440 to stringResource(R.string.editor_one_day))
-            Text(stringResource(R.string.task_editor_avvisami), color = MainText, fontWeight = FontWeight.SemiBold)
-            EditorChoiceChips(
-                options = advanceOptions.map { (minutes, label) -> minutes.toString() to label },
-                selectedKey = reminderMinutesBefore.toString(),
-                onSelected = { reminderMinutesBefore = it.toIntOrNull() ?: 15 }
-            )
-            val repeatOptions = listOf(0 to stringResource(R.string.editor_no_repeat), 5 to stringResource(R.string.editor_every_five_minutes), 10 to stringResource(R.string.editor_every_ten_minutes), 15 to stringResource(R.string.editor_every_fifteen_minutes), 30 to stringResource(R.string.editor_every_thirty_minutes), 60 to stringResource(R.string.editor_every_hour))
-            Text(stringResource(R.string.task_editor_ripeti_avviso), color = MainText, fontWeight = FontWeight.SemiBold)
-            EditorChoiceChips(
-                options = repeatOptions.map { (minutes, label) -> minutes.toString() to label },
-                selectedKey = reminderRepeatMinutes.toString(),
-                onSelected = { reminderRepeatMinutes = it.toIntOrNull() ?: 0 }
-            )
-        }
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.task_editor_modalita_sveglia), color = MainText, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(R.string.task_editor_suono_e_vibrazione_per_gli_impegni_importanti), color = SoftText, fontSize = 13.sp)
-            }
-            Switch(
-                checked = alarmEnabled && reminderEnabled && time.isNotBlank(),
-                onCheckedChange = { alarmEnabled = it },
-                enabled = reminderEnabled && time.isNotBlank()
-            )
-        }
-        if (reminderEnabled && time.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !TaskReminderScheduler.canUseExactAlarms(context)) {
-            Text(stringResource(R.string.reminder_exact_permission_message), color = SoftText, fontSize = 13.sp)
-            OutlinedButton(
-                onClick = {
-                    context.startActivity(
-                        android.content.Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                            .setData(android.net.Uri.parse("package:${context.packageName}"))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp)) {
+                val alertLabel = when {
+                    time.isBlank() -> stringResource(R.string.task_editor_set_time)
+                    !reminderEnabled -> stringResource(R.string.task_editor_off)
+                    else -> reminderLeadLabel(reminderMinutesBefore)
+                }
+                EditorOption(EditorPanel.REMINDER, panel, togglePanel, R.drawable.ic_task_bell,
+                    stringResource(if (alarmEnabled && reminderEnabled && time.isNotBlank()) R.string.task_editor_modalita_sveglia else R.string.task_editor_promemoria),
+                    alertLabel) {
+                    if (time.isBlank()) {
+                        TextButton(onClick = { panel = EditorPanel.TIME }) {
+                            Text(stringResource(R.string.task_editor_set_time), color = Gold)
+                        }
+                    } else {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.task_editor_promemoria), color = MainText, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.task_editor_scegli_quando_ricevere_l_avviso), color = SoftText, fontSize = 13.sp)
+                            }
+                            Switch(checked = reminderEnabled && time.isNotBlank(), onCheckedChange = { reminderEnabled = it }, enabled = time.isNotBlank())
+                        }
+                        if (reminderEnabled && time.isNotBlank()) {
+                            if (!notificationPermissionAllowed) {
+                                Text(stringResource(R.string.task_editor_le_notifiche_sono_disattivate_puoi_comunque_s), color = Danger, fontSize = 13.sp)
+                                OutlinedButton(
+                                    onClick = onRequestNotificationPermission,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp)
+                                ) { Text(stringResource(R.string.task_editor_attiva_notifiche), color = Gold, fontWeight = FontWeight.SemiBold) }
+                            }
+                            val advanceOptions = listOf(0 to stringResource(R.string.editor_at_time), 5 to stringResource(R.string.editor_five_minutes), 10 to stringResource(R.string.editor_ten_minutes), 15 to stringResource(R.string.editor_fifteen_minutes), 30 to stringResource(R.string.editor_thirty_minutes), 60 to stringResource(R.string.editor_one_hour), 120 to stringResource(R.string.editor_two_hours), 1440 to stringResource(R.string.editor_one_day))
+                            Text(stringResource(R.string.task_editor_avvisami), color = MainText, fontWeight = FontWeight.SemiBold)
+                            EditorChoiceChips(
+                                options = advanceOptions.map { (minutes, label) -> minutes.toString() to label },
+                                selectedKey = reminderMinutesBefore.toString(),
+                                onSelected = { reminderMinutesBefore = it.toIntOrNull() ?: 15 }
+                            )
+                            val repeatOptions = listOf(0 to stringResource(R.string.editor_no_repeat), 5 to stringResource(R.string.editor_every_five_minutes), 10 to stringResource(R.string.editor_every_ten_minutes), 15 to stringResource(R.string.editor_every_fifteen_minutes), 30 to stringResource(R.string.editor_every_thirty_minutes), 60 to stringResource(R.string.editor_every_hour))
+                            Text(stringResource(R.string.task_editor_ripeti_avviso), color = MainText, fontWeight = FontWeight.SemiBold)
+                            EditorChoiceChips(
+                                options = repeatOptions.map { (minutes, label) -> minutes.toString() to label },
+                                selectedKey = reminderRepeatMinutes.toString(),
+                                onSelected = { reminderRepeatMinutes = it.toIntOrNull() ?: 0 }
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.task_editor_modalita_sveglia), color = MainText, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.task_editor_suono_e_vibrazione_per_gli_impegni_importanti), color = SoftText, fontSize = 13.sp)
+                            }
+                            Switch(
+                                checked = alarmEnabled && reminderEnabled && time.isNotBlank(),
+                                onCheckedChange = { alarmEnabled = it },
+                                enabled = reminderEnabled && time.isNotBlank()
+                            )
+                        }
+                        if (reminderEnabled && time.isNotBlank() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !TaskReminderScheduler.canUseExactAlarms(context)) {
+                            Text(stringResource(R.string.reminder_exact_permission_message), color = SoftText, fontSize = 13.sp)
+                            OutlinedButton(
+                                onClick = {
+                                    context.startActivity(
+                                        android.content.Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                            .setData(android.net.Uri.parse("package:${context.packageName}"))
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) { Text(stringResource(R.string.task_editor_consenti_sveglie_precise), color = Gold, fontWeight = FontWeight.SemiBold) }
+                        }
+                    }
+                }
+                val frequencies = listOf(
+                    "none" to stringResource(R.string.task_editor_never),
+                    "daily" to stringResource(R.string.editor_every_day),
+                    "weekly" to stringResource(R.string.editor_every_week),
+                    "monthly" to stringResource(R.string.editor_every_month)
+                )
+                EditorOption(EditorPanel.REPEAT, panel, togglePanel, R.drawable.ic_task_repeat,
+                    stringResource(R.string.task_editor_repeat_label), frequencies.firstOrNull { it.first == recurrence }?.second ?: frequencies.first().second) {
+                    EditorChoiceChips(frequencies, recurrence, { recurrence = it; panel = null },
+                        columns = 2, proKeys = setOf("weekly", "monthly"))
+                }
+                EditorOption(EditorPanel.PRIORITY, panel, togglePanel, R.drawable.ic_task_priority,
+                    stringResource(R.string.task_editor_priorita), priorityLabel(resources, priority)) {
+                    EditorChoiceChips(
+                        options = listOf("Bassa" to stringResource(R.string.editor_priority_low), "Media" to stringResource(R.string.editor_priority_medium), "Alta" to stringResource(R.string.editor_priority_high)),
+                        selectedKey = priority,
+                        onSelected = { priority = it; panel = null }
                     )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text(stringResource(R.string.task_editor_consenti_sveglie_precise), color = Gold, fontWeight = FontWeight.SemiBold) }
-        }
+                }
+                EditorOption(EditorPanel.CATEGORY, panel, togglePanel, R.drawable.ic_task_tag,
+                    stringResource(R.string.task_editor_categoria), categoryLabel(resources, category)) {
+                    CategoryField(
+                        value = category,
+                        icon = categoryIcon,
+                        customCategories = customCategories,
+                        customCategoryIcons = customCategoryIcons,
+                        onSelected = {
+                            category = it
+                            panel = null
+                            categoryIcon = customCategoryIcons[it]
+                        },
+                        onAddCustomCategory = { newCategory, icon ->
+                            onAddCustomCategory(newCategory, icon)
+                            category = newCategory
+                            categoryIcon = icon
+                        },
+                        onDeleteCustomCategory = onDeleteCustomCategory
+                    )
+                }
+                if (category == "Esami") {
+                    OptionField(stringResource(R.string.editor_exam_status), examStatus, listOf(
+                        "Da prenotare" to stringResource(R.string.exam_status_to_book),
+                        "Prenotato" to stringResource(R.string.exam_status_booked),
+                        "Fatto" to stringResource(R.string.exam_status_done)
+                    )) { examStatus = it }
+                }
             }
         }
-        Card(modifier = Modifier.editorSunsetGlow(), colors = CardDefaults.cardColors(containerColor = CardBlue), shape = RoundedCornerShape(22.dp)) {
-            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.task_editor_organizzazione), color = SoftText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        CategoryField(
-            value = category,
-            icon = categoryIcon,
-            customCategories = customCategories,
-            customCategoryIcons = customCategoryIcons,
-            onSelected = {
-                category = it
-                categoryIcon = customCategoryIcons[it]
-            },
-            onAddCustomCategory = { newCategory, icon ->
-                onAddCustomCategory(newCategory, icon)
-                category = newCategory
-                categoryIcon = icon
-            },
-            onDeleteCustomCategory = onDeleteCustomCategory
-        )
-        Text(stringResource(R.string.task_editor_priorita), color = MainText, fontWeight = FontWeight.SemiBold)
-        EditorChoiceChips(
-            options = listOf("Bassa" to stringResource(R.string.editor_priority_low), "Media" to stringResource(R.string.editor_priority_medium), "Alta" to stringResource(R.string.editor_priority_high)),
-            selectedKey = priority,
-            onSelected = { priority = it }
-        )
-        Text(stringResource(R.string.task_editor_ripetizione), color = MainText, fontWeight = FontWeight.SemiBold)
-        EditorChoiceChips(
-            options = listOf(
-                "none" to stringResource(R.string.editor_no_repeat),
-                "daily" to stringResource(R.string.editor_every_day),
-                "weekly" to stringResource(R.string.editor_every_week),
-                "monthly" to stringResource(R.string.editor_every_month)
-            ),
-            selectedKey = recurrence,
-            onSelected = { recurrence = it },
-            columns = 2,
-            proKeys = setOf("weekly", "monthly")
-        )
-        if (category == "Esami") {
-            OptionField(stringResource(R.string.editor_exam_status), examStatus, listOf(
-                "Da prenotare" to stringResource(R.string.exam_status_to_book),
-                "Prenotato" to stringResource(R.string.exam_status_booked),
-                "Fatto" to stringResource(R.string.exam_status_done)
-            )) { examStatus = it }
-        }
-            }
-        }
+        if (task != null && !duplicating) fields()
+        SubtaskEditor(subtasks, subtaskDraft, { subtaskDraft = it }, { subtasks = it })
         if (error.isNotBlank()) Text(error, color = Danger, fontSize = 13.sp)
         Button(
             onClick = { attemptSave() },
@@ -447,13 +507,7 @@ private fun TaskEditorPreview(
     val previewMuted = if (atelierCards) atelierCardText(cardColor).copy(alpha = .9f) else if (lightPastelCards) if (nordicCards) Color(0xFF304A4C) else Color(0xFF394C49) else if (useSunsetGradient) {
         if (com.example.taskorganizer.ui.theme.OrganizerPalette.agendaReale) Color(0xFF240833).copy(alpha = 0.78f) else Color.White
     } else if (cardColor == DefaultCardColor) SoftText else Color(0xFFD8E1EC)
-    val reminderText = when (reminderMinutesBefore) {
-        0 -> stringResource(R.string.editor_at_time)
-        60 -> stringResource(R.string.editor_before_one_hour)
-        120 -> stringResource(R.string.editor_before_two_hours)
-        1440 -> stringResource(R.string.editor_before_one_day)
-        else -> pluralStringResource(R.plurals.editor_before_minutes, reminderMinutesBefore, reminderMinutesBefore)
-    }
+    val reminderText = reminderLeadLabel(reminderMinutesBefore)
     val dateTime = "$date${if (time.isNotBlank()) " · $time${if (endTime.isNotBlank()) "–$endTime" else ""}" else ""}"
     if (obsidianTheme) {
         ObsidianEditorPreview(
@@ -474,7 +528,7 @@ private fun TaskEditorPreview(
             Text(if (title.isBlank()) stringResource(R.string.editor_preview_title) else title, color = previewText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             if (note.isNotBlank()) Text("📝 $note", color = previewMuted, fontSize = 12.sp, maxLines = 1)
             HorizontalDivider(color = previewMuted.copy(alpha = 0.25f))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("📅 $dateTime", color = previewMuted, fontSize = 12.sp)
                 if (reminderEnabled && time.isNotBlank()) Text("🔔 $reminderText", color = previewMuted, fontSize = 12.sp)
             }
@@ -485,10 +539,10 @@ private fun TaskEditorPreview(
 @Composable
 private fun CompactEditorChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.height(40.dp).background(if (selected) Gold else CardBlueLight, RoundedCornerShape(12.dp)).clickable(onClick = onClick),
+        modifier = modifier.heightIn(min = 48.dp).background(if (selected) Gold else CardBlueLight, RoundedCornerShape(12.dp)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+        Text(label, color = if (selected) NightBlue else MainText, fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
@@ -667,7 +721,7 @@ private fun CategoryField(
                     val selected = category == value
                     val isCustomCategory = category in customCategories
                     Box(
-                        modifier = Modifier.weight(1f).height(40.dp).background(if (selected) Gold else CardBlueLight, RoundedCornerShape(12.dp)).combinedClickable(
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).background(if (selected) Gold else CardBlueLight, RoundedCornerShape(12.dp)).combinedClickable(
                             onClick = { onSelected(category) },
                             onLongClick = if (isCustomCategory) { { categoryToDelete = category } } else null
                         ),

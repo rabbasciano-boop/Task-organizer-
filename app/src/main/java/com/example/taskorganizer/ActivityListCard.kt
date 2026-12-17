@@ -1,6 +1,7 @@
 package com.example.taskorganizer
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -19,7 +20,7 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 
 @Composable
-internal fun ActivityListCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
+internal fun ActivityListCard(task: OrganizerTask, onToggle: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onDuplicate: () -> Unit) {
     var expanded by rememberSaveable(task.id) { mutableStateOf(false) }
     val resources = LocalResources.current
     val shape = RoundedCornerShape(20.dp)
@@ -47,9 +48,30 @@ internal fun ActivityListCard(task: OrganizerTask, onToggle: () -> Unit, onEdit:
                 Text(stringResource(R.string.task_card_priority, priorityLabel(resources, task.priority).lowercase()), color = mutedColor, modifier = Modifier.padding(start = 12.dp, top = 8.dp), fontSize = 12.sp)
                 task.examStatus?.let { Text(stringResource(R.string.task_cards_esame, examStatusLabel(resources, it)), color = mutedColor, modifier = Modifier.padding(start = 12.dp), fontSize = 12.sp) }
                 if (task.note.isNotBlank()) Text(task.note, color = mutedColor, modifier = Modifier.padding(start = 12.dp, top = 4.dp), fontSize = 13.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onEdit) { Text(stringResource(R.string.task_cards_modifica), color = titleColor) }
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.task_cards_elimina), color = titleColor) }
+                Column(
+                    Modifier.align(Alignment.End).padding(top = 8.dp).widthIn(max = 220.dp)
+                        .background(CardBlue, RoundedCornerShape(16.dp)).padding(4.dp)
+                ) {
+                    listOf(
+                        Triple(R.drawable.ic_task_edit, R.string.task_cards_modifica, onEdit),
+                        Triple(R.drawable.ic_task_copy, R.string.task_duplicate, onDuplicate),
+                        Triple(R.drawable.ic_delete, R.string.task_cards_elimina, onDelete)
+                    ).forEach { (icon, label, action) ->
+                        val duplicate = label == R.string.task_duplicate
+                        TextButton(
+                            onClick = { expanded = false; action() },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.textButtonColors(
+                                containerColor = if (duplicate) Gold.copy(alpha = .14f) else androidx.compose.ui.graphics.Color.Transparent,
+                                contentColor = if (label == R.string.task_cards_elimina) Danger else MainText
+                            )
+                        ) {
+                            Icon(painterResource(icon), null, Modifier.size(19.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(stringResource(label), Modifier.weight(1f), fontWeight = if (duplicate) FontWeight.Bold else FontWeight.Medium)
+                        }
+                    }
                 }
             }
         }

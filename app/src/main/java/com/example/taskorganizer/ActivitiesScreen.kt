@@ -43,7 +43,8 @@ fun ActivitiesScreen(
     onRestore: (String) -> Unit,
     onPermanentlyDelete: (String) -> Unit,
     onRestoreMany: (Set<String>) -> Unit,
-    onPermanentlyDeleteMany: (Set<String>) -> Unit
+    onPermanentlyDeleteMany: (Set<String>) -> Unit,
+    onDuplicate: (OrganizerTask) -> Unit = {}
 ) {
     val resources = LocalResources.current
     var selectedMonth by rememberSaveable { mutableStateOf("") }
@@ -149,7 +150,8 @@ fun ActivitiesScreen(
             }
         } else {
             items(sortedTasks, key = { it.id }) { task ->
-                ActivityListCard(task, onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) }, onDelete = { taskToDeleteId = task.id })
+                ActivityListCard(task, onToggle = { onToggle(task.id) }, onEdit = { onEdit(task) },
+                    onDuplicate = { onDuplicate(task) }, onDelete = { taskToDeleteId = task.id })
             }
         }
     }
