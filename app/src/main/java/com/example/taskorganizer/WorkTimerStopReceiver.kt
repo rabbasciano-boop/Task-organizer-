@@ -28,6 +28,7 @@ class WorkTimerStopReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != WORK_TIMER_STOP_ACTION) return
         if (context.getSystemService(KeyguardManager::class.java).isDeviceLocked) return
+        if (AppSecurity(context).hasPin()) return
         val profile = intent.getStringExtra(WORK_TIMER_STOP_PROFILE).orEmpty()
         val startedAt = intent.getLongExtra(WORK_TIMER_STOP_START, 0L)
         if (startedAt <= 0L || !LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return

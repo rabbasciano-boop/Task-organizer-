@@ -45,9 +45,12 @@ internal object ReminderNotificationActions {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) actionBuilder.setAuthenticationRequired(true)
             return actionBuilder.build()
         }
-        builder.addAction(action(COMPLETE, R.string.notification_action_complete))
-        if (canSnooze(TaskReminderScheduler.snoozeCount(source))) {
-            builder.addAction(action(SNOOZE, R.string.notification_action_snooze))
+        // With a PIN, changes go through the lock screen instead of the notification buttons.
+        if (!AppSecurity(context).hasPin()) {
+            builder.addAction(action(COMPLETE, R.string.notification_action_complete))
+            if (canSnooze(TaskReminderScheduler.snoozeCount(source))) {
+                builder.addAction(action(SNOOZE, R.string.notification_action_snooze))
+            }
         }
         val startAt = TaskReminderScheduler.taskStartAt(source)
         if (TaskReminderScheduler.isDayBeforeReminder(source) &&
@@ -66,6 +69,8 @@ class TaskReminderActionReceiver : BroadcastReceiver() {
         if (intent.action != COMPLETE && intent.action != SNOOZE) return
         // On older Android versions actions cannot request device authentication themselves.
         if (context.getSystemService(KeyguardManager::class.java).isDeviceLocked) return
+        // A notification posted before the PIN was set still shows its buttons.
+        if (AppSecurity(context).hasPin()) return
         val profile = TaskReminderScheduler.profileId(intent)
         val taskId = TaskReminderScheduler.taskId(intent)
         if (taskId.isBlank() || !LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return

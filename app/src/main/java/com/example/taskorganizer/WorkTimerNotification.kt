@@ -33,7 +33,8 @@ internal fun buildLiveTimerNotification(context: Context, profile: String, start
         .setSilent(true)
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setContentIntent(open)
-    if (timer != null) {
+    // With a PIN, the timer is stopped from the app instead of the notification.
+    if (timer != null && !AppSecurity(context).hasPin()) {
         val stop = Intent(context, WorkTimerStopReceiver::class.java)
             .setAction(WORK_TIMER_STOP_ACTION)
             .setData(Uri.Builder().scheme("taskorganizer").authority("stop-work-timer").appendPath(profile).appendPath(startedAt.toString()).build())

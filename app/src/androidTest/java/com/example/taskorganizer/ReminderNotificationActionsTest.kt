@@ -12,7 +12,7 @@ import org.junit.Test
 class ReminderNotificationActionsTest {
     private val context get() = italianContext(InstrumentationRegistry.getInstrumentation().targetContext)
 
-    private fun actions(count: Int): Array<Notification.Action> {
+    private fun notification(count: Int): Notification {
         val source = Intent().putExtra("task_id", "test-task")
             .putExtra("profile_id", "guest").putExtra("reminder_index", 0).putExtra("snooze_count", count)
         @Suppress("DEPRECATION")
@@ -21,8 +21,10 @@ class ReminderNotificationActionsTest {
         else Notification.Builder(context))
             .setSmallIcon(R.drawable.ic_stat_task_organizer)
         ReminderNotificationActions.add(context, builder, source)
-        return builder.build().actions
+        return builder.build()
     }
+
+    private fun actions(count: Int) = notification(count).actions
 
     @Test fun actionsAreSeparateAndRequireAuthenticationOnSupportedDevices() {
         val actions = actions(0)
@@ -33,5 +35,17 @@ class ReminderNotificationActionsTest {
 
     @Test fun thirdPostponementHasNoSnoozeButton() {
         assertEquals(listOf("Completa"), actions(3).map { it.title.toString() })
+    }
+
+    @Test fun noActionButtonsWhileThePinIsSet() {
+        val security = AppSecurity(context)
+        val hadPin = security.hasPin()
+        try {
+            security.setPin("482915")
+            assertTrue(notification(0).actions.isNullOrEmpty())
+        } finally {
+            security.clear()
+            if (hadPin) security.setPin("482915")
+        }
     }
 }
