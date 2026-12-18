@@ -1,0 +1,12 @@
+<resources>
+    <string name="first_run_title">La tua giornata,\nin un solo posto</string>
+    <string name="first_run_body">Organizza gli impegni, prepara le liste e tieni il conto delle ore lavorate.</string>
+    <string name="first_run_begin">Iniziamo　→</string>
+    <string name="first_run_optional">Puoi usare l’app anche senza account.</string>
+    <string name="first_run_continue">Continua</string>
+    <string name="first_run_choose">Come vuoi iniziare?</string>
+    <string name="first_run_profile">Scegli il profilo da usare su questo telefono.</string>
+    <string name="first_run_later">Puoi accedere più tardi dal menu del profilo.</string>
+    <string name="first_run_separate">Archivi separati</string>
+    <string name="first_run_guest">Le attività dell’ospite restano nel profilo ospite anche quando accedi con Google.</string>
+</resources>

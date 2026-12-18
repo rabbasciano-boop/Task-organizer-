@@ -1,0 +1,12 @@
+<resources>
+    <string name="first_run_title">Your day,\nall in one place</string>
+    <string name="first_run_body">Plan your tasks, make lists and keep track of your working hours.</string>
+    <string name="first_run_begin">Get started　→</string>
+    <string name="first_run_optional">You can use the app without an account.</string>
+    <string name="first_run_continue">Continue</string>
+    <string name="first_run_choose">How would you like to start?</string>
+    <string name="first_run_profile">Choose a profile to use on this phone.</string>
+    <string name="first_run_later">You can sign in later from the profile menu.</string>
+    <string name="first_run_separate">Separate profiles</string>
+    <string name="first_run_guest">Guest tasks stay in the guest profile even after you sign in with Google.</string>
+</resources>

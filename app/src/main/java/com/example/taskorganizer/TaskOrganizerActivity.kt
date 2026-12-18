@@ -282,14 +282,6 @@ open class TaskOrganizerActivity : FragmentActivity() {
                     notificationSetupPending = false
                 }
             }
-            LaunchedEffect(privacyAcknowledged, notificationSetupPending) {
-                if (privacyAcknowledged && notificationSetupPending && !notificationPermissionAllowed && !preferences.getBoolean("notification_permission_requested", false)) {
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        preferences.edit().putBoolean("notification_permission_requested", true).apply()
-                    }
-                    requestNotificationPermission()
-                }
-            }
             LaunchedEffect(privacyAcknowledged, notificationPermissionAllowed) {
                 if (privacyAcknowledged && notificationPermissionAllowed) {
                     InactivityNotifications.markUsed(this@TaskOrganizerActivity)
@@ -305,13 +297,18 @@ open class TaskOrganizerActivity : FragmentActivity() {
                 if (session.showOpening) {
                     OpeningScreen()
                 } else if (!privacyAcknowledged) {
-                    PrivacyConsentScreen(onContinueAsGuest = {
-                        preferences.edit().putBoolean("privacy_acknowledged", true).putBoolean("notification_onboarding_pending", true).apply()
-                        notificationSetupPending = true
-                        privacyAcknowledged = true
-                    })
+                    FirstRunScreen(
+                        working = accountWorking, message = accountMessage,
+                        signedIn = signedInAccount != null, onGoogle = signIn,
+                        onFinish = {
+                            showAccountChoice = false
+                            preferences.edit().putBoolean("privacy_acknowledged", true).putBoolean("notification_onboarding_pending", true).apply()
+                            notificationSetupPending = true
+                            privacyAcknowledged = true
+                        }
+                    )
                 } else if (notificationSetupNeedsPermission(notificationSetupPending, notificationPermissionAllowed)) {
-                    NotificationOnboardingScreen(onEnable = ::requestNotificationPermission)
+                    FirstRunNotifications(onEnable = ::requestNotificationPermission)
                 } else {
                     RoyalSparklesContainer(enabled = effectiveTheme == OrganizerTheme.AGENDA_REALE && session.isUnlocked) {
                         // Dialogs open in their own windows above the lock overlay, so locked content must leave composition.

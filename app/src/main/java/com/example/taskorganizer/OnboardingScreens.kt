@@ -74,10 +74,11 @@ fun OpeningScreen() {
 }
 
 @Composable
-fun PrivacyConsentScreen(onContinueAsGuest: () -> Unit) {
-    var confirmed by remember { mutableStateOf(false) }
+fun PrivacyConsentScreen(onContinueAsGuest: () -> Unit, onBack: (() -> Unit)? = null) {
+    var confirmed by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxSize().organizerBackground()) {
         PageColumn(safeBottom = true, safeTop = true) {
+            if (onBack != null) FirstRunProgress(2, onBack)
             Text(stringResource(R.string.onboardings_prima_di_iniziare), color = MainText, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.onboardings_la_tua_privacy_viene_prima_dell_organizzazion), color = SoftText)
             InfoCard(
@@ -105,7 +106,7 @@ fun PrivacyConsentScreen(onContinueAsGuest: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = NightBlue)
-            ) { Text(stringResource(R.string.onboardings_continua_come_ospite), fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.first_run_continue), fontWeight = FontWeight.Bold) }
             Text(stringResource(R.string.onboardings_potrai_aggiungere_un_account_in_qualsiasi_mom), color = SoftText, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
