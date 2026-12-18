@@ -12,6 +12,34 @@ import org.junit.Test
 class BackupPasswordPolicyTest {
     private val archive = TaskArchive(tasks = listOf(OrganizerTask(id = "t", title = "Prova", date = "2026-12-05")))
 
+    @Test fun benchmarkV2WithSyntheticTasks() = withStore { store ->
+        val password = UUID.randomUUID().toString().toCharArray()
+        for (size in listOf(500, 1000)) {
+            val sample = TaskArchive(tasks = List(size) { OrganizerTask(title = "Test $it", date = "2026-12-18") })
+            store.update { sample }
+            repeat(3) {
+                val start = android.os.SystemClock.elapsedRealtime()
+                val bytes = store.exportPasswordProtectedBackup(password)
+                val saved = android.os.SystemClock.elapsedRealtime()
+                assertEquals(2, bytes[4].toInt())
+                verifySavedBackup(bytes.inputStream(), bytes) { data ->
+                    assertEquals(sample.tasks, store.decodePasswordProtectedBackup(data, password).tasks)
+                }
+                val checked = android.os.SystemClock.elapsedRealtime()
+                store.update { TaskArchive() }
+                val restore = android.os.SystemClock.elapsedRealtime()
+                store.importPasswordProtectedBackup(bytes, password)
+                val end = android.os.SystemClock.elapsedRealtime()
+                assertEquals(sample.tasks, store.load().tasks)
+                val timing = "v2 $size exportMs=${saved-start} verifyMs=${checked-saved} restoreMs=${end-restore}"
+                android.util.Log.i("OrganizerQA", timing)
+                InstrumentationRegistry.getInstrumentation().sendStatus(2, android.os.Bundle().apply {
+                    putString("stream", "\n$timing\n")
+                })
+            }
+        }
+    }
+
     @Test fun newBackupsRejectPasswordsShorterThanFifteenCharacters() = withStore { store ->
         store.update { archive }
         assertThrows(IllegalArgumentException::class.java) { store.exportPasswordProtectedBackup("abcdefghijklmn".toCharArray()) }

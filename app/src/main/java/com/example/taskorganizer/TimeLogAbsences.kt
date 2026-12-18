@@ -36,6 +36,7 @@ private fun WorkAbsenceKind.label(): Int = when (this) {
 
 @Composable
 internal fun AbsenceEditor(
+    absences: List<WorkAbsence>, entries: List<WorkLogEntry>,
     existing: WorkAbsence?,
     referenceDate: LocalDate,
     onSave: (WorkAbsence, (Boolean) -> Unit) -> Unit,
@@ -59,10 +60,27 @@ internal fun AbsenceEditor(
     val fromTime = if (hourly) normalizeTime(from)?.let(LocalTime::parse) else null
     val toTime = if (hourly) normalizeTime(to)?.let(LocalTime::parse) else null
     val dateInvalid = firstDay == null || lastDay == null || lastDay < firstDay || firstDay.year !in 1..9999 || lastDay.year !in 1..9999
-    val timeInvalid = hourly && (fromTime == null || toTime == null || toTime <= fromTime)
+    val timeInvalid = hourly && (fromTime == null || toTime == null || fromTime == toTime ||
+        (toTime < fromTime && toTime != LocalTime.MIDNIGHT))
     val candidate = if (firstDay != null && lastDay != null && !dateInvalid && !timeInvalid) {
         WorkAbsence(WorkAbsenceKind.valueOf(kind), firstDay, lastDay, fromTime, toTime, notes.trim(), id)
     } else null
+    val outsideLimits = candidate != null && !candidate.withinEditorLimits(LocalDate.now())
+    var pending by remember { mutableStateOf<WorkAbsence?>(null) }
+    pending?.let { item ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pending = null }, containerColor = CardBlue,
+            text = { Text(stringResource(R.string.absence_overlap), color = MainText) },
+            confirmButton = { androidx.compose.material3.TextButton({
+                pending = null
+                saving = true
+                onSave(item) { saving = false }
+            }) { Text(stringResource(R.string.task_editor_conferma), color = Gold) } },
+            dismissButton = { androidx.compose.material3.TextButton({ pending = null }) {
+                Text(stringResource(R.string.activities_annulla), color = MainText)
+            } }
+        )
+    }
 
     Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = CardBlue)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -117,6 +135,7 @@ internal fun AbsenceEditor(
                 modifier = Modifier.fillMaxWidth(), minLines = 2,
                 shape = RoundedCornerShape(16.dp), colors = compactEditorFieldColors()
             )
+            if (outsideLimits) Text(stringResource(R.string.absence_limits), color = Danger)
             if (showErrors && candidate == null) {
                 Text(stringResource(if (dateInvalid) R.string.timelog_absence_bad_dates else R.string.timelog_absence_bad_hours), color = Danger)
             }
@@ -129,7 +148,8 @@ internal fun AbsenceEditor(
                 }
                 Button(
                     onClick = {
-                        if (candidate == null) showErrors = true
+                        if (candidate == null || outsideLimits) showErrors = true
+                        else if (candidate.conflicts(absences, entries)) pending = candidate
                         else {
                             saving = true
                             onSave(candidate) { saving = false }

@@ -3,7 +3,7 @@ package com.example.taskorganizer
 import android.content.Context
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
-import java.nio.file.Files
+import java.util.UUID
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -18,13 +18,14 @@ class DeviceSettingsCleanupTest {
 
     @Before fun setUp() {
         saved = prefNames.associateWith { prefs(it).all.toMap() }
-        profilesDir = Files.createTempDirectory(context.cacheDir.toPath(), "profiles").toFile()
+        profilesDir = File(context.cacheDir, "profiles-" + UUID.randomUUID())
+        check(profilesDir.mkdir())
         AppSecurity(context).setPin("482915")
         prefs("task_organizer_settings").edit().putLong("inactivity_last_used", 123L).commit()
     }
 
     @After fun tearDown() {
-        profilesDir.deleteRecursively()
+        if (::profilesDir.isInitialized) profilesDir.deleteRecursively()
         saved.forEach { (name, values) ->
             val editor = prefs(name).edit().clear()
             values.forEach { (key, value) ->

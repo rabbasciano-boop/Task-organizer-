@@ -281,6 +281,7 @@ internal fun TimeLogScreen(
                         key(absenceEditorToken) {
                             val existing = absences.firstOrNull { it.id == absenceId }
                             AbsenceEditor(
+                                absences = absences, entries = entries,
                                 existing = existing,
                                 referenceDate = absenceReference?.let(LocalDate::parse) ?: LocalDate.now(),
                                 onSave = { absence, finished ->

@@ -53,7 +53,7 @@ internal object AutomaticBackup {
         DocumentsContract.getTreeDocumentId(uri).substringAfter(':').trimEnd('/').substringAfterLast('/')
 
     @Synchronized
-    fun configure(context: Context, profile: String, folder: Uri, password: CharArray) {
+    fun configure(context: Context, profile: String, folder: Uri, password: CharArray): Boolean {
         require(hasAccess(context) && mayAccess(profile))
         require(isLocalFolder(folder) && folderName(folder).isNotBlank())
         require(password.size >= MIN_NEW_BACKUP_PASSWORD_LENGTH)
@@ -63,6 +63,10 @@ internal object AutomaticBackup {
         try {
             val sealed = AutomaticBackupPassword.seal(profile, password)
             check(mayAccess(profile))
+            if (!AutomaticBackupJob.sync(context, profile, configuring = true)) {
+                releaseUnusedFolder(context, folder)
+                return false
+            }
             check(
                 settings(context).edit().putString(profile + FOLDER, folder.toString())
                     .putString(profile + PASSWORD, sealed)
@@ -75,7 +79,7 @@ internal object AutomaticBackup {
             throw error
         }
         if (previous != null && previous != folder) releaseUnusedFolder(context, previous)
-        AutomaticBackupJob.sync(context, profile)
+        return true
     }
 
     @Synchronized
@@ -118,7 +122,11 @@ internal object AutomaticBackup {
                     AutomaticBackupResult.EMPTY
                 } else {
                     checkActive()
-                    saveVerified(context, folder, data, ::checkActive) { store.decodePasswordProtectedBackup(it, password) }
+                    val ownerKey = profile + ".backupOwner"
+                    val owner = prefs.getString(ownerKey, null) ?: UUID.randomUUID().toString().also {
+                        check(prefs.edit().putString(ownerKey, it).commit())
+                    }
+                    saveVerified(context, folder, owner, data, ::checkActive) { store.decodePasswordProtectedBackup(it, password) }
                     val now = System.currentTimeMillis()
                     prefs.edit().putLong(profile + VERIFIED_AT, now).apply()
                     if (mayAccess(profile)) runCatching { BackupReminder.markBackup(context, profile, now, BackupCopySource.AUTOMATIC) }
@@ -139,6 +147,7 @@ internal object AutomaticBackup {
     private fun saveVerified(
         context: Context,
         folder: Uri,
+        owner: String,
         data: ByteArray,
         checkActive: () -> Unit,
         decode: (ByteArray) -> Unit
@@ -146,7 +155,7 @@ internal object AutomaticBackup {
         require(data.size <= MAX_BACKUP_FILE_BYTES)
         val resolver = context.contentResolver
         val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
-        val name = "TaskOrganizer-auto-${LocalDateTime.now().format(fileTimestamp)}-${UUID.randomUUID()}"
+        val name = "TaskOrganizer-auto-$owner-${LocalDateTime.now().format(fileTimestamp)}-${UUID.randomUUID()}"
         val temporary = checkNotNull(DocumentsContract.createDocument(resolver, parent, "application/octet-stream", "$name.partial"))
         var document = temporary
         try {
@@ -160,6 +169,7 @@ internal object AutomaticBackup {
             runCatching { DocumentsContract.deleteDocument(resolver, document) }
             throw error
         }
+        runCatching { pruneAutomaticCopies(resolver, folder, owner, "$name.tob", checkActive) }
     }
 
     private fun mayAccess(profile: String): Boolean =

@@ -593,7 +593,7 @@ private fun EditorChoiceChips(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimeField(label: String, value: String, optional: Boolean = false, onValueChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    var pickerOpen by remember { mutableStateOf(false) }
+    var pickerOpen by rememberSaveable { mutableStateOf(false) }
     val normalized = normalizeTime(value)
 
     OutlinedTextField(
@@ -703,10 +703,10 @@ private fun CategoryField(
     onDeleteCustomCategory: (String) -> Unit
 ) {
     val resources = LocalResources.current
-    var customDialogOpen by remember { mutableStateOf(false) }
-    var customName by remember { mutableStateOf("") }
-    var customIcon by remember { mutableStateOf(CustomCategoryIconOptions.first()) }
-    var categoryToDelete by remember { mutableStateOf<String?>(null) }
+    var customDialogOpen by rememberSaveable { mutableStateOf(false) }
+    var customName by rememberSaveable { mutableStateOf("") }
+    var customIcon by rememberSaveable { mutableStateOf(CustomCategoryIconOptions.first()) }
+    var categoryToDelete by rememberSaveable { mutableStateOf<String?>(null) }
     val standardCategories = listOf("Studio", "Personale", "Lavoro", "Esami")
     val categories = standardCategories + customCategories.filter { it !in standardCategories }
 

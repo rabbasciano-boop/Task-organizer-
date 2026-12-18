@@ -57,12 +57,12 @@ private fun PrimaryAction(text: Int, enabled: Boolean = true, click: () -> Unit)
 }
 
 @Composable
-internal fun FirstRunScreen(working: Boolean, message: String?, signedIn: Boolean, onGoogle: () -> Unit, onFinish: () -> Unit) {
+internal fun FirstRunScreen(working: Boolean, message: String?, signedIn: Boolean, onGoogle: () -> Unit, onFinish: () -> Unit, resumeGoogle: Boolean = false) {
     var step by rememberSaveable { mutableIntStateOf(1) }
     val back: () -> Unit = { if (!working && step > 1) step-- }
     BackHandler(step > 1, back)
     LaunchedEffect(step, signedIn, working) {
-        if (step == 3 && signedIn && !working) onFinish()
+        if ((step == 3 || resumeGoogle) && signedIn && !working) onFinish()
     }
     if (step == 2) {
         PrivacyConsentScreen(onContinueAsGuest = { step = 3 }, onBack = back)

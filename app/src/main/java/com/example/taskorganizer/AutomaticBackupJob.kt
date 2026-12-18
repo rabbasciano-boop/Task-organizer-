@@ -52,20 +52,24 @@ class AutomaticBackupJob : JobService() {
         internal const val JOB_ID = 7_042
         private const val PROFILE = "profile"
 
-        internal fun sync(context: Context, profile: String) {
-            if (!LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return
+        internal fun sync(context: Context, profile: String, configuring: Boolean = false): Boolean = try {
+            schedule(context, profile, configuring)
+        } catch (_: RuntimeException) { false }
+
+        private fun schedule(context: Context, profile: String, configuring: Boolean): Boolean {
+            if (!LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return false
             val scheduler = context.getSystemService(JobScheduler::class.java)
-            if (!AutomaticBackup.hasAccess(context) || AutomaticBackup.status(context, profile).folder == null) {
+            if (!AutomaticBackup.hasAccess(context) || (!configuring && AutomaticBackup.status(context, profile).folder == null)) {
                 scheduler.cancel(JOB_ID)
-                return
+                return false
             }
-            if (scheduler.getPendingJob(JOB_ID)?.extras?.getString(PROFILE) == profile) return
+            if (scheduler.getPendingJob(JOB_ID)?.extras?.getString(PROFILE) == profile) return true
             val job = JobInfo.Builder(JOB_ID, ComponentName(context, AutomaticBackupJob::class.java))
                 .setPeriodic(AutomaticBackup.PERIOD_MILLIS)
                 .setPersisted(true)
                 .setExtras(PersistableBundle().apply { putString(PROFILE, profile) })
                 .build()
-            check(scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS)
+            return scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
         }
 
         internal fun cancel(context: Context, profile: String) {

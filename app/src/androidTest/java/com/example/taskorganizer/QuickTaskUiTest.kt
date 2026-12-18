@@ -95,7 +95,7 @@ class QuickTaskUiTest {
     }
 
     @Test fun veryLongNicknameDoesNotHideTheHomeContent() {
-        val nickname = "Nome molto lungo ".repeat(25)
+        val nickname = "Nome molto lungo ".repeat(25).trimEnd()
         compose.setContent {
             TaskOrganizerTheme(OrganizerTheme.CARTA_DORATA) {
                 TodayScreen(

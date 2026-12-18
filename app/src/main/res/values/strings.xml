@@ -210,8 +210,9 @@
     <string name="home_card_description">%1$s, %2$s, %3$s, %4$s%5$s</string>
     <string name="home_task_trashed">Attività spostata nel Cestino</string>
     <string name="home_undo">Annulla</string>
-    <string name="task_postpone_tomorrow">Rimanda a domani</string>
-    <string name="task_postpone_one_day">Rimanda di un giorno</string>
+    <string name="absence_overlap">Questo periodo si sovrappone a un turno o a un’altra assenza. Vuoi salvare comunque?</string>
+    <string name="task_postpone_tomorrow">Copia per domani</string>
+    <string name="task_postpone_one_day">Copia per il giorno dopo</string>
     <string name="task_postponed_tomorrow">Copia con il lavoro da fare creata per domani</string>
     <string name="task_postponed_for_date">Copia creata per %1$s</string>
     <string name="task_postponed_reminder_failed">Copia creata. Impossibile programmare il suo promemoria.</string>
@@ -944,7 +945,8 @@
     <string name="timelog_absence_delete">Eliminare questa assenza?</string>
     <string name="timelog_absence_empty">Nessuna assenza in questo periodo</string>
     <string name="timelog_absence_bad_dates">Controlla le date. La data finale deve essere uguale o successiva a quella iniziale.</string>
-    <string name="timelog_absence_bad_hours">Controlla gli orari. L’ora di fine deve essere dopo l’inizio.</string>
+    <string name="absence_limits">Puoi registrare fino a 366 giorni consecutivi, entro 5 anni prima o dopo oggi.</string>
+    <string name="timelog_absence_bad_hours">La fine deve essere successiva all’inizio. Per terminare a mezzanotte usa 00:00.</string>
     <string name="timelog_absence_pick_date">Apri il calendario per il campo %1$s</string>
     <string name="timelog_absence_hour_range">%1$s · %2$s–%3$s</string>
     <string name="timelog_absence_date_range">%1$s – %2$s</string>

@@ -298,11 +298,15 @@ open class TaskOrganizerActivity : FragmentActivity() {
                     OpeningScreen()
                 } else if (!privacyAcknowledged) {
                     FirstRunScreen(
+                        resumeGoogle = preferences.getBoolean("first_google_pending", false),
                         working = accountWorking, message = accountMessage,
-                        signedIn = signedInAccount != null, onGoogle = signIn,
+                        signedIn = signedInAccount != null, onGoogle = {
+                            preferences.edit().putBoolean("first_google_pending", true).apply()
+                            signIn()
+                        },
                         onFinish = {
                             showAccountChoice = false
-                            preferences.edit().putBoolean("privacy_acknowledged", true).putBoolean("notification_onboarding_pending", true).apply()
+                            preferences.edit().remove("first_google_pending").putBoolean("privacy_acknowledged", true).putBoolean("notification_onboarding_pending", true).apply()
                             notificationSetupPending = true
                             privacyAcknowledged = true
                         }

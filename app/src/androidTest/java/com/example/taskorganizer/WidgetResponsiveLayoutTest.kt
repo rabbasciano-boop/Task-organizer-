@@ -28,13 +28,25 @@ class WidgetResponsiveLayoutTest {
 
     @Before fun setUp() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-        instrumentation.uiAutomation.executeShellCommand("appwidget grantbind --package ${context.packageName} --user 0").close()
+        setBinding("grantbind")
         instrumentation.runOnMainSync { host.startListening() }
     }
 
     @After fun tearDown() {
         instrumentation.runOnMainSync { host.stopListening() }
-        host.deleteHost()
+        try {
+            host.deleteHost()
+        } finally {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setBinding("revokebind")
+        }
+    }
+
+    private fun setBinding(action: String) {
+        val command = "appwidget $action --package ${context.packageName} --user 0"
+        val result = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            instrumentation.uiAutomation.executeShellCommand(command)
+        ).bufferedReader().use { it.readText() }
+        check(result.isBlank()) { result }
     }
 
     private fun render(provider: Class<*>, widthDp: Float, heightDp: Float): View {

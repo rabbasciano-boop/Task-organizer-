@@ -13,4 +13,6 @@
     <string name="auto_backup_empty">Attivo · La prima copia verrà creata quando ci saranno dati da salvare.</string>
     <string name="auto_backup_error">Operazione non riuscita. Verifica la cartella oppure scegline un’altra.</string>
     <string name="auto_backup_password_storage">La password viene custodita cifrata sul telefono per consentire il backup ad app chiusa. Conservala per ripristinare le copie.</string>
+    <string name="auto_backup_retention">In ogni cartella conserviamo le ultime 8 nuove copie automatiche di questo profilo. Le copie manuali restano intatte.</string>
+    <string name="auto_backup_rejected">Android non ha programmato il backup. Riprova o salva una copia manuale.</string>
 </resources>

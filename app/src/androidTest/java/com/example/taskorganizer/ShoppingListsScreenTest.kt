@@ -53,8 +53,8 @@ class ShoppingListsScreenTest {
         start()
         val input = compose.onNodeWithContentDescription("Aggiungi un prodotto")
         input.performTextInput("Marca XYZ")
-        compose.onNodeWithText("Altro").performClick()
-        compose.onNodeWithText("Cura della persona", substring = true).performScrollTo().performClick()
+        compose.onNode(hasText("Altro") and hasClickAction()).performClick()
+        compose.onNode(hasText("Cura della persona", substring = true) and hasClickAction()).performScrollTo().performClick()
         input.performTextInput(" 200 ml")
         compose.onNodeWithContentDescription("Aggiungi").performClick()
         compose.runOnIdle { check(saved.value.listItems.single().aisle == "care") }

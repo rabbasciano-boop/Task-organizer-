@@ -625,12 +625,13 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                 )
             }.distinctBy { it.id }
         }.orEmpty()
-        val workAbsences = archive.optJSONArray("workAbsences")?.let { absences ->
-            (0 until absences.length()).mapNotNull { index ->
-                val item = absences.optJSONObject(index) ?: return@mapNotNull null
+        val workAbsences = if (!archive.has("workAbsences")) emptyList() else {
+            val absences = archive.getJSONArray("workAbsences")
+            (0 until absences.length()).map { index ->
+                val item = absences.getJSONObject(index)
                 val kind = WorkAbsenceKind.entries.firstOrNull { it.storageKey == item.optString("kind") }
-                    ?: return@mapNotNull null
-                runCatching {
+                    ?: error("Unknown absence kind at index $index")
+                requireNotNull(
                     WorkAbsence(
                         kind = kind,
                         firstDay = LocalDate.parse(item.getString("firstDay")),
@@ -640,9 +641,9 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
                         notes = item.optString("notes"),
                         id = item.getString("id")
                     ).takeIf { it.id.isNotBlank() && it.isValid() }
-                }.getOrNull()
+                ) { "Invalid absence at index $index" }
             }
-        }.orEmpty()
+        }
         return normalizeArchiveIds(TaskArchive(tasks, customCategories, customCategoryIcons, deletedTasks, listItems, workLogEntries, workLogSettings, activeWorkTimerStartedAt, activeWorkTimerAutoStop, listGroups, workAbsences))
     }
 

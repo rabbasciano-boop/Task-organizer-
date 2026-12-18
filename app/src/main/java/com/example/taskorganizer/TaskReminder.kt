@@ -29,7 +29,8 @@ object TaskReminderScheduler {
         val old = manager.getNotificationChannel(OLD_ALARM_CHANNEL) ?: return ALARM_CHANNEL
         // Android freezes channel sounds. Only replace the unchanged original defaults.
         val unchanged = old.importance == NotificationManager.IMPORTANCE_HIGH &&
-            old.sound == RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) &&
+            old.sound != null && (old.sound == RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ||
+                (Build.VERSION.SDK_INT >= 30 && old.audioAttributes?.usage == AudioAttributes.USAGE_ALARM)) &&
             old.shouldVibrate() && alarmPattern.contentEquals(old.vibrationPattern) &&
             !old.canBypassDnd() && !old.shouldShowLights() && old.canShowBadge() &&
             (Build.VERSION.SDK_INT < 30 || !old.hasUserSetSound()) &&
@@ -51,6 +52,7 @@ object TaskReminderScheduler {
     private const val EXTRA_SNOOZE_COUNT = "snooze_count"
     private const val EXTRA_DAY_BEFORE = "day_before"
     private const val EXTRA_DEFERRED_AT = "deferred_at"
+    private const val EXTRA_LOCAL_TRIGGER = "deferred_local"
     internal const val SNOOZE_INDEX = 48
     internal const val DEFERRED_INDEX = 49
 
@@ -188,6 +190,7 @@ object TaskReminderScheduler {
             .putExtra(EXTRA_SNOOZE_COUNT, snoozeCount)
             .putExtra(EXTRA_DAY_BEFORE, task.reminderMinutesBefore == TomorrowReminderTiming.DAY_BEFORE_MINUTES)
             .putExtra(EXTRA_DEFERRED_AT, deferredAt)
+        if (index == DEFERRED_INDEX) intent.putExtra(EXTRA_LOCAL_TRIGGER, TomorrowReminderTiming.localKey(task))
         // Il request code combina l'ID della task con l'indice per evitare collisioni
         // tra PendingIntent di task diverse con lo stesso indice di promemoria.
         return PendingIntent.getBroadcast(context, reminderRequestCode(task.id, index), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -223,6 +226,8 @@ object TaskReminderScheduler {
     internal fun snoozeCount(intent: Intent) = intent.getIntExtra(EXTRA_SNOOZE_COUNT, 0)
     internal fun isDayBeforeReminder(intent: Intent) = intent.getBooleanExtra(EXTRA_DAY_BEFORE, false)
     internal fun deferredAt(intent: Intent) = intent.getLongExtra(EXTRA_DEFERRED_AT, 0L)
+    internal fun localTrigger(intent: Intent) = intent.getStringExtra(EXTRA_LOCAL_TRIGGER)
+    internal fun refreshStart(intent: Intent, millis: Long) { intent.putExtra(EXTRA_TASK_START, millis) }
     internal fun isForCurrentProfile(intent: Intent): Boolean =
         LocalProfiles.mayAccess(intent.getStringExtra(EXTRA_PROFILE), LocalProfiles.currentId(), LocalProfiles.isSwitching())
 
@@ -241,8 +246,17 @@ class TaskReminderReceiver : BroadcastReceiver() {
                     if (current == null || current.completed || current.deletedAt != 0L || !current.reminderEnabled || current.time == null) return@Thread
                     if (index == TaskReminderScheduler.DEFERRED_INDEX) {
                         val start = TomorrowReminderTiming.taskStart(current) ?: return@Thread
-                        val saved = TomorrowReminderTiming.savedTriggerAt(current, start, ZoneId.systemDefault())
-                        if (saved != TaskReminderScheduler.deferredAt(intent)) return@Thread
+                        val zone = ZoneId.systemDefault()
+                        val saved = TomorrowReminderTiming.savedTriggerAt(current, start, zone) ?: return@Thread
+                        val key = TaskReminderScheduler.localTrigger(intent)
+                        if (key == null) {
+                            if (saved != TaskReminderScheduler.deferredAt(intent)) return@Thread
+                        } else if (key != TomorrowReminderTiming.localKey(current)) return@Thread
+                        if (saved > System.currentTimeMillis()) {
+                            TaskReminderScheduler.schedule(context, current, TaskReminderScheduler.profileId(intent))
+                            return@Thread
+                        }
+                        TaskReminderScheduler.refreshStart(intent, start.atZone(zone).toInstant().toEpochMilli())
                     }
                     show(context, intent)
                 } catch (error: Exception) {

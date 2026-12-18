@@ -42,6 +42,7 @@ internal fun AutomaticBackupCard(profile: String, expanded: Boolean, enabled: Bo
     var folder by remember(profile) { mutableStateOf<Uri?>(null) }
     var working by remember(profile) { mutableStateOf(false) }
     var actionFailed by remember(profile) { mutableStateOf(false) }
+    var schedulingFailed by remember(profile) { mutableStateOf(false) }
 
     DisposableEffect(context, profile) {
         val prefs = AutomaticBackup.settings(context)
@@ -63,6 +64,7 @@ internal fun AutomaticBackupCard(profile: String, expanded: Boolean, enabled: Bo
     fun runAction(action: suspend () -> Unit) {
         working = true
         actionFailed = false
+        schedulingFailed = false
         scope.launch {
             try {
                 withContext(Dispatchers.IO) { action() }
@@ -81,6 +83,7 @@ internal fun AutomaticBackupCard(profile: String, expanded: Boolean, enabled: Bo
     val hasError = actionFailed || status.lastResult == AutomaticBackupResult.FAILED
     val label = when {
         working -> R.string.auto_backup_working
+        schedulingFailed -> R.string.auto_backup_rejected
         hasError -> R.string.auto_backup_error
         configuredFolder == null -> R.string.backup_overview_automatic_off
         status.lastResult == AutomaticBackupResult.EMPTY -> R.string.auto_backup_empty
@@ -88,11 +91,15 @@ internal fun AutomaticBackupCard(profile: String, expanded: Boolean, enabled: Bo
     }
     BackupActionCard(R.drawable.ic_nav_calendar, R.string.backup_overview_automatic, stringResource(label), pro = true) {
         if (expanded) {
+            Text(stringResource(R.string.auto_backup_retention), color = SoftText)
             if (configuredFolder != null) {
                 Text(stringResource(R.string.auto_backup_folder, AutomaticBackup.folderName(configuredFolder)), color = MainText)
                 BackupActionButton(stringResource(R.string.auto_backup_run_now), onClick = {
                     runAction {
-                        AutomaticBackupJob.sync(context, profile)
+                        if (!AutomaticBackupJob.sync(context, profile)) {
+                            schedulingFailed = true
+                            return@runAction
+                        }
                         AutomaticBackup.copy(context, profile)
                     }
                 }, enabled = enabled && !working)
@@ -123,7 +130,10 @@ internal fun AutomaticBackupCard(profile: String, expanded: Boolean, enabled: Bo
             folder = null
             runAction {
                 try {
-                    AutomaticBackup.configure(context, profile, destination, password)
+                    if (!AutomaticBackup.configure(context, profile, destination, password)) {
+                        schedulingFailed = true
+                        return@runAction
+                    }
                     AutomaticBackup.copy(context, profile)
                 } finally {
                     password.fill('\u0000')

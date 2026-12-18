@@ -9,6 +9,8 @@ import java.time.ZoneId
 internal object TomorrowReminderTiming {
     const val DAY_BEFORE_MINUTES = 24 * 60
 
+    fun localKey(task: OrganizerTask): String = "${task.date}|${task.time}|${task.reminderDeferredTime}"
+
     fun beginsTomorrow(startAt: Long, now: Long, zone: ZoneId): Boolean =
         startAt > now && Instant.ofEpochMilli(startAt).atZone(zone).toLocalDate() ==
             Instant.ofEpochMilli(now).atZone(zone).toLocalDate().plusDays(1)

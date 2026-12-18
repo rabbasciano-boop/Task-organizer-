@@ -21,8 +21,13 @@ data class WorkAbsence(
 ) {
     internal val isHourly: Boolean get() = fromTime != null
     internal val minutes: Int get() = if (fromTime != null && toTime != null) {
-        ChronoUnit.MINUTES.between(fromTime, toTime).toInt()
+        ChronoUnit.MINUTES.between(fromTime, toTime).toInt() +
+            if (toTime == LocalTime.MIDNIGHT && fromTime != toTime) 1440 else 0
     } else 0
+
+    internal fun withinEditorLimits(today: LocalDate): Boolean =
+        firstDay >= today.minusYears(5) && lastDay <= today.plusYears(5) &&
+            ChronoUnit.DAYS.between(firstDay, lastDay) in 0L..365L
 
     internal fun isValid(): Boolean {
         if (firstDay.year !in 1..9999 || lastDay.year !in 1..9999 || lastDay < firstDay) return false
@@ -37,6 +42,24 @@ data class WorkAbsence(
     } else 0
 }
 
+internal fun WorkAbsence.conflicts(absences: List<WorkAbsence>, entries: List<WorkLogEntry>): Boolean {
+    val start = firstDay.atTime(fromTime ?: LocalTime.MIDNIGHT)
+    val end = if (toTime == null || toTime == LocalTime.MIDNIGHT) lastDay.plusDays(1).atStartOfDay()
+        else lastDay.atTime(toTime)
+    return absences.any { other ->
+        other.id != id && other.firstDay.atTime(other.fromTime ?: LocalTime.MIDNIGHT) < end &&
+            (if (other.toTime == null || other.toTime == LocalTime.MIDNIGHT) other.lastDay.plusDays(1).atStartOfDay()
+             else other.lastDay.atTime(other.toTime)) > start
+    } || entries.any { row ->
+        runCatching {
+            val date = LocalDate.parse(row.date)
+            val a = date.atTime(LocalTime.parse(row.startTime))
+            val b = date.atTime(LocalTime.parse(row.endTime))
+            a < end && (if (b < a) b.plusDays(1) else b) > start
+        }.getOrDefault(false)
+    }
+}
+
 internal fun workLogWeek(day: LocalDate): ClosedRange<LocalDate> {
     val monday = day.minusDays((day.dayOfWeek.value - 1).toLong())
     return monday..monday.plusDays(6)
@@ -48,6 +71,12 @@ internal fun workAbsenceMonths(absences: List<WorkAbsence>): Set<YearMonth> = bu
     for (absence in absences) {
         val lastMonth = YearMonth.from(absence.lastDay)
         var month = YearMonth.from(absence.firstDay)
+        // Keep legacy outliers editable without enumerating thousands of months.
+        if (ChronoUnit.DAYS.between(absence.firstDay, absence.lastDay) > 365) {
+            add(month)
+            add(lastMonth)
+            continue
+        }
         while (month <= lastMonth) {
             add(month)
             month = month.plusMonths(1)

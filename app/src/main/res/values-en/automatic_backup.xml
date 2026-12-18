@@ -13,4 +13,6 @@
     <string name="auto_backup_empty">On · The first backup will run once there is data to save.</string>
     <string name="auto_backup_error">The operation failed. Check this folder or choose another one.</string>
     <string name="auto_backup_password_storage">Your phone stores this password encrypted so backups can run while the app is closed. Keep it to restore your backups.</string>
+    <string name="auto_backup_retention">Each folder keeps the latest 8 new automatic backups for this profile. Manual backups are kept separately.</string>
+    <string name="auto_backup_rejected">Android could not schedule the backup. Try again or save a manual copy.</string>
 </resources>

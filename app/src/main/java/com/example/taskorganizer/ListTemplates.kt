@@ -141,7 +141,9 @@ internal fun TaskArchive.rememberAisle(group: OrganizerListGroup, title: String,
     val key = productKey(title)
     if (key.isEmpty()) return this
     return updateList(group) {
-        it.copy(assignments = if (section == null) it.assignments - key else it.assignments + (key to section))
+        val kept = (it.assignments - key).entries.toList().takeLast(if (section == null) 500 else 499)
+            .associate { entry -> entry.key to entry.value }
+        it.copy(assignments = if (section == null) kept else kept + (key to section))
     }
 }
 

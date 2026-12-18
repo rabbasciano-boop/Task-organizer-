@@ -15,7 +15,10 @@ class ReminderNotificationActionsTest {
     private fun actions(count: Int): Array<Notification.Action> {
         val source = Intent().putExtra("task_id", "test-task")
             .putExtra("profile_id", "guest").putExtra("reminder_index", 0).putExtra("snooze_count", count)
-        val builder = Notification.Builder(context, TaskReminderScheduler.REMINDER_CHANNEL)
+        @Suppress("DEPRECATION")
+        val builder = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            Notification.Builder(context, TaskReminderScheduler.REMINDER_CHANNEL)
+        else Notification.Builder(context))
             .setSmallIcon(R.drawable.ic_stat_task_organizer)
         ReminderNotificationActions.add(context, builder, source)
         return builder.build().actions

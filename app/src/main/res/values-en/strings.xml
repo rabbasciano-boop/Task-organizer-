@@ -107,8 +107,9 @@
     <string name="home_card_description">%1$s, %2$s, %3$s, %4$s%5$s</string>
     <string name="home_task_trashed">Task moved to Trash</string>
     <string name="home_undo">Undo</string>
-    <string name="task_postpone_tomorrow">Move to tomorrow</string>
-    <string name="task_postpone_one_day">Move by one day</string>
+    <string name="absence_overlap">This period overlaps a shift or another absence. Save anyway?</string>
+    <string name="task_postpone_tomorrow">Copy for tomorrow</string>
+    <string name="task_postpone_one_day">Copy for the next day</string>
     <string name="task_postponed_tomorrow">Copy with the remaining work created for tomorrow</string>
     <string name="task_postponed_for_date">Copy created for %1$s</string>
     <string name="task_postponed_reminder_failed">Copy created. Couldn’t schedule its reminder.</string>
@@ -966,7 +967,8 @@
     <string name="timelog_absence_delete">Delete this absence?</string>
     <string name="timelog_absence_empty">No absences for this period</string>
     <string name="timelog_absence_bad_dates">Check the dates. The end date must be on or after the start date.</string>
-    <string name="timelog_absence_bad_hours">Check the times. The end time must be after the start time.</string>
+    <string name="absence_limits">Enter up to 366 consecutive days within five years before or after today.</string>
+    <string name="timelog_absence_bad_hours">End time must be later than start time. Use 00:00 to end at midnight.</string>
     <string name="timelog_absence_pick_date">Open calendar for %1$s</string>
     <string name="timelog_absence_hour_range">%1$s · %2$s–%3$s</string>
     <string name="timelog_absence_date_range">%1$s – %2$s</string>
