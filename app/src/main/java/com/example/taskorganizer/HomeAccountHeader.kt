@@ -86,6 +86,13 @@ internal fun HomeDrawerProfile(
 ) {
     val name = profileGreetingName(nickname, account).ifBlank { stringResource(R.string.home_greeting_default_user) }
     val label = stringResource(if (account == null) R.string.accounts_accedi_con_google else R.string.home_change_google_account)
+    val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
+    val midnight = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_MIDNIGHT
+    val status = when {
+        nordic -> Color(0xFF075638)
+        midnight -> Color(0xFF79F5BF)
+        else -> Success
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         ProfileAvatarAction(
             account, name, label, modifier = Modifier.testTag("drawer_google_avatar"),
@@ -94,10 +101,10 @@ internal fun HomeDrawerProfile(
         Column(Modifier.weight(1f)) {
             Text(name, color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (account != null) Box(Modifier.size(8.dp).background(Success, CircleShape))
+                if (account != null) Box(Modifier.size(8.dp).background(status, CircleShape))
                 Text(
                     stringResource(if (account == null) R.string.today_modalita_ospite else R.string.today_account_collegato),
-                    color = if (account == null) SoftText else Success, fontSize = 13.sp
+                    color = if (account == null) SoftText else status, fontSize = 13.sp
                 )
             }
         }
@@ -106,13 +113,20 @@ internal fun HomeDrawerProfile(
         }
     }
     if (onChooseGoogleAccount != null) {
-        val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
         Surface(
             onClick = onChooseGoogleAccount, enabled = !accountWorking,
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = RoundedCornerShape(16.dp),
-            color = if (nordic) Color.White.copy(alpha = .8f) else CardBlueLight,
-            contentColor = if (nordic) Color(0xFF075E59) else MainText
+            color = when {
+                nordic -> Color(0xFFDCE6FF)
+                midnight -> Color(0xFF393467)
+                else -> CardBlueLight
+            },
+            contentColor = when {
+                nordic -> Color(0xFF253E83)
+                midnight -> Color(0xFFEDE9FF)
+                else -> MainText
+            }
         ) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(13.dp),
                 verticalAlignment = Alignment.CenterVertically) {

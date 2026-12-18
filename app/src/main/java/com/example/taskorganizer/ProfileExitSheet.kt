@@ -11,16 +11,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import com.example.taskorganizer.ui.theme.OrganizerPalette
+import com.example.taskorganizer.ui.theme.OrganizerTheme
 
 @Composable
 internal fun DrawerExit(working: Boolean, onExit: (Boolean) -> Unit) {
     var visible by remember { mutableStateOf(false) }
+    val (fill, text, outline) = when (OrganizerPalette.currentTheme) {
+        OrganizerTheme.AURORA_NORDIC -> Triple(Color(0xFFFFE4E7), Color(0xFF991B35), Color(0xFFC35A6C))
+        OrganizerTheme.AURORA_MIDNIGHT -> Triple(Color(0xFF52263D), Color(0xFFFFD1D8), Color(0xFFE88AA3))
+        else -> Triple(Danger.copy(alpha = .08f), Danger, Danger.copy(alpha = .4f))
+    }
     OutlinedButton(
         onClick = { visible = true }, enabled = !working,
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Danger.copy(alpha = .4f)),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Danger, containerColor = Danger.copy(alpha = .08f))
+        border = BorderStroke(1.dp, outline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = text, containerColor = fill)
     ) {
         Icon(painterResource(R.drawable.ic_profile_exit), null)
         Spacer(Modifier.width(12.dp))
