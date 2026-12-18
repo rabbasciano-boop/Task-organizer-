@@ -622,14 +622,15 @@ internal fun TaskOrganizerApp(
                 appScope.launch {
                     archiveUpdateMutex.withLock {
                         val result = withContext(Dispatchers.IO) {
-                            runCatching {
-                                val restoreOutcome = store.replaceArchiveWithSafetyCopy(importedArchive)
-                                previousTasks.forEach { TaskReminderScheduler.cancel(context, it, profileId) }
-                                importedArchive.tasks.forEach { TaskReminderScheduler.schedule(context, it, profileId) }
-                                runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) }
-                                TaskWidgetUpdater.updateAll(context)
-                                restoreOutcome
-                            }
+                            restoreArchive(
+                                write = { store.replaceArchiveWithSafetyCopy(importedArchive) },
+                                refresh = {
+                                    previousTasks.forEach { TaskReminderScheduler.cancel(context, it, profileId) }
+                                    importedArchive.tasks.forEach { TaskReminderScheduler.schedule(context, it, profileId) }
+                                    runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) }
+                                    TaskWidgetUpdater.updateAll(context)
+                                }
+                            )
                         }
                         result.onSuccess { applyArchive(importedArchive) }
                         onCompleted(result)

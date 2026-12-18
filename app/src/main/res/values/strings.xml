@@ -137,6 +137,7 @@
     <string name="backup_restored_safety_copy">Backup ripristinato. Una copia cifrata dei dati precedenti è stata conservata in sicurezza sul telefono.</string>
     <string name="backup_restored_success">Backup ripristinato. Promemoria e widget sono stati aggiornati.</string>
     <string name="backup_restore_error">Il backup è valido, ma non è stato possibile applicarlo. I dati attuali non sono stati modificati.</string>
+    <string name="backup_restored_refresh_error">Backup ripristinato, ma alcuni avvisi o widget potrebbero non essere aggiornati: controlla i promemoria.</string>
     <string name="home_card_todo_action">Segna come da fare</string>
     <string name="home_card_complete_action">Completa</string>
     <string name="home_card_delete_action">Elimina</string>

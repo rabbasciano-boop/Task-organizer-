@@ -646,6 +646,7 @@
     <string name="backup_restored_safety_copy">Backup restored. An encrypted copy of the previous data was safely kept on the phone.</string>
     <string name="backup_restored_success">Backup restored. Reminders and widgets have been updated.</string>
     <string name="backup_restore_error">The backup is valid, but it couldn\'t be applied. Your current data was not changed.</string>
+    <string name="backup_restored_refresh_error">Backup restored, but some reminders or widgets may not be up to date: check your reminders.</string>
     <string name="biometric_unavailable">Fingerprint unlock is not available on this phone.</string>
     <string name="biometric_unlock_title">Unlock Task Organizer</string>
     <string name="profile_legacy_other_account">The previous archive is already associated with another account</string>

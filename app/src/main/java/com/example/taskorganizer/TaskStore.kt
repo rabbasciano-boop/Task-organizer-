@@ -164,7 +164,15 @@ sealed interface TaskArchiveLoadResult {
     data class Unreadable(val error: Exception) : TaskArchiveLoadResult
 }
 
-data class ArchiveRestoreOutcome(val safetyCopyCreated: Boolean)
+/** [refreshFailed]: the archive was replaced, but reminders or widgets could not be refreshed afterwards. */
+data class ArchiveRestoreOutcome(val safetyCopyCreated: Boolean, val refreshFailed: Boolean = false)
+
+/**
+ * A restore is only the archive write: once that has succeeded the previous data are already
+ * replaced, so a failure in the steps that follow is reported apart instead of as "nothing changed".
+ */
+internal fun restoreArchive(write: () -> ArchiveRestoreOutcome, refresh: () -> Unit): Result<ArchiveRestoreOutcome> =
+    runCatching { write() }.map { it.copy(refreshFailed = runCatching { refresh() }.isFailure) }
 
 internal data class ArchiveSnapshot(val archive: TaskArchive, val revision: Long, val identity: String)
 
