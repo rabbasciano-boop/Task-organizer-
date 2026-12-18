@@ -58,8 +58,10 @@ class FirebaseAccountManager(private val activity: ComponentActivity) {
                 onResult(null, error)
                 return@requestGoogleToken
             }
+            // Not scoped to the Activity: that listener is dropped in onStop, so pressing Home
+            // while Google answers would leave the profile switch waiting forever.
             auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
-                .addOnCompleteListener(activity) { task ->
+                .addOnCompleteListener { task ->
                     if (task.isSuccessful) onResult(currentAccount(), null)
                     else onResult(null, activity.getString(R.string.account_sign_in_error))
                 }
