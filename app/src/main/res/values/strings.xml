@@ -134,7 +134,6 @@
     <string name="backup_passwords_match">Le password coincidono.</string>
     <string name="backup_import_password_length">Inserisci almeno 8 caratteri (%1$d/8). Non è il PIN dell\'app.</string>
     <string name="backup_import_password_ready">Password pronta. Il ripristino sostituirà i dati attuali.</string>
-    <string name="backup_restored_safety_copy">Backup ripristinato. Una copia cifrata dei dati precedenti è stata conservata in sicurezza sul telefono.</string>
     <string name="backup_restored_success">Backup ripristinato. Promemoria e widget sono stati aggiornati.</string>
     <string name="backup_restore_error">Il backup è valido, ma non è stato possibile applicarlo. I dati attuali non sono stati modificati.</string>
     <string name="backup_restored_refresh_error">Backup ripristinato, ma alcuni avvisi o widget potrebbero non essere aggiornati: controlla i promemoria.</string>

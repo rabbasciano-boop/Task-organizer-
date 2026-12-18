@@ -7,16 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ArchiveRestoreTest {
-    private val written = ArchiveRestoreOutcome(safetyCopyCreated = true)
-
     @Test
     fun aRefreshFailureAfterTheWriteIsStillASuccessfulRestore() {
+        var written = false
         var refreshed = false
-        val result = restoreArchive(write = { written }, refresh = {
+        val result = restoreArchive(write = { written = true }, refresh = {
             refreshed = true
             throw IllegalStateException("Maximum limit of concurrent alarms 500 reached")
         })
 
+        assertTrue(written)
         assertTrue(result.isSuccess)
         assertTrue(result.getOrThrow().refreshFailed)
         assertTrue(refreshed)
@@ -35,8 +35,8 @@ class ArchiveRestoreTest {
 
     @Test
     fun aFullySuccessfulRestoreReportsNoRefreshFailure() {
-        val result = restoreArchive(write = { written }, refresh = {})
+        val result = restoreArchive(write = {}, refresh = {})
 
-        assertEquals(written, result.getOrThrow())
+        assertEquals(ArchiveRestoreOutcome(), result.getOrThrow())
     }
 }

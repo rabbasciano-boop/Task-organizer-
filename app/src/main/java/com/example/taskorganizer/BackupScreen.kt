@@ -237,7 +237,6 @@ internal fun BackupScreen(
                         when {
                             applied.isFailure -> R.string.backup_restore_error
                             applied.getOrThrow().refreshFailed -> R.string.backup_restored_refresh_error
-                            applied.getOrThrow().safetyCopyCreated -> R.string.backup_restored_safety_copy
                             else -> R.string.backup_restored_success
                         }
                     )
