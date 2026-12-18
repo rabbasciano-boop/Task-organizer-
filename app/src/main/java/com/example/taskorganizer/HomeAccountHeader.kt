@@ -10,7 +10,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,17 +92,35 @@ internal fun HomeDrawerProfile(
             enabled = !accountWorking, onClick = onChooseGoogleAccount
         )
         Column(Modifier.weight(1f)) {
-            Text(name, color = MainText, fontWeight = FontWeight.ExtraBold)
-            Text(
-                stringResource(if (account == null) R.string.today_modalita_ospite else R.string.today_account_collegato),
-                color = SoftText, fontSize = 12.sp
-            )
-            if (onChooseGoogleAccount != null) Text(
-                if (accountWorking) stringResource(R.string.home_google_sign_in_working) else label,
-                color = Gold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
-            )
+            Text(name, color = MainText, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (account != null) Box(Modifier.size(8.dp).background(Success, CircleShape))
+                Text(
+                    stringResource(if (account == null) R.string.today_modalita_ospite else R.string.today_account_collegato),
+                    color = if (account == null) SoftText else Success, fontSize = 13.sp
+                )
+            }
         }
-        TextButton(onClick = onClose) { Text(stringResource(R.string.today_chiudi), color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        IconButton(onClick = onClose) {
+            Icon(painterResource(R.drawable.ic_drawer_close), stringResource(R.string.today_chiudi), tint = SoftText)
+        }
+    }
+    if (onChooseGoogleAccount != null) {
+        val nordic = OrganizerPalette.currentTheme == OrganizerTheme.AURORA_NORDIC
+        Surface(
+            onClick = onChooseGoogleAccount, enabled = !accountWorking,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = if (nordic) Color.White.copy(alpha = .8f) else CardBlueLight,
+            contentColor = if (nordic) Color(0xFF075E59) else MainText
+        ) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(13.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_switch_profile), null, Modifier.size(21.dp))
+                Text(if (accountWorking) stringResource(R.string.home_google_sign_in_working) else label,
+                    fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 

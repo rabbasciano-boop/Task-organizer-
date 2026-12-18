@@ -1,0 +1,8 @@
+<resources>
+    <string name="exit_keep_info">Keep your data on this phone to see it again when you sign back in with the same account.</string>
+    <string name="exit_keep">Sign out and keep data</string>
+    <string name="exit_remove">Remove data from this device</string>
+    <string name="exit_remove_title">Remove data from this phone?</string>
+    <string name="exit_remove_info">Local data for this profile will be deleted. Only backed-up data can be restored. Your Google account will remain active.</string>
+    <string name="exit_remove_confirm">Sign out and delete local data</string>
+</resources>

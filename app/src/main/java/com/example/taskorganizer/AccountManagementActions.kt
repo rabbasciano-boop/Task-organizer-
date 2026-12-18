@@ -40,6 +40,13 @@ internal fun AccountManagementActions(working: Boolean, onSignOut: (Boolean) -> 
     ) { Text(stringResource(R.string.account_delete), color = Danger, fontWeight = FontWeight.SemiBold) }
 
     dialog?.let { action ->
+        if (action == "signout") {
+            ProfileExitSheet(working, { dialog = null }) { erase ->
+                dialog = null
+                onSignOut(erase)
+            }
+            return@let
+        }
         val deleting = action == "delete"
         AlertDialog(
             onDismissRequest = { dialog = null }, containerColor = CardBlue,

@@ -25,7 +25,7 @@ class AccountManagementActionsTest {
         compose.onNodeWithText("Annulla").performClick()
         compose.runOnIdle { assertNull(choice) }
         compose.onNodeWithText("Esci dall’account").performClick()
-        compose.onNodeWithText("Esci", substring = false).performClick()
+        compose.onNodeWithText("Esci e mantieni i dati").performClick()
         compose.runOnIdle { assertEquals(false, choice) }
     }
 
@@ -49,9 +49,23 @@ class AccountManagementActionsTest {
             }
         }
         compose.onNodeWithText("Esci dall’account").performClick()
-        compose.onNodeWithText("Elimina anche i dati di questo profilo dal telefono").performClick()
-        compose.onNodeWithText("Esci", substring = false).performClick()
+        compose.onNodeWithText("Elimina i dati dal dispositivo").performClick()
+        compose.runOnIdle { assertNull(choice) }
+        compose.onNodeWithText("Esci ed elimina i dati locali").performClick()
         compose.runOnIdle { assertEquals(true, choice) }
+    }
+
+    @Test fun drawerCanCancelLocalRemoval() {
+        var choice: Boolean? = null
+        compose.setContent {
+            TaskOrganizerTheme(OrganizerTheme.AURORA_NORDIC) {
+                DrawerExit(false) { choice = it }
+            }
+        }
+        compose.onNodeWithText("Esci dall’account").performClick()
+        compose.onNodeWithText("Elimina i dati dal dispositivo").performClick()
+        compose.onNodeWithText("Annulla").performClick()
+        compose.runOnIdle { assertNull(choice) }
     }
 
     @Test fun guestDeletionAsksFirstAndRunsOnce() {

@@ -555,6 +555,11 @@ internal fun TaskOrganizerApp(
         }
     }
 
+    fun exitProfile(erase: Boolean) {
+        if (erase) clearLocalData { cleared -> if (cleared) onSignOut {} }
+        else onSignOut {}
+    }
+
     storageError?.let { message ->
         AlertDialog(
             onDismissRequest = { storageError = null },
@@ -697,6 +702,7 @@ internal fun TaskOrganizerApp(
             }
             when (selectedScreen) {
                 OrganizerScreen.Today -> TodayScreen(
+                    onProfileExit = ::exitProfile,
                     tasks = tasks,
                     nickname = nickname,
                     signedInAccount = signedInAccount,
@@ -856,10 +862,7 @@ internal fun TaskOrganizerApp(
                     accountWorking = accountWorking,
                     accountMessage = accountMessage,
                     onGoogleSignIn = onGoogleSignIn,
-                    onSignOut = { deleteLocalData ->
-                        if (deleteLocalData) clearLocalData { cleared -> if (cleared) onSignOut {} }
-                        else onSignOut {}
-                    },
+                    onSignOut = ::exitProfile,
                     onDeleteAccount = { deleteLocalData ->
                         onDeleteAccount { deleted ->
                             if (deleted && deleteLocalData) {

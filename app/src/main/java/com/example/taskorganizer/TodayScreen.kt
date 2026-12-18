@@ -1,6 +1,8 @@
 package com.example.taskorganizer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -81,7 +83,8 @@ internal fun TodayScreen(
     accountMessage: String? = null,
     showNicknameTip: Boolean = false,
     onNicknameTipShown: () -> Unit = {},
-    onOpenNickname: () -> Unit = onManageAccount
+    onOpenNickname: () -> Unit = onManageAccount,
+    onProfileExit: ((Boolean) -> Unit)? = null
 ) {
     val resources = LocalResources.current
     val quickExample = stringResource(R.string.first_steps_example)
@@ -282,6 +285,7 @@ internal fun TodayScreen(
                 nickname, signedInAccount,
                 accountWorking = accountWorking,
                 onChooseGoogleAccount = chooseGoogleAccount,
+                onProfileExit = onProfileExit,
                 onOpenActivities = { scope.launch { drawerState.close() }; onOpenActivities() },
                 onOpenLists = { scope.launch { drawerState.close() }; onOpenLists() },
                 onOpenCalendar = { scope.launch { drawerState.close() }; onOpenCalendar() },
@@ -457,6 +461,7 @@ private fun HomeAccountDrawer(
     account: SignedInAccount?,
     accountWorking: Boolean,
     onChooseGoogleAccount: (() -> Unit)?,
+    onProfileExit: ((Boolean) -> Unit)?,
     onOpenActivities: () -> Unit,
     onOpenLists: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -482,7 +487,7 @@ private fun HomeAccountDrawer(
                 )
             }
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HomeDrawerProfile(nickname, account, accountWorking, onChooseGoogleAccount, onClose)
             HorizontalDivider(color = CardBlueLight, modifier = Modifier.padding(vertical = 10.dp))
             Text(stringResource(R.string.today_menu), color = SoftText, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 12.dp, bottom = 3.dp))
@@ -492,6 +497,14 @@ private fun HomeAccountDrawer(
             HomeDrawerItem(R.drawable.ic_nav_time_log, stringResource(R.string.home_drawer_timelog), onOpenTimeLog)
             HomeDrawerItem(R.drawable.ic_nav_settings, stringResource(R.string.home_drawer_settings), onOpenSettings)
             HomeDrawerItem(R.drawable.ic_nav_privacy, stringResource(R.string.home_drawer_privacy), onOpenPrivacy)
+            if (account != null && onProfileExit != null) {
+                Spacer(Modifier.weight(1f))
+                HorizontalDivider(color = CardBlueLight)
+                DrawerExit(accountWorking) { erase ->
+                    onClose()
+                    onProfileExit(erase)
+                }
+            }
         }
     }
 }

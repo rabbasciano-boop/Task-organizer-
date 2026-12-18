@@ -1,0 +1,8 @@
+<resources>
+    <string name="exit_keep_info">Se mantieni i dati sul telefono, li ritroverai quando accederai di nuovo con lo stesso account.</string>
+    <string name="exit_keep">Esci e mantieni i dati</string>
+    <string name="exit_remove">Elimina i dati dal dispositivo</string>
+    <string name="exit_remove_title">Eliminare i dati dal telefono?</string>
+    <string name="exit_remove_info">Perderai i dati locali di questo profilo. Potrai recuperare solo i dati inclusi in un backup. Il tuo account Google resterà attivo.</string>
+    <string name="exit_remove_confirm">Esci ed elimina i dati locali</string>
+</resources>

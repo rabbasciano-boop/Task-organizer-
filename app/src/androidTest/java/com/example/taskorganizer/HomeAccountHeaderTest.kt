@@ -39,20 +39,23 @@ class HomeAccountHeaderTest {
         val account = SignedInAccount("Ada Rossi", "test@example.com")
         compose.setContent {
             TaskOrganizerTheme(OrganizerTheme.AURORA_NORDIC) {
-                HomeDrawerProfile("", account, false, { signIns++ }, {})
+                androidx.compose.foundation.layout.Column { HomeDrawerProfile("", account, false, { signIns++ }, {}) }
             }
         }
         compose.onNodeWithText("Ada Rossi").assertHasNoClickAction().performTouchInput { click() }
         compose.runOnIdle { assertEquals(0, signIns) }
         compose.onNodeWithTag("drawer_google_avatar").performClick()
         compose.runOnIdle { assertEquals(1, signIns) }
+        compose.onNodeWithText("Account collegato").assertHasNoClickAction()
+        compose.onNodeWithText("Cambia account").performClick()
+        compose.runOnIdle { assertEquals(2, signIns) }
     }
 
     @Test fun guestDrawerAvatarStartsGoogleSignIn() {
         var signIns = 0
         compose.setContent {
             TaskOrganizerTheme(OrganizerTheme.AURORA_NORDIC) {
-                HomeDrawerProfile("", null, false, { signIns++ }, {})
+                androidx.compose.foundation.layout.Column { HomeDrawerProfile("", null, false, { signIns++ }, {}) }
             }
         }
         compose.onNodeWithContentDescription("Accedi con Google").performClick()
