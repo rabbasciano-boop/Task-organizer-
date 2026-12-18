@@ -4,6 +4,19 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShoppingListsTest {
+    @Test fun explicitSectionWinsForNewAndRepeatedItemsInEveryTemplate() {
+        for (model in listTemplates) {
+            val custom = CUSTOM_SECTION + "Scelta"
+            val group = OrganizerListGroup(name = "Lista", template = model.id, sections = listOf(custom))
+            val archive = TaskArchive(listGroups = listOf(group))
+            val first = archive.addListRow(group, "Prova xyz", custom, manual = true)
+            assertEquals(model.id, custom, group.sectionFor(first.listItems.single()))
+            val target = model.sections.first()
+            val changed = first.addListRow(group, "Prova xyz", target, manual = true)
+            assertEquals(model.id, target, group.sectionFor(changed.listItems.single()))
+        }
+    }
+
     @Test fun recognizesCareDairyAndAmbiguousNames() {
         val samples = mapOf(
             "dairy" to listOf("Gorgonzola dolce 200 g", "Gorgonzola piccante", "Taleggio", "cheddar cheese"),

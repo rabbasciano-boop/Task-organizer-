@@ -92,8 +92,10 @@ internal fun ShoppingListsScreen(
         fun add(value: String, shortcut: Boolean) {
             val title = value.trim()
             if (title.isBlank()) return
-            val section = if (shortcut) list.suggest(title) else selectedSection
-            val manual = !shortcut && pick != null
+            // Read the live choice at submission, including when the IME retains an older callback.
+            val chosen = if (shortcut) null else pick
+            val section = chosen ?: list.suggest(title)
+            val manual = chosen != null
             val existing = rows.find { it.title.equals(title, true) }
             val destination = if (manual || existing == null) section else list.sectionFor(existing)
             save({ it.addListRow(list, title, section, manual) }) {
@@ -134,7 +136,7 @@ internal fun ShoppingListsScreen(
                 }
                 item { ListSummary(list, rows, locale) }
                 item {
-                    ListInput(draft, { draft = it; pick = null }, sections, selectedSection, shopping,
+                    ListInput(draft, { draft = it; if (it.isBlank()) pick = null }, sections, selectedSection, shopping,
                         { pick = it }, quick, !saving, ::add)
                 }
                 item {

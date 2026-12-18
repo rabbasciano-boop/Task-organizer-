@@ -49,6 +49,20 @@ class ShoppingListsScreenTest {
         compose.runOnIdle { check(saved.value.listItems.first().aisle == "dairy") }
     }
 
+    @Test fun manualDepartmentSurvivesTypingAndResetsAfterAdd() {
+        start()
+        val input = compose.onNodeWithContentDescription("Aggiungi un prodotto")
+        input.performTextInput("Marca XYZ")
+        compose.onNodeWithText("Altro").performClick()
+        compose.onNodeWithText("Cura della persona", substring = true).performScrollTo().performClick()
+        input.performTextInput(" 200 ml")
+        compose.onNodeWithContentDescription("Aggiungi").performClick()
+        compose.runOnIdle { check(saved.value.listItems.single().aisle == "care") }
+        input.performTextInput("Pane")
+        input.performImeAction()
+        compose.runOnIdle { check(saved.value.listItems.first().aisle == "bakery") }
+    }
+
     @Test fun failedSaveKeepsTypedItem() {
         start(false)
         compose.onNodeWithContentDescription("Aggiungi un prodotto").performTextInput("Pane fresco")
