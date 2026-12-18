@@ -94,7 +94,7 @@ internal fun ExpandedTaskDetails(
 private fun alertsEnabled(context: Context, alarm: Boolean): Boolean {
     if (!TaskReminderScheduler.notificationsAllowed(context)) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
-    val channel = if (alarm) TaskReminderScheduler.ALARM_CHANNEL else TaskReminderScheduler.REMINDER_CHANNEL
+    val channel = if (alarm) TaskReminderScheduler.alarmChannelId(context.getSystemService(NotificationManager::class.java)) else TaskReminderScheduler.REMINDER_CHANNEL
     return context.getSystemService(NotificationManager::class.java).getNotificationChannel(channel)?.importance !=
         NotificationManager.IMPORTANCE_NONE
 }

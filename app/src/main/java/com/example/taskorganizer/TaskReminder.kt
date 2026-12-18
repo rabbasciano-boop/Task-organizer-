@@ -19,7 +19,26 @@ import kotlinx.coroutines.flow.update
 
 object TaskReminderScheduler {
     internal const val REMINDER_CHANNEL = "task_reminders"
-    internal const val ALARM_CHANNEL = "task_alarm_reminders"
+    private const val OLD_ALARM_CHANNEL = "task_alarm_reminders"
+    private const val ALARM_CHANNEL = "task_alarm_reminders_v2"
+    private val alarmPattern = longArrayOf(0, 500, 250, 500, 250, 700)
+
+    internal fun alarmChannelId(manager: NotificationManager): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return ALARM_CHANNEL
+        if (manager.getNotificationChannel(ALARM_CHANNEL) != null) return ALARM_CHANNEL
+        val old = manager.getNotificationChannel(OLD_ALARM_CHANNEL) ?: return ALARM_CHANNEL
+        // Android freezes channel sounds. Only replace the unchanged original defaults.
+        val unchanged = old.importance == NotificationManager.IMPORTANCE_HIGH &&
+            old.sound == RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) &&
+            old.shouldVibrate() && alarmPattern.contentEquals(old.vibrationPattern) &&
+            !old.canBypassDnd() && !old.shouldShowLights() && old.canShowBadge() &&
+            (Build.VERSION.SDK_INT < 30 || !old.hasUserSetSound()) &&
+            (Build.VERSION.SDK_INT < 29 || !old.hasUserSetImportance())
+        return if (unchanged && runCatching {
+            manager.activeNotifications.none { it.notification.channelId == OLD_ALARM_CHANNEL }
+        }.getOrDefault(false))
+            ALARM_CHANNEL else OLD_ALARM_CHANNEL
+    }
     internal const val SUGGESTIONS_CHANNEL = "organizer_suggestions_v1"
     private const val ACTION_REMINDER = "com.example.taskorganizer.REMINDER"
     private const val EXTRA_TASK_ID = "task_id"
@@ -110,22 +129,27 @@ object TaskReminderScheduler {
         }
     }
 
+    @Synchronized
     fun ensureNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(REMINDER_CHANNEL, context.getString(R.string.notification_reminder_channel), manager.getNotificationChannel(REMINDER_CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_HIGH)
         )
-        val alarmChannel = NotificationChannel(ALARM_CHANNEL, context.getString(R.string.notification_alarm_channel), manager.getNotificationChannel(ALARM_CHANNEL)?.importance ?: NotificationManager.IMPORTANCE_HIGH).apply {
+        val alarmId = alarmChannelId(manager)
+        val alarmChannel = NotificationChannel(alarmId, context.getString(R.string.notification_alarm_channel), manager.getNotificationChannel(alarmId)?.importance ?: NotificationManager.IMPORTANCE_HIGH).apply {
             description = context.getString(R.string.notification_alarm_description)
             enableVibration(true)
-            vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 700)
+            vibrationPattern = alarmPattern
             setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                 AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
             )
         }
         manager.createNotificationChannel(alarmChannel)
+        if (alarmId == ALARM_CHANNEL && manager.getNotificationChannel(OLD_ALARM_CHANNEL) != null) {
+            manager.deleteNotificationChannel(OLD_ALARM_CHANNEL)
+        }
         val suggestionImportance = manager.getNotificationChannel(SUGGESTIONS_CHANNEL)?.importance
             ?: if (manager.getNotificationChannel(REMINDER_CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) {
                 NotificationManager.IMPORTANCE_NONE
@@ -238,7 +262,7 @@ class TaskReminderReceiver : BroadcastReceiver() {
         TaskReminderScheduler.ensureNotificationChannels(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         val isAlarm = TaskReminderScheduler.isAlarm(intent)
-        val channelId = if (isAlarm) TaskReminderScheduler.ALARM_CHANNEL else TaskReminderScheduler.REMINDER_CHANNEL
+        val channelId = if (isAlarm) TaskReminderScheduler.alarmChannelId(manager) else TaskReminderScheduler.REMINDER_CHANNEL
         val openApp = PendingIntent.getActivity(
             context,
             0,
@@ -255,13 +279,13 @@ class TaskReminderReceiver : BroadcastReceiver() {
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(context, channelId) else Notification.Builder(context)
         val notificationDefaults = when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> 0
-            isAlarm -> Notification.DEFAULT_VIBRATE or Notification.DEFAULT_SOUND
+            isAlarm -> Notification.DEFAULT_VIBRATE
             else -> Notification.DEFAULT_SOUND
         }
         if (isAlarm && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             builder
                 .setSound(
-                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
                 )
         }
