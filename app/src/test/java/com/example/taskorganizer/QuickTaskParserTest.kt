@@ -186,4 +186,28 @@ class QuickTaskParserTest {
         val withoutDate = parseQuickTask("Visita alle 9", now)
         org.junit.Assert.assertFalse(withoutDate.isPast(now))
     }
+
+    @Test
+    fun fractionsStayInTheTitleWhileSingleDigitDatesStillParse() {
+        data class Case(val text: String, val title: String, val date: String?)
+        val cases = listOf(
+            Case("Comprare 1/2 litro di latte", "Comprare 1/2 litro di latte", null),
+            Case("Pane 3/4 di kg", "Pane 3/4 di kg", null),
+            Case("Latte 1/2", "Latte 1/2", null),
+            Case("Riso 2/3 di tazza", "Riso 2/3 di tazza", null),
+            Case("Dentista 2/3", "Dentista", "2027-03-02"),
+            Case("Dentista 2/3 alle 15", "Dentista", "2027-03-02"),
+            Case("Visita 1/2/2027", "Visita", "2027-02-01"),
+            Case("Visita 01/02", "Visita", "2027-02-01")
+        )
+        for (case in cases) {
+            val draft = parseQuickTask(case.text, now)
+            assertEquals(case.text, case.title, draft.title)
+            assertEquals(case.text, case.date?.let(LocalDate::parse) ?: now.toLocalDate(), draft.date)
+        }
+        val english = parseQuickTask("Buy 1/2 litre of milk", now, Locale.UK)
+        assertEquals("Buy 1/2 litre of milk", english.title)
+        assertEquals(now.toLocalDate(), english.date)
+        assertEquals(LocalDate.of(2027, 3, 2), parseQuickTask("Dentist 2/3 at 5pm", now, Locale.UK).date)
+    }
 }

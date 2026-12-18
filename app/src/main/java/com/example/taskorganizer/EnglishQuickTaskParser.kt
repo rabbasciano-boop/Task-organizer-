@@ -19,7 +19,7 @@ internal fun parseEnglishQuickTask(text: String, now: LocalDateTime): QuickTaskD
     val today = now.toLocalDate()
     val consumed = mutableListOf<IntRange>()
     var date: LocalDate? = null
-    englishDate.find(text)?.let { match ->
+    findDayMonthDate(englishDate, text)?.let { match ->
         val first = match.groupValues[1].toInt()
         val second = match.groupValues[2].toInt()
         val (day, month) = first to second

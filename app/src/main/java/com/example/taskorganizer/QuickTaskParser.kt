@@ -24,6 +24,22 @@ private val timeOfDayPattern = Regex("(?iu)(?<![\\p{L}\\d])(stasera|stamattina)(
 private val italianExplicitClock = Regex("(?iu)(?<![\\p{L}\\d])(?:alle|ore|h)\\s*\\d")
 private val englishExplicitMarker = Regex("(?iu)(?<![\\p{L}\\d])(?:today|tomorrow|tonight|this\\s+(?:morning|evening)|in\\s+\\d+\\s+days?|at\\s+\\d+)(?![\\p{L}\\d])")
 
+private val quantityAfterFraction = Regex("(?iu)^\\s+(?!(?:alle|ore|h|at|am|pm)\\b)\\p{L}")
+private val commonFractions = setOf("1/2", "1/4", "3/4")
+
+/**
+ * "1/2 litro" and "Latte 1/2" are quantities, not 1 February. Any other single-digit day/month
+ * stays a date, above all when a time follows it ("2/3 alle 15").
+ */
+internal fun findDayMonthDate(pattern: Regex, text: String): MatchResult? =
+    pattern.find(text)?.takeUnless { match ->
+        val day = match.groupValues[1].toInt()
+        val month = match.groupValues[2].toInt()
+        val fraction = match.value.length == 3 && day < month
+        match.groupValues[3].isEmpty() && fraction &&
+            (match.value in commonFractions || quantityAfterFraction.containsMatchIn(text.substring(match.range.last + 1)))
+    }
+
 internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = Locale.ITALIAN): QuickTaskDraft {
     if (locale.language == "en" && (englishExplicitMarker.containsMatchIn(text) || listOf(namedDatePattern, relativePattern, offsetPattern, weekdayPattern, dayPattern, timeOfDayPattern, italianExplicitClock).none { it.containsMatchIn(text) })) {
         return parseEnglishQuickTask(text, now)
@@ -32,7 +48,7 @@ internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = L
     val consumed = mutableListOf<IntRange>()
     var date: LocalDate? = null
 
-    datePattern.find(text)?.let { match ->
+    findDayMonthDate(datePattern, text)?.let { match ->
         val day = match.groupValues[1].toInt()
         val month = match.groupValues[2].toInt()
         val yearText = match.groupValues[3]
