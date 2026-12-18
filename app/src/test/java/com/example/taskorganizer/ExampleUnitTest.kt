@@ -297,6 +297,27 @@ class RecurrenceTimingTest {
     }
 
     @Test
+    fun aRepeatedWantedStateDoesNotUndoTheFirstTap() {
+        val task = OrganizerTask(id = "rent", title = "Affitto", date = "2026-11-01", recurrence = "monthly")
+        val today = LocalDate.of(2026, 11, 1)
+
+        val completed = RecurrenceTiming.setCompleted(TaskArchive(tasks = listOf(task)), task.id, completed = true, today = today)
+        assertTrue(completed.tasks.single { it.id == task.id }.completed)
+        assertTrue(RecurrenceTiming.setCompleted(completed, task.id, completed = true, today = today) === completed)
+
+        val reopened = RecurrenceTiming.setCompleted(completed, task.id, completed = false, today = today)
+        assertTrue(!reopened.tasks.single { it.id == task.id }.completed)
+    }
+
+    @Test
+    fun anUnknownTaskOrAnUnchangedStateLeavesTheArchiveUntouched() {
+        val archive = TaskArchive(tasks = listOf(OrganizerTask(id = "done", title = "Fatto", date = "2026-11-01", completed = true)))
+
+        assertTrue(RecurrenceTiming.setCompleted(archive, "done", completed = true) === archive)
+        assertTrue(RecurrenceTiming.setCompleted(archive, "missing", completed = true) === archive)
+    }
+
+    @Test
     fun reopeningTheNextDayStillRemovesTheOccurrenceCreatedEarlier() {
         val original = OrganizerTask(id = "daily", title = "Acqua", date = "2026-11-01", recurrence = "daily")
         val completed = RecurrenceTiming.toggleTask(TaskArchive(tasks = listOf(original)), original.id, LocalDate.of(2026, 11, 1))
