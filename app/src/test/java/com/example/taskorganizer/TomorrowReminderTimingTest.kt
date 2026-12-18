@@ -41,6 +41,20 @@ class TomorrowReminderTimingTest {
         assertEquals(listOf(millis("2026-12-14T15:00")), TomorrowReminderTiming.regularTriggers(startAt, null, 1440, 0))
     }
 
+    @Test fun nearestReminderFirstSoAnAlarmLimitDropsTheFarthestOnes() {
+        fun task(title: String, date: String, time: String?, advance: Int = 15) =
+            OrganizerTask(title = title, date = date, time = time, reminderMinutesBefore = advance)
+        val later = task("Dopo", "2026-12-20", "10:00")
+        val sooner = task("Prima", "2026-12-19", "08:00")
+        val dayBefore = task("La vigilia", "2026-12-19", "09:00", TomorrowReminderTiming.DAY_BEFORE_MINUTES)
+        val withoutTime = task("Senza ora", "2026-12-01", null)
+        val sameMoment = task("Stesso momento", "2026-12-20", "10:00")
+
+        val ordered = TomorrowReminderTiming.byFirstReminder(listOf(later, withoutTime, dayBefore, sameMoment, sooner), zone)
+
+        assertEquals(listOf("La vigilia", "Prima", "Dopo", "Stesso momento", "Senza ora"), ordered.map { it.title })
+    }
+
     @Test fun changingTheAppointmentOrReminderClearsTheDeferredTime() {
         assertEquals("10:00", TomorrowReminderTiming.retainDeferredTime(task, task.copy(title = "Visita")))
         assertNull(TomorrowReminderTiming.retainDeferredTime(task, task.copy(time = "16:00")))

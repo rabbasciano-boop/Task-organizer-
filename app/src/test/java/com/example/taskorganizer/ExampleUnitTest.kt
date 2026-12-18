@@ -132,6 +132,33 @@ class ReminderTimingTest {
         assertFalse(ReminderTiming.wouldMissAllFutureReminders(now - 1, 15, 0, now))
         assertFalse(ReminderTiming.wouldMissAllFutureReminders(now + 16 * 60_000L, 15, 0, now))
     }
+
+    @Test
+    fun aRefusedAlarmStopsTheRegistrationAndKeepsTheNearestReminders() {
+        val now = 1_000L
+        val triggers = listOf(now - 1L, now + 10L, now + 20L, now + 30L)
+        val registered = mutableListOf<Long>()
+        val complete = ReminderTiming.registerNearestFirst(triggers, now) { _, triggerAt ->
+            registered += triggerAt
+            triggerAt != now + 20L
+        }
+
+        assertFalse(complete)
+        assertEquals(listOf(now + 10L, now + 20L), registered)
+    }
+
+    @Test
+    fun pastRemindersAreSkippedAndTheFutureOnesAreTriedInOrder() {
+        val now = 1_000L
+        val registered = mutableListOf<Int>()
+        val tried = mutableListOf<Int>()
+
+        assertTrue(ReminderTiming.registerNearestFirst(listOf(now - 1L, now, now + 1L, now + 2L), now) { index, _ -> registered += index; true })
+        assertTrue(ReminderTiming.registerNearestFirst(listOf(now - 1L, now, now + 1L), now) { index, _ -> tried += index; true })
+        assertEquals(listOf(2, 3), registered)
+        assertEquals(listOf(2), tried)
+        assertTrue(ReminderTiming.registerNearestFirst(emptyList(), now) { _, _ -> false })
+    }
     @Test
     fun staleOrMissingProfileTokensCannotAccessAnotherProfile() {
         assertTrue(LocalProfiles.mayAccess("account_a", "account_a", switching = false))

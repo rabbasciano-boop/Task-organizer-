@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import com.example.taskorganizer.ui.theme.OrganizerTheme
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -338,7 +339,7 @@ internal fun TaskOrganizerApp(
             if (actual == null) {
                 onFinished(QuickTaskSaveResult.FAILED)
             } else {
-                val reminderScheduled = withContext(Dispatchers.IO) { runCatching { TaskReminderScheduler.schedule(context, actual, profileId) }.isSuccess }
+                val reminderScheduled = withContext(Dispatchers.IO) { runCatching { TaskReminderScheduler.schedule(context, actual, profileId) }.getOrDefault(false) }
                 onFinished(if (reminderScheduled) QuickTaskSaveResult.SAVED else QuickTaskSaveResult.SAVED_WITHOUT_REMINDER)
             }
         }
@@ -380,10 +381,9 @@ internal fun TaskOrganizerApp(
                     val new = changes.after[id]
                     // A category change must not reset an already snoozed notification.
                     if (old?.completed == new?.completed && old?.deletedAt == new?.deletedAt) return@forEach
-                    runCatching {
-                        if (new == null) TaskReminderScheduler.cancel(context, id, profileId)
-                        else TaskReminderScheduler.schedule(context, new, profileId)
-                    }.onFailure { ok = false }
+                    // Scheduling also cancels the previous alarms of the task.
+                    val remindersSet = runCatching { new == null || TaskReminderScheduler.schedule(context, new, profileId) }.getOrDefault(false)
+                    if (!remindersSet) ok = false
                 }
                 ok
             }
@@ -423,7 +423,7 @@ internal fun TaskOrganizerApp(
                 onFinished(null, if (alreadyCopied) TaskPostponementResult.ALREADY_COPIED else TaskPostponementResult.FAILED)
             } else {
                 val scheduled = withContext(Dispatchers.IO) {
-                    runCatching { TaskReminderScheduler.schedule(context, postponement.postponedCopy, profileId) }.isSuccess
+                    runCatching { TaskReminderScheduler.schedule(context, postponement.postponedCopy, profileId) }.getOrDefault(false)
                 }
                 onFinished(postponement, if (scheduled) TaskPostponementResult.SUCCESS else TaskPostponementResult.REMINDER_ERROR)
             }
@@ -626,7 +626,7 @@ internal fun TaskOrganizerApp(
                                 write = { store.replaceArchiveWithSafetyCopy(importedArchive) },
                                 refresh = {
                                     previousTasks.forEach { TaskReminderScheduler.cancel(context, it, profileId) }
-                                    importedArchive.tasks.forEach { TaskReminderScheduler.schedule(context, it, profileId) }
+                                    TomorrowReminderTiming.byFirstReminder(importedArchive.tasks, ZoneId.systemDefault()).forEach { TaskReminderScheduler.schedule(context, it, profileId) }
                                     runCatching { WorkTimerAutoStopScheduler.synchronize(context, profileId) }
                                     TaskWidgetUpdater.updateAll(context)
                                 }

@@ -36,6 +36,13 @@ internal object TomorrowReminderTiming {
     fun regularTriggers(startAt: Long, deferredAt: Long?, advance: Int, repeat: Int): List<Long> =
         ReminderTiming.plannedTriggerTimes(startAt, advance, repeat).filter { deferredAt == null || it > deferredAt }
 
+    /** Tasks whose reminder rings soonest come first, so an Android alarm limit leaves out the farthest reminders. */
+    fun byFirstReminder(tasks: List<OrganizerTask>, zone: ZoneId): List<OrganizerTask> =
+        tasks.sortedBy { task ->
+            val start = taskStart(task)?.atZone(zone)?.toInstant()?.toEpochMilli()
+            start?.let { ReminderTiming.plannedTriggerTimes(it, task.reminderMinutesBefore, task.reminderRepeatMinutes).first() } ?: Long.MAX_VALUE
+        }
+
     fun retainDeferredTime(previous: OrganizerTask, updated: OrganizerTask): String? =
         previous.reminderDeferredTime.takeIf {
             !updated.completed && updated.reminderEnabled &&
