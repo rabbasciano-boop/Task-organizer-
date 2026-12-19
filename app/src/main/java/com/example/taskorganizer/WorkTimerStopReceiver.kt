@@ -6,11 +6,25 @@ import android.content.Intent
 import android.app.KeyguardManager
 import android.os.SystemClock
 import android.util.Log
+import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 
 internal const val WORK_TIMER_STOP_ACTION = "com.example.taskorganizer.STOP_WORK_TIMER"
 internal const val WORK_TIMER_STOP_PROFILE = "stop_work_timer_profile"
 internal const val WORK_TIMER_STOP_START = "stop_work_timer_start"
+
+/** What the stop button on the timer screen records. */
+internal fun timerEntriesOnStop(startedAt: Long, timer: WorkTimerAutoStop?, wallNow: Long, elapsedNow: Long, bootCount: Int?, zone: ZoneId, breakMinutes: Int, notes: String): List<WorkLogEntry> {
+    if (timer == null) {
+        // shortcut: timers started before auto-stop existed still use wall-clock time, because
+        // the elapsed-time path caps a session at 8 hours and would cut theirs.
+        val start = LocalDateTime.ofInstant(Instant.ofEpochMilli(startedAt), zone)
+        return timerWorkEntries(start, LocalDateTime.ofInstant(Instant.ofEpochMilli(wallNow), zone), breakMinutes, notes)
+    }
+    val elapsed = liveTimerElapsed(startedAt, timer, wallNow, elapsedNow, bootCount)
+    return timerWorkEntriesForElapsed(startedAt, elapsed, timer.copy(breakMinutes = breakMinutes, notes = notes), zone, autoStopped = elapsed >= WORK_TIMER_LIMIT_MILLIS)
+}
 
 /** Returns null for an old action or when less than a minute has elapsed. */
 internal fun stopWorkTimerFromNotification(archive: TaskArchive, expectedStart: Long, wallNow: Long, elapsedNow: Long, bootCount: Int?, zone: ZoneId): TaskArchive? {
@@ -18,7 +32,7 @@ internal fun stopWorkTimerFromNotification(archive: TaskArchive, expectedStart: 
     val timer = archive.activeWorkTimerAutoStop ?: return null
     val elapsed = liveTimerElapsed(expectedStart, timer, wallNow, elapsedNow, bootCount)
     if (elapsed < 60_000L) return null
-    val entries = timerWorkEntriesForElapsed(expectedStart, elapsed, timer, zone, autoStopped = elapsed >= WORK_TIMER_LIMIT_MILLIS)
+    val entries = timerEntriesOnStop(expectedStart, timer, wallNow, elapsedNow, bootCount, zone, timer.breakMinutes, timer.notes)
     if (entries.isEmpty()) return null
     val existingIds = archive.workLogEntries.mapTo(mutableSetOf()) { it.id }
     return archive.copy(workLogEntries = archive.workLogEntries + entries.filterNot { it.id in existingIds }, activeWorkTimerStartedAt = null, activeWorkTimerAutoStop = null)
@@ -28,6 +42,7 @@ class WorkTimerStopReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != WORK_TIMER_STOP_ACTION) return
         if (context.getSystemService(KeyguardManager::class.java).isDeviceLocked) return
+        if (AppSecurity(context).hasPin()) return
         val profile = intent.getStringExtra(WORK_TIMER_STOP_PROFILE).orEmpty()
         val startedAt = intent.getLongExtra(WORK_TIMER_STOP_START, 0L)
         if (startedAt <= 0L || !LocalProfiles.mayAccess(profile, LocalProfiles.currentId(), LocalProfiles.isSwitching())) return

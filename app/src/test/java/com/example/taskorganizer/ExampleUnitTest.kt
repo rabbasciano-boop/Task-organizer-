@@ -132,6 +132,33 @@ class ReminderTimingTest {
         assertFalse(ReminderTiming.wouldMissAllFutureReminders(now - 1, 15, 0, now))
         assertFalse(ReminderTiming.wouldMissAllFutureReminders(now + 16 * 60_000L, 15, 0, now))
     }
+
+    @Test
+    fun aRefusedAlarmStopsTheRegistrationAndKeepsTheNearestReminders() {
+        val now = 1_000L
+        val triggers = listOf(now - 1L, now + 10L, now + 20L, now + 30L)
+        val registered = mutableListOf<Long>()
+        val complete = ReminderTiming.registerNearestFirst(triggers, now) { _, triggerAt ->
+            registered += triggerAt
+            triggerAt != now + 20L
+        }
+
+        assertFalse(complete)
+        assertEquals(listOf(now + 10L, now + 20L), registered)
+    }
+
+    @Test
+    fun pastRemindersAreSkippedAndTheFutureOnesAreTriedInOrder() {
+        val now = 1_000L
+        val registered = mutableListOf<Int>()
+        val tried = mutableListOf<Int>()
+
+        assertTrue(ReminderTiming.registerNearestFirst(listOf(now - 1L, now, now + 1L, now + 2L), now) { index, _ -> registered += index; true })
+        assertTrue(ReminderTiming.registerNearestFirst(listOf(now - 1L, now, now + 1L), now) { index, _ -> tried += index; true })
+        assertEquals(listOf(2, 3), registered)
+        assertEquals(listOf(2), tried)
+        assertTrue(ReminderTiming.registerNearestFirst(emptyList(), now) { _, _ -> false })
+    }
     @Test
     fun staleOrMissingProfileTokensCannotAccessAnotherProfile() {
         assertTrue(LocalProfiles.mayAccess("account_a", "account_a", switching = false))
@@ -267,6 +294,27 @@ class RecurrenceTimingTest {
         assertEquals(2, completedAgain.tasks.size)
         assertEquals(1, completedAgain.tasks.count { it.date == "2026-12-01" })
         assertTrue(!completedAgain.tasks.single { it.date == "2026-12-01" }.completed)
+    }
+
+    @Test
+    fun aRepeatedWantedStateDoesNotUndoTheFirstTap() {
+        val task = OrganizerTask(id = "rent", title = "Affitto", date = "2026-11-01", recurrence = "monthly")
+        val today = LocalDate.of(2026, 11, 1)
+
+        val completed = RecurrenceTiming.setCompleted(TaskArchive(tasks = listOf(task)), task.id, completed = true, today = today)
+        assertTrue(completed.tasks.single { it.id == task.id }.completed)
+        assertTrue(RecurrenceTiming.setCompleted(completed, task.id, completed = true, today = today) === completed)
+
+        val reopened = RecurrenceTiming.setCompleted(completed, task.id, completed = false, today = today)
+        assertTrue(!reopened.tasks.single { it.id == task.id }.completed)
+    }
+
+    @Test
+    fun anUnknownTaskOrAnUnchangedStateLeavesTheArchiveUntouched() {
+        val archive = TaskArchive(tasks = listOf(OrganizerTask(id = "done", title = "Fatto", date = "2026-11-01", completed = true)))
+
+        assertTrue(RecurrenceTiming.setCompleted(archive, "done", completed = true) === archive)
+        assertTrue(RecurrenceTiming.setCompleted(archive, "missing", completed = true) === archive)
     }
 
     @Test

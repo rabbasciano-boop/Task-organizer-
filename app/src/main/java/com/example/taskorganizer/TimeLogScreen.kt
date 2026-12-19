@@ -262,14 +262,10 @@ internal fun TimeLogScreen(
                     onStartTimer = { breakMinutes, notes -> savedTimerEntryId = null; onStartTimer(breakMinutes, notes) },
                     onTimerDraftChanged = onTimerDraftChanged,
                     onStopTimer = { startedAt, breakMinutes, notes ->
-                        val start = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(startedAt), java.time.ZoneId.systemDefault())
-                        val now = LocalDateTime.now()
-                        val timer = activeTimerAutoStop
-                        val elapsed = android.os.SystemClock.elapsedRealtime()
-                        val boot = WorkTimerAutoStopScheduler.currentBootCount(activity)
-                        val recorded = if (timer != null && workTimerRemaining(timer, System.currentTimeMillis(), elapsed, boot) == 0L) {
-                            autoStoppedWorkEntries(startedAt, timer.copy(breakMinutes = breakMinutes, notes = notes), java.time.ZoneId.systemDefault())
-                        } else timerWorkEntries(start, now, breakMinutes, notes)
+                        val recorded = timerEntriesOnStop(
+                            startedAt, activeTimerAutoStop, System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime(),
+                            WorkTimerAutoStopScheduler.currentBootCount(activity), java.time.ZoneId.systemDefault(), breakMinutes, notes
+                        )
                         if (recorded.isEmpty()) timerStopError = activity.getString(R.string.timer_stop_too_short)
                         else saveStoppedTimer(startedAt, recorded)
                     },

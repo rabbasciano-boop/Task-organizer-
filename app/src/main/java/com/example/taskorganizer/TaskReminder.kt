@@ -11,6 +11,7 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.util.Log
 import androidx.core.content.ContextCompat
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,12 +61,15 @@ object TaskReminderScheduler {
     private val pendingSnoozes = MutableStateFlow<Map<Pair<String, String>, Long>>(emptyMap())
     internal val snoozes = pendingSnoozes.asStateFlow()
 
-    /** Schedules the requested reminders and always keeps the final, most useful alert. */
-    fun schedule(context: Context, task: OrganizerTask, profileId: String = LocalProfiles.currentId()) {
+    /**
+     * Schedules the requested reminders and always keeps the final, most useful alert.
+     * Returns false when Android refused some of them, for example at its limit of 500 alarms per app.
+     */
+    fun schedule(context: Context, task: OrganizerTask, profileId: String = LocalProfiles.currentId()): Boolean {
         cancel(context, task.id, profileId)
-        if (LocalProfiles.currentId() != profileId) return
-        if (task.deletedAt > 0L || !task.reminderEnabled || task.completed || task.time == null) return
-        val taskMoment = TomorrowReminderTiming.taskStart(task) ?: return
+        if (LocalProfiles.currentId() != profileId) return true
+        if (task.deletedAt > 0L || !task.reminderEnabled || task.completed || task.time == null) return true
+        val taskMoment = TomorrowReminderTiming.taskStart(task) ?: return true
         val zone = ZoneId.systemDefault()
         val taskStartAt = taskMoment.atZone(zone).toInstant().toEpochMilli()
         val deferredAt = TomorrowReminderTiming.savedTriggerAt(task, taskMoment, zone)
@@ -73,24 +77,28 @@ object TaskReminderScheduler {
         val alarmManager = context.getSystemService(AlarmManager::class.java)
         val now = System.currentTimeMillis()
         val exactAllowed = canUseExactAlarms(alarmManager)
-        triggerTimes.forEachIndexed { index, triggerAt ->
-            if (triggerAt > now) {
-                val pendingIntent = reminderIntent(context, task, index, taskStartAt, profileId)
-                // Keep the final user-selected reminder precise when Android allows it;
-                // intermediate repetitions remain inexact to limit battery use.
-                val useExactAlarm = ReminderTiming.useExactForReminder(index, triggerTimes.lastIndex, exactAllowed)
-                if (useExactAlarm) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-                } else {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-                }
-            }
+        val regularRegistered = ReminderTiming.registerNearestFirst(triggerTimes, now) { index, triggerAt ->
+            // Keep the final user-selected reminder precise when Android allows it;
+            // intermediate repetitions remain inexact to limit battery use.
+            val useExactAlarm = ReminderTiming.useExactForReminder(index, triggerTimes.lastIndex, exactAllowed)
+            registerAlarm(alarmManager, useExactAlarm, triggerAt, reminderIntent(context, task, index, taskStartAt, profileId))
         }
-        if (deferredAt != null && deferredAt > now) {
-            val pending = reminderIntent(context, task, DEFERRED_INDEX, taskStartAt, profileId, deferredAt = deferredAt)
-            if (exactAllowed) alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, deferredAt, pending)
-            else alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, deferredAt, pending)
-        }
+        val deferredRegistered = deferredAt == null || deferredAt <= now ||
+            registerAlarm(alarmManager, exactAllowed, deferredAt, reminderIntent(context, task, DEFERRED_INDEX, taskStartAt, profileId, deferredAt = deferredAt))
+        return regularRegistered && deferredRegistered
+    }
+
+    /**
+     * Android refuses an alarm once the app already holds 500 of them, and an exact alarm without
+     * the permission. There is nothing to retry here, so the caller is told instead of the app crashing.
+     */
+    private fun registerAlarm(alarms: AlarmManager, exact: Boolean, triggerAt: Long, pending: PendingIntent): Boolean = try {
+        if (exact) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        true
+    } catch (error: RuntimeException) {
+        Log.w("TaskReminder", "Reminder refused by the system", error)
+        false
     }
 
     /** Cancels only PendingIntents that already exist. */
@@ -124,7 +132,8 @@ object TaskReminderScheduler {
         val profileId = LocalProfiles.currentId()
         val tasks = EncryptedTaskStore(context, profileId = profileId).load().tasks
         try {
-            tasks.forEach { schedule(context, it, profileId) }
+            // Nearest first: when Android's alarm limit is reached, the farthest reminders are the ones left out.
+            TomorrowReminderTiming.byFirstReminder(tasks, ZoneId.systemDefault()).forEach { schedule(context, it, profileId) }
             BackupReminder.schedule(context, profileId)
         } finally {
             WorkTimerAutoStopScheduler.synchronize(context, profileId)
@@ -236,38 +245,43 @@ object TaskReminderScheduler {
 class TaskReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val index = TaskReminderScheduler.reminderIndex(intent)
-        if (index == TaskReminderScheduler.SNOOZE_INDEX || index == TaskReminderScheduler.DEFERRED_INDEX) {
-            val pendingResult = goAsync()
-            Thread {
-                try {
-                    if (!TaskReminderScheduler.isForCurrentProfile(intent)) return@Thread
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                if (!TaskReminderScheduler.isForCurrentProfile(intent)) return@Thread
+                val current = try {
                     val store = EncryptedTaskStore(context.applicationContext, profileId = TaskReminderScheduler.profileId(intent))
-                    val current = if (store.hasArchive()) store.load().tasks.firstOrNull { it.id == TaskReminderScheduler.taskId(intent) } else null
-                    if (current == null || current.completed || current.deletedAt != 0L || !current.reminderEnabled || current.time == null) return@Thread
-                    if (index == TaskReminderScheduler.DEFERRED_INDEX) {
-                        val start = TomorrowReminderTiming.taskStart(current) ?: return@Thread
-                        val zone = ZoneId.systemDefault()
-                        val saved = TomorrowReminderTiming.savedTriggerAt(current, start, zone) ?: return@Thread
-                        val key = TaskReminderScheduler.localTrigger(intent)
-                        if (key == null) {
-                            if (saved != TaskReminderScheduler.deferredAt(intent)) return@Thread
-                        } else if (key != TomorrowReminderTiming.localKey(current)) return@Thread
-                        if (saved > System.currentTimeMillis()) {
-                            TaskReminderScheduler.schedule(context, current, TaskReminderScheduler.profileId(intent))
-                            return@Thread
-                        }
-                        TaskReminderScheduler.refreshStart(intent, start.atZone(zone).toInstant().toEpochMilli())
-                    }
-                    show(context, intent)
+                    if (store.hasArchive()) store.load().tasks.firstOrNull { it.id == TaskReminderScheduler.taskId(intent) } else null
                 } catch (error: Exception) {
-                    android.util.Log.e("TaskReminder", "Could not verify postponed reminder", error)
-                } finally {
-                    pendingResult.finish()
+                    if (index == TaskReminderScheduler.SNOOZE_INDEX || index == TaskReminderScheduler.DEFERRED_INDEX) throw error
+                    // An unreadable archive must not silence the reminders the person chose.
+                    android.util.Log.e("TaskReminder", "Could not verify reminder", error)
+                    show(context, intent)
+                    return@Thread
                 }
-            }.start()
-            return
-        }
-        show(context, intent)
+                // Alarms can outlive their task, for example after starting over from an unreadable archive.
+                if (current == null || current.completed || current.deletedAt != 0L || !current.reminderEnabled || current.time == null) return@Thread
+                if (index == TaskReminderScheduler.DEFERRED_INDEX) {
+                    val start = TomorrowReminderTiming.taskStart(current) ?: return@Thread
+                    val zone = ZoneId.systemDefault()
+                    val saved = TomorrowReminderTiming.savedTriggerAt(current, start, zone) ?: return@Thread
+                    val key = TaskReminderScheduler.localTrigger(intent)
+                    if (key == null) {
+                        if (saved != TaskReminderScheduler.deferredAt(intent)) return@Thread
+                    } else if (key != TomorrowReminderTiming.localKey(current)) return@Thread
+                    if (saved > System.currentTimeMillis()) {
+                        TaskReminderScheduler.schedule(context, current, TaskReminderScheduler.profileId(intent))
+                        return@Thread
+                    }
+                    TaskReminderScheduler.refreshStart(intent, start.atZone(zone).toInstant().toEpochMilli())
+                }
+                show(context, intent)
+            } catch (error: Exception) {
+                android.util.Log.e("TaskReminder", "Could not deliver reminder", error)
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
     }
 
     private fun show(context: Context, intent: Intent) {

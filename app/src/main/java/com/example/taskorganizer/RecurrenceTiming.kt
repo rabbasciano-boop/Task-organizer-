@@ -6,8 +6,15 @@ import java.time.YearMonth
 /** Shared recurrence logic used by both the app screens and the Home-screen widgets. */
 internal object RecurrenceTiming {
     fun toggleTask(archive: TaskArchive, taskId: String, today: LocalDate = LocalDate.now()): TaskArchive {
+        val completed = archive.tasks.firstOrNull { it.id == taskId }?.completed ?: return archive
+        return setCompleted(archive, taskId, !completed, today)
+    }
+
+    /** Applies the state the widget asked for, so a repeated quick tap does not undo the first one. */
+    fun setCompleted(archive: TaskArchive, taskId: String, completed: Boolean, today: LocalDate = LocalDate.now()): TaskArchive {
         val task = archive.tasks.firstOrNull { it.id == taskId } ?: return archive
-        return updateTask(archive, task.copy(completed = !task.completed), today)
+        if (task.completed == completed) return archive
+        return updateTask(archive, task.copy(completed = completed), today)
     }
 
     fun updateTask(archive: TaskArchive, requestedTask: OrganizerTask, today: LocalDate = LocalDate.now()): TaskArchive {

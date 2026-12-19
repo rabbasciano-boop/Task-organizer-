@@ -164,7 +164,15 @@ sealed interface TaskArchiveLoadResult {
     data class Unreadable(val error: Exception) : TaskArchiveLoadResult
 }
 
-data class ArchiveRestoreOutcome(val safetyCopyCreated: Boolean)
+/** [refreshFailed]: the archive was replaced, but reminders or widgets could not be refreshed afterwards. */
+data class ArchiveRestoreOutcome(val refreshFailed: Boolean = false)
+
+/**
+ * A restore is only the archive write: once that has succeeded the previous data are already
+ * replaced, so a failure in the steps that follow is reported apart instead of as "nothing changed".
+ */
+internal fun restoreArchive(write: () -> Unit, refresh: () -> Unit): Result<ArchiveRestoreOutcome> =
+    runCatching { write() }.map { ArchiveRestoreOutcome(refreshFailed = runCatching { refresh() }.isFailure) }
 
 internal data class ArchiveSnapshot(val archive: TaskArchive, val revision: Long, val identity: String)
 
@@ -292,18 +300,14 @@ class EncryptedTaskStore(context: Context, keyAlias: String = KEY_ALIAS, profile
         decodePasswordProtectedBackup(data, password).also(::replaceArchive)
 
     /**
-     * Keeps one encrypted, app-private copy of the current archive before a restore replaces it.
+     * Keeps one encrypted, app-private safety copy of the current archive before a restore replaces it.
+     * The copy is only a safeguard for support: the app offers no way back to it, so nothing may
+     * promise the person that the previous data can be recovered.
      * If the safety copy cannot be written, the restore is stopped and no existing data is touched.
      */
-    fun replaceArchiveWithSafetyCopy(archive: TaskArchive): ArchiveRestoreOutcome = synchronized(archiveLock) {
-        val safetyCopyCreated = if (dataFile.exists()) {
-            copyCurrentArchiveForRestoreUnlocked()
-            true
-        } else {
-            false
-        }
+    fun replaceArchiveWithSafetyCopy(archive: TaskArchive) = synchronized(archiveLock) {
+        if (dataFile.exists()) copyCurrentArchiveForRestoreUnlocked()
         saveUnlocked(archive)
-        ArchiveRestoreOutcome(safetyCopyCreated)
     }
 
     /** Used by the already verified portable-backup import API. UI restores use the safety-copy variant. */

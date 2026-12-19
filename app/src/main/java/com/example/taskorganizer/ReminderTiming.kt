@@ -40,6 +40,17 @@ internal object ReminderTiming {
         else allTriggers.take(MAX_SCHEDULED_REMINDERS - 1) + startAt
     }
 
+    /**
+     * Registers the future reminders from the nearest one and stops at the first alarm Android
+     * refuses, so the ones already registered are the closest.
+     */
+    internal fun registerNearestFirst(triggerTimes: List<Long>, now: Long, register: (index: Int, triggerAt: Long) -> Boolean): Boolean {
+        triggerTimes.forEachIndexed { index, triggerAt ->
+            if (triggerAt > now && !register(index, triggerAt)) return false
+        }
+        return true
+    }
+
     fun remainingLabel(startAt: Long, now: Long, text: ReminderText): String {
         val remaining = max(0L, startAt - now)
         if (remaining < MINUTE_MILLIS) return text.now()

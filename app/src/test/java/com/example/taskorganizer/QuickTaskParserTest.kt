@@ -186,4 +186,53 @@ class QuickTaskParserTest {
         val withoutDate = parseQuickTask("Visita alle 9", now)
         org.junit.Assert.assertFalse(withoutDate.isPast(now))
     }
+
+    @Test
+    fun commonFractionFollowedByATimeIsADate() {
+        val cases = listOf(
+            "Dentista 1/2 alle 15" to "2027-02-01",
+            "Visita 3/4 alle ore 10" to "2027-04-03",
+            "Riunione 1/4 h 9" to "2027-04-01"
+        )
+        for ((text, date) in cases) assertEquals(text, LocalDate.parse(date), parseQuickTask(text, now).date)
+        assertEquals(LocalDate.of(2027, 2, 1), parseQuickTask("Dentist 1/2 at 5pm", now, Locale.UK).date)
+        // Half an hour, not 1 February: the marker has no number after it.
+        assertEquals(now.toLocalDate(), parseQuickTask("Correre 1/2 h", now).date)
+        assertEquals(now.toLocalDate(), parseQuickTask("Studiare 1/2 ore", now).date)
+    }
+
+    @Test
+    fun fractionsStayInTheTitleWhileSingleDigitDatesStillParse() {
+        data class Case(val text: String, val title: String, val date: String?)
+        val cases = listOf(
+            Case("Comprare 1/2 litro di latte", "Comprare 1/2 litro di latte", null),
+            Case("Pane 3/4 di kg", "Pane 3/4 di kg", null),
+            Case("Latte 1/2", "Latte 1/2", null),
+            Case("Comprare 1/2 litro di latte il 3/5", "Comprare 1/2 litro di latte il", "2027-05-03"),
+            Case("Riso 2/3 di tazza", "Riso 2/3 di tazza", null),
+            Case("Dentista 2/3", "Dentista", "2027-03-02"),
+            Case("Dentista 2/3 alle 15", "Dentista", "2027-03-02"),
+            Case("Visita 1/2/2027", "Visita", "2027-02-01"),
+            Case("Visita 01/02", "Visita", "2027-02-01")
+        )
+        for (case in cases) {
+            val draft = parseQuickTask(case.text, now)
+            assertEquals(case.text, case.title, draft.title)
+            assertEquals(case.text, case.date?.let(LocalDate::parse) ?: now.toLocalDate(), draft.date)
+        }
+        val english = parseQuickTask("Buy 1/2 litre of milk", now, Locale.UK)
+        assertEquals("Buy 1/2 litre of milk", english.title)
+        assertEquals(now.toLocalDate(), english.date)
+        assertEquals(LocalDate.of(2027, 5, 3), parseQuickTask("Buy 1/2 litre of milk 3/5", now, Locale.UK).date)
+        assertEquals(LocalDate.of(2027, 3, 2), parseQuickTask("Dentist 2/3 at 5pm", now, Locale.UK).date)
+    }
+
+    @Test
+    fun englishShortDaysThatAreAlsoWordsStayInTheTitle() {
+        for (text in listOf("Buy sun cream", "Fix the sat nav", "Plan who to wed")) {
+            val draft = parseQuickTask(text, now, Locale.UK)
+            assertEquals(text, draft.title)
+            assertEquals(text, now.toLocalDate(), draft.date)
+        }
+    }
 }

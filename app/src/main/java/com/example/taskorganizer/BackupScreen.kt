@@ -236,7 +236,7 @@ internal fun BackupScreen(
                     message = resources.getString(
                         when {
                             applied.isFailure -> R.string.backup_restore_error
-                            applied.getOrThrow().safetyCopyCreated -> R.string.backup_restored_safety_copy
+                            applied.getOrThrow().refreshFailed -> R.string.backup_restored_refresh_error
                             else -> R.string.backup_restored_success
                         }
                     )

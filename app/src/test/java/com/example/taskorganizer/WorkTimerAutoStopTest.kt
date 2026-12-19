@@ -82,4 +82,19 @@ class WorkTimerAutoStopTest {
         assertNull(applyWorkTimerDraft(saved, start + 1, 0, "Altro"))
         assertNull(stopWorkTimerIfDue(TaskArchive(activeWorkTimerStartedAt = start), start, start + WORK_TIMER_LIMIT_MILLIS, 0, null, ZoneId.of("UTC")))
     }
+
+    @Test fun stoppingFromTheAppCountsRealHoursAcrossAClockChange() {
+        val zone = ZoneId.of("Europe/Rome")
+        // Spring forward and fall back: 22:00 to 05:00 on the wall is six and eight real hours.
+        for ((from, to, expected) in listOf(
+            Triple("2027-03-27T22:00:00", "2027-03-28T05:00:00", 360),
+            Triple("2027-10-30T22:00:00", "2027-10-31T04:00:00", 420)
+        )) {
+            val start = LocalDateTime.parse(from).atZone(zone).toInstant().toEpochMilli()
+            val now = LocalDateTime.parse(to).atZone(zone).toInstant().toEpochMilli()
+            val timer = WorkTimerAutoStop(start + WORK_TIMER_LIMIT_MILLIS)
+            val entries = timerEntriesOnStop(start, timer, now, 0L, null, zone, 0, "")
+            assertEquals(from, expected, entries.sumOf { workMinutes(it) })
+        }
+    }
 }

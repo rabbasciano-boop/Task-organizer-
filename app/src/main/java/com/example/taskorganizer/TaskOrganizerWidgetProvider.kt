@@ -116,12 +116,14 @@ abstract class TaskOrganizerWidgetProvider : AppWidgetProvider() {
                     return@Thread
                 }
                 val store = EncryptedTaskStore(appContext, profileId = expectedProfile)
-                val savedArchive = store.update { archive ->
-                    RecurrenceTiming.toggleTask(archive, taskId)
+                val savedArchive = store.updateIf { archive ->
+                    RecurrenceTiming.setCompleted(archive, taskId, intent.getBooleanExtra(EXTRA_COMPLETED, false)).takeIf { it !== archive }
                 }
-                RecurrenceTiming.reminderTasks(savedArchive, taskId).forEach { changed ->
-                    if (changed.completed) TaskReminderScheduler.cancel(appContext, changed, expectedProfile)
-                    else TaskReminderScheduler.schedule(appContext, changed, expectedProfile)
+                if (savedArchive != null) {
+                    RecurrenceTiming.reminderTasks(savedArchive, taskId).forEach { changed ->
+                        if (changed.completed) TaskReminderScheduler.cancel(appContext, changed, expectedProfile)
+                        else TaskReminderScheduler.schedule(appContext, changed, expectedProfile)
+                    }
                 }
                 TaskWidgetUpdater.updateAll(appContext)
             } catch (_: Exception) {
@@ -149,6 +151,7 @@ abstract class TaskOrganizerWidgetProvider : AppWidgetProvider() {
         const val ACTION_SET_FILTER = "com.example.taskorganizer.widget.SET_FILTER"
         const val EXTRA_TASK_ID = "widget_task_id"
         const val EXTRA_PROFILE = "widget_profile_id"
+        const val EXTRA_COMPLETED = "widget_completed"
         const val EXTRA_WIDGET_ID = "widget_id"
         const val EXTRA_FILTER = "widget_filter"
         const val WIDGET_PREFERENCES = "task_organizer_widget"
@@ -576,11 +579,13 @@ object TaskWidgetUpdater {
     internal fun toggleIntent(context: Context, task: OrganizerTask, owner: String): PendingIntent {
         // With a PIN, changes go through the lock screen instead of the home-screen widget.
         if (AppSecurity(context).hasPin()) return openAppIntent(context, addNew = false)
+        // The wanted state is part of the intent, so a second quick tap repeats it instead of undoing it.
         val intent = Intent(context, TaskOrganizerProgressWidgetProvider::class.java).apply {
             action = TaskOrganizerWidgetProvider.ACTION_TOGGLE_TASK
-            data = Uri.parse("taskorganizer://toggle/$owner/${task.id}")
+            data = Uri.parse("taskorganizer://toggle/$owner/${task.id}/${if (task.completed) "reopen" else "complete"}")
             putExtra(TaskOrganizerWidgetProvider.EXTRA_TASK_ID, task.id)
             putExtra(TaskOrganizerWidgetProvider.EXTRA_PROFILE, owner)
+            putExtra(TaskOrganizerWidgetProvider.EXTRA_COMPLETED, !task.completed)
         }
         return PendingIntent.getBroadcast(context, task.id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }

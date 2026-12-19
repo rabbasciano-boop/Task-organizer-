@@ -11,6 +11,8 @@ private val englishDate = Regex("(?<![\\p{L}\\d/])(\\d{1,2})/(\\d{1,2})(?:/(\\d{
 private val englishRelative = Regex("(?iu)(?<![\\p{L}\\d])(day\\s+after\\s+tomorrow|tomorrow|today)(?![\\p{L}\\d])")
 private val englishOffset = Regex("(?iu)(?<![\\p{L}\\d])in\\s+(\\d{1,4})\\s+days?(?![\\p{L}\\d])")
 private val englishWeekday = Regex("(?iu)(?<![\\p{L}\\d])(monday|mon|tuesday|tue|wednesday|wed|thursday|thu|friday|fri|saturday|sat|sunday|sun)(?![\\p{L}\\d])")
+// Lowercase, these are far more often words ("sun cream") than days.
+private val wordLikeShortDays = setOf("sun", "sat", "wed")
 private val englishClock = Regex("(?iu)(?<![\\p{L}\\d/])(?:(?:at\\s+)(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?|(\\d{1,2}):(\\d{2})\\s*(am|pm)?|(\\d{1,2})\\s*(am|pm))(?![\\p{L}\\d/])")
 private val englishTimeOfDay = Regex("(?iu)(?<![\\p{L}\\d])(tonight|this\\s+evening|this\\s+morning)(?![\\p{L}\\d])")
 private val streetSuffix = Regex("(?iu)^\\s*(?:[\\p{L}][\\p{L}'’.-]*\\s+){1,5}(?:street|st\\.?|road|rd\\.?|avenue|ave\\.?|boulevard|blvd\\.?|lane|ln\\.?|drive|dr\\.?)(?!\\p{L})")
@@ -19,7 +21,7 @@ internal fun parseEnglishQuickTask(text: String, now: LocalDateTime): QuickTaskD
     val today = now.toLocalDate()
     val consumed = mutableListOf<IntRange>()
     var date: LocalDate? = null
-    englishDate.find(text)?.let { match ->
+    findDayMonthDate(englishDate, text)?.let { match ->
         val first = match.groupValues[1].toInt()
         val second = match.groupValues[2].toInt()
         val (day, month) = first to second
@@ -42,7 +44,8 @@ internal fun parseEnglishQuickTask(text: String, now: LocalDateTime): QuickTaskD
         consumed += match.range
     }
     if (date == null) englishWeekday.findAll(text).firstOrNull { match ->
-        match.value.length > 3 || match.value.first().isLowerCase() || text.substring(0, match.range.first).isBlank()
+        match.value !in wordLikeShortDays &&
+            (match.value.length > 3 || match.value.first().isLowerCase() || text.substring(0, match.range.first).isBlank())
     }?.let { match ->
         val weekday = when (match.value.lowercase(Locale.ROOT).take(3)) {
             "mon" -> DayOfWeek.MONDAY; "tue" -> DayOfWeek.TUESDAY; "wed" -> DayOfWeek.WEDNESDAY

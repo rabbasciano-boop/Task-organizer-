@@ -28,4 +28,19 @@ class WorkTimerNotificationTest {
         val notification = buildLiveTimerNotification(context, "guest", 1_000_000L, null, 1_020_000L, 20_000L, null)
         assertTrue(notification.actions.isNullOrEmpty())
     }
+
+    @Test fun liveNotificationHasNoStopActionWhileThePinIsSet() {
+        val context = italianContext(InstrumentationRegistry.getInstrumentation().targetContext)
+        val security = AppSecurity(context)
+        val hadPin = security.hasPin()
+        val start = 1_000_000L
+        val timer = WorkTimerAutoStop(start + WORK_TIMER_LIMIT_MILLIS, 10, "", 100L, 2)
+        try {
+            security.setPin("482915")
+            assertTrue(buildLiveTimerNotification(context, "guest", start, timer, start + 20_000L, 20_100L, 2).actions.isNullOrEmpty())
+        } finally {
+            security.clear()
+            if (hadPin) security.setPin("482915")
+        }
+    }
 }

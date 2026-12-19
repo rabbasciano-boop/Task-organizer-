@@ -10,12 +10,26 @@ internal sealed interface ActivityBatch {
     data class Undo(val delta: ActivityDelta) : ActivityBatch
 }
 
+internal enum class ReminderChange { NONE, SCHEDULE, CANCEL }
+
 // Keep just the rows touched by one transaction, including generated occurrences.
 // A stale undo must not overwrite edits made after the operation.
 internal class ActivityDelta private constructor(
     val before: Map<String, OrganizerTask>, val after: Map<String, OrganizerTask>
 ) {
     val ids = before.keys + after.keys
+
+    fun reminderChange(id: String): ReminderChange {
+        val old = before[id]
+        val new = after[id]
+        // A category change must not reset an already snoozed notification.
+        return when {
+            old?.completed == new?.completed && old?.deletedAt == new?.deletedAt -> ReminderChange.NONE
+            // Undo drops a generated occurrence altogether, so nothing is left to reschedule from.
+            new == null -> ReminderChange.CANCEL
+            else -> ReminderChange.SCHEDULE
+        }
+    }
 
     fun undo(current: TaskArchive): TaskArchive? {
         val existing = (current.tasks + current.deletedTasks).filter { it.id in ids }.associateBy { it.id }

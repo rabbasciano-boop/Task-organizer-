@@ -19,6 +19,8 @@ class UiSessionViewModel(hasPin: Boolean) : ViewModel() {
     var pendingBackupImportProfile: String? = null
     var pendingBackupExportProfile: String? = null
     var pendingWorkCsvProfile: String? = null
+    /** Survives the rotation that can happen while the document picker is open. */
+    var pendingWorkCsv: Pair<String, String>? = null
 
     fun unlock() {
         isUnlocked = true

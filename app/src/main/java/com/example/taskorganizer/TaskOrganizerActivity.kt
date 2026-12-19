@@ -92,7 +92,6 @@ open class TaskOrganizerActivity : FragmentActivity() {
     private var notificationPermissionAllowed by mutableStateOf(true)
     private var pendingBackupImportUri by mutableStateOf<Uri?>(null)
     private var pendingBackupExportUri by mutableStateOf<Uri?>(null)
-    private var pendingWorkCsv by mutableStateOf<Pair<String, String>?>(null)
     private lateinit var backupImportLauncher: ActivityResultLauncher<Array<String>>
     private lateinit var backupExportLauncher: ActivityResultLauncher<BackupDocumentRequest>
     private lateinit var workCsvExportLauncher: ActivityResultLauncher<String>
@@ -131,28 +130,15 @@ open class TaskOrganizerActivity : FragmentActivity() {
             }
         }
         workCsvExportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-            val export = pendingWorkCsv
-            pendingWorkCsv = null
+            val export = uiSession.pendingWorkCsv
+            uiSession.pendingWorkCsv = null
             val owner = uiSession.pendingWorkCsvProfile
             uiSession.pendingWorkCsvProfile = null
             when {
                 uri == null -> Toast.makeText(this, R.string.export_cancelled, Toast.LENGTH_SHORT).show()
                 !LocalProfiles.mayAccess(owner, LocalProfiles.currentId(), LocalProfiles.isSwitching()) -> Toast.makeText(this, R.string.export_profile_changed, Toast.LENGTH_LONG).show()
                 export == null -> Toast.makeText(this, R.string.export_failure_summary, Toast.LENGTH_LONG).show()
-                else -> {
-                    val encoded = encodeWorkCsv(export.second)
-                    val written = runCatching {
-                        contentResolver.openOutputStream(uri)?.use { stream ->
-                            stream.write(encoded.bytes)
-                        } ?: error(getString(R.string.export_open_file_failed))
-                    }.isSuccess
-                    val message = when {
-                        !written -> R.string.export_failure
-                        encoded.needsUtf8 -> R.string.export_success_utf8_notice
-                        else -> R.string.export_success
-                    }
-                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-                }
+                else -> exportWorkCsv(uri, export.second)
             }
         }
         widgetQuickAdd = intent.getBooleanExtra(EXTRA_OPEN_NEW_TASK, false)
@@ -192,9 +178,9 @@ open class TaskOrganizerActivity : FragmentActivity() {
                 ViewModelProvider(this@TaskOrganizerActivity)["time_log_undo_$profileId", TimeLogUndoViewModel::class.java].discardPending()
                 pendingBackupImportUri = null
                 pendingBackupExportUri = null
-                pendingWorkCsv = null
                 uiSession.pendingBackupImportProfile = null
                 uiSession.pendingBackupExportProfile = null
+                uiSession.pendingWorkCsv = null
                 uiSession.pendingWorkCsvProfile = null
                 uiSession.clearBackupExportPassword()
                 LocalProfiles.beginSwitch()
@@ -397,7 +383,7 @@ open class TaskOrganizerActivity : FragmentActivity() {
                         takeBackupExportPassword = uiSession::takeBackupExportPassword,
                         onBackupExportHandled = { pendingBackupExportUri = null; uiSession.pendingBackupExportProfile = null },
                         onExportWorkCsv = { fileName, content ->
-                            pendingWorkCsv = fileName to content
+                            uiSession.pendingWorkCsv = fileName to content
                             uiSession.pendingWorkCsvProfile = profileId
                             workCsvExportLauncher.launch(fileName)
                         },
@@ -496,6 +482,23 @@ open class TaskOrganizerActivity : FragmentActivity() {
         OrganizerTheme.SUNSET_GLOW -> AndroidColor.rgb(255, 237, 224)
         OrganizerTheme.SUNSET_GLOW_DARK -> SunsetDuskColors.sky.toArgb()
         OrganizerTheme.AGENDA_REALE -> AndroidColor.rgb(35, 11, 46)
+    }
+
+    /** Runs off the main thread: a cloud document provider can take seconds to answer. */
+    private fun exportWorkCsv(uri: Uri, content: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val encoded = encodeWorkCsv(content)
+            val written = runCatching {
+                contentResolver.openOutputStream(uri)?.use { stream -> stream.write(encoded.bytes) }
+                    ?: error(getString(R.string.export_open_file_failed))
+            }.isSuccess
+            val message = when {
+                !written -> R.string.export_failure
+                encoded.needsUtf8 -> R.string.export_success_utf8_notice
+                else -> R.string.export_success
+            }
+            withContext(Dispatchers.Main) { Toast.makeText(this@TaskOrganizerActivity, message, Toast.LENGTH_LONG).show() }
+        }
     }
 
     override fun onStop() {
