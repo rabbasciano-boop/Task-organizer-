@@ -188,6 +188,20 @@ class QuickTaskParserTest {
     }
 
     @Test
+    fun commonFractionFollowedByATimeIsADate() {
+        val cases = listOf(
+            "Dentista 1/2 alle 15" to "2027-02-01",
+            "Visita 3/4 alle ore 10" to "2027-04-03",
+            "Riunione 1/4 h 9" to "2027-04-01"
+        )
+        for ((text, date) in cases) assertEquals(text, LocalDate.parse(date), parseQuickTask(text, now).date)
+        assertEquals(LocalDate.of(2027, 2, 1), parseQuickTask("Dentist 1/2 at 5pm", now, Locale.UK).date)
+        // Half an hour, not 1 February: the marker has no number after it.
+        assertEquals(now.toLocalDate(), parseQuickTask("Correre 1/2 h", now).date)
+        assertEquals(now.toLocalDate(), parseQuickTask("Studiare 1/2 ore", now).date)
+    }
+
+    @Test
     fun fractionsStayInTheTitleWhileSingleDigitDatesStillParse() {
         data class Case(val text: String, val title: String, val date: String?)
         val cases = listOf(
