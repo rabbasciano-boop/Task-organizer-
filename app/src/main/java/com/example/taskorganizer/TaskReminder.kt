@@ -245,38 +245,43 @@ object TaskReminderScheduler {
 class TaskReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val index = TaskReminderScheduler.reminderIndex(intent)
-        if (index == TaskReminderScheduler.SNOOZE_INDEX || index == TaskReminderScheduler.DEFERRED_INDEX) {
-            val pendingResult = goAsync()
-            Thread {
-                try {
-                    if (!TaskReminderScheduler.isForCurrentProfile(intent)) return@Thread
+        val pendingResult = goAsync()
+        Thread {
+            try {
+                if (!TaskReminderScheduler.isForCurrentProfile(intent)) return@Thread
+                val current = try {
                     val store = EncryptedTaskStore(context.applicationContext, profileId = TaskReminderScheduler.profileId(intent))
-                    val current = if (store.hasArchive()) store.load().tasks.firstOrNull { it.id == TaskReminderScheduler.taskId(intent) } else null
-                    if (current == null || current.completed || current.deletedAt != 0L || !current.reminderEnabled || current.time == null) return@Thread
-                    if (index == TaskReminderScheduler.DEFERRED_INDEX) {
-                        val start = TomorrowReminderTiming.taskStart(current) ?: return@Thread
-                        val zone = ZoneId.systemDefault()
-                        val saved = TomorrowReminderTiming.savedTriggerAt(current, start, zone) ?: return@Thread
-                        val key = TaskReminderScheduler.localTrigger(intent)
-                        if (key == null) {
-                            if (saved != TaskReminderScheduler.deferredAt(intent)) return@Thread
-                        } else if (key != TomorrowReminderTiming.localKey(current)) return@Thread
-                        if (saved > System.currentTimeMillis()) {
-                            TaskReminderScheduler.schedule(context, current, TaskReminderScheduler.profileId(intent))
-                            return@Thread
-                        }
-                        TaskReminderScheduler.refreshStart(intent, start.atZone(zone).toInstant().toEpochMilli())
-                    }
-                    show(context, intent)
+                    if (store.hasArchive()) store.load().tasks.firstOrNull { it.id == TaskReminderScheduler.taskId(intent) } else null
                 } catch (error: Exception) {
-                    android.util.Log.e("TaskReminder", "Could not verify postponed reminder", error)
-                } finally {
-                    pendingResult.finish()
+                    if (index == TaskReminderScheduler.SNOOZE_INDEX || index == TaskReminderScheduler.DEFERRED_INDEX) throw error
+                    // An unreadable archive must not silence the reminders the person chose.
+                    android.util.Log.e("TaskReminder", "Could not verify reminder", error)
+                    show(context, intent)
+                    return@Thread
                 }
-            }.start()
-            return
-        }
-        show(context, intent)
+                // Alarms can outlive their task, for example after starting over from an unreadable archive.
+                if (current == null || current.completed || current.deletedAt != 0L || !current.reminderEnabled || current.time == null) return@Thread
+                if (index == TaskReminderScheduler.DEFERRED_INDEX) {
+                    val start = TomorrowReminderTiming.taskStart(current) ?: return@Thread
+                    val zone = ZoneId.systemDefault()
+                    val saved = TomorrowReminderTiming.savedTriggerAt(current, start, zone) ?: return@Thread
+                    val key = TaskReminderScheduler.localTrigger(intent)
+                    if (key == null) {
+                        if (saved != TaskReminderScheduler.deferredAt(intent)) return@Thread
+                    } else if (key != TomorrowReminderTiming.localKey(current)) return@Thread
+                    if (saved > System.currentTimeMillis()) {
+                        TaskReminderScheduler.schedule(context, current, TaskReminderScheduler.profileId(intent))
+                        return@Thread
+                    }
+                    TaskReminderScheduler.refreshStart(intent, start.atZone(zone).toInstant().toEpochMilli())
+                }
+                show(context, intent)
+            } catch (error: Exception) {
+                android.util.Log.e("TaskReminder", "Could not deliver reminder", error)
+            } finally {
+                pendingResult.finish()
+            }
+        }.start()
     }
 
     private fun show(context: Context, intent: Intent) {
