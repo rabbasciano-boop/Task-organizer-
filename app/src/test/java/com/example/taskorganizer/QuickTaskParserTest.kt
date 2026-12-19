@@ -212,4 +212,13 @@ class QuickTaskParserTest {
         assertEquals(LocalDate.of(2027, 5, 3), parseQuickTask("Buy 1/2 litre of milk 3/5", now, Locale.UK).date)
         assertEquals(LocalDate.of(2027, 3, 2), parseQuickTask("Dentist 2/3 at 5pm", now, Locale.UK).date)
     }
+
+    @Test
+    fun englishShortDaysThatAreAlsoWordsStayInTheTitle() {
+        for (text in listOf("Buy sun cream", "Fix the sat nav", "Plan who to wed")) {
+            val draft = parseQuickTask(text, now, Locale.UK)
+            assertEquals(text, draft.title)
+            assertEquals(text, now.toLocalDate(), draft.date)
+        }
+    }
 }
