@@ -70,8 +70,9 @@ internal data class TomorrowReminderRequest(val profileId: String, val taskId: S
     }
 }
 
-private fun saveTomorrowReminder(context: Context, request: TomorrowReminderRequest, chosen: LocalTime): Boolean {
-    if (!request.isCurrentProfile()) return false
+/** Null when nothing was saved; false when the time was saved but Android refused the alarm. */
+private fun saveTomorrowReminder(context: Context, request: TomorrowReminderRequest, chosen: LocalTime): Boolean? {
+    if (!request.isCurrentProfile()) return null
     val zone = ZoneId.systemDefault()
     val store = EncryptedTaskStore(context, profileId = request.profileId)
     val saved = store.updateIf { archive ->
@@ -81,14 +82,18 @@ private fun saveTomorrowReminder(context: Context, request: TomorrowReminderRequ
         val triggerAt = TomorrowReminderTiming.triggerAt(start, chosen, zone) ?: return@updateIf null
         if (triggerAt <= System.currentTimeMillis()) return@updateIf null
         archive.copy(tasks = archive.tasks.map { if (it.id == task.id) it.copy(reminderDeferredTime = chosen.toString()) else it })
-    } ?: return false
+    } ?: return null
+    var scheduled = true
     if (request.isCurrentProfile()) {
-        TaskReminderScheduler.schedule(context, saved.tasks.first { it.id == request.taskId }, request.profileId)
-        val notifications = context.getSystemService(NotificationManager::class.java)
-        for (index in 0..TaskReminderScheduler.DEFERRED_INDEX) notifications.cancel(request.taskId, index)
+        scheduled = TaskReminderScheduler.schedule(context, saved.tasks.first { it.id == request.taskId }, request.profileId)
+        // Without a new alarm, the notification on screen is the only reminder left.
+        if (scheduled) {
+            val notifications = context.getSystemService(NotificationManager::class.java)
+            for (index in 0..TaskReminderScheduler.DEFERRED_INDEX) notifications.cancel(request.taskId, index)
+        }
         context.sendBroadcast(Intent(ACTION_ARCHIVE_CHANGED).setPackage(context.packageName).putExtra(EXTRA_CHANGED_PROFILE, request.profileId))
     }
-    return true
+    return scheduled
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,6 +129,7 @@ internal fun TomorrowReminderDialog(request: TomorrowReminderRequest, onClose: (
     val date = event.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
     val eventTime = event.format(DateTimeFormatter.ofPattern("HH:mm", locale))
     val savedMessage = stringResource(R.string.reminder_tomorrow_saved, chosen.toString())
+    val unscheduledMessage = stringResource(R.string.quick_saved_no_reminder)
 
     AlertDialog(
         onDismissRequest = { if (!saving) onClose() },
@@ -143,11 +149,11 @@ internal fun TomorrowReminderDialog(request: TomorrowReminderRequest, onClose: (
                 saveFailed = false
                 scope.launch {
                     val saved = withContext(Dispatchers.IO) {
-                        runCatching { saveTomorrowReminder(context.applicationContext, request, chosen) }.getOrDefault(false)
+                        runCatching { saveTomorrowReminder(context.applicationContext, request, chosen) }.getOrNull()
                     }
                     saving = false
-                    if (saved) {
-                        Toast.makeText(context, savedMessage, Toast.LENGTH_SHORT).show()
+                    if (saved != null) {
+                        Toast.makeText(context, if (saved) savedMessage else unscheduledMessage, if (saved) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
                         onClose()
                     } else saveFailed = true
                 }
