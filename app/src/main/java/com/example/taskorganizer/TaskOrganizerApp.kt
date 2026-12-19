@@ -377,12 +377,14 @@ internal fun TaskOrganizerApp(
             val remindersOk = withContext(Dispatchers.IO) {
                 var ok = true
                 changes.ids.forEach { id ->
-                    val old = changes.before[id]
-                    val new = changes.after[id]
-                    // A category change must not reset an already snoozed notification.
-                    if (old?.completed == new?.completed && old?.deletedAt == new?.deletedAt) return@forEach
-                    // Scheduling also cancels the previous alarms of the task.
-                    val remindersSet = runCatching { new == null || TaskReminderScheduler.schedule(context, new, profileId) }.getOrDefault(false)
+                    val remindersSet = runCatching {
+                        when (changes.reminderChange(id)) {
+                            ReminderChange.NONE -> true
+                            ReminderChange.CANCEL -> { TaskReminderScheduler.cancel(context, id, profileId); true }
+                            // Scheduling also cancels the previous alarms of the task.
+                            ReminderChange.SCHEDULE -> TaskReminderScheduler.schedule(context, changes.after.getValue(id), profileId)
+                        }
+                    }.getOrDefault(false)
                     if (!remindersSet) ok = false
                 }
                 ok

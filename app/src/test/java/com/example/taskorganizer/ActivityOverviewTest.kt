@@ -32,4 +32,21 @@ class ActivityOverviewTest {
         assertTrue(restored.deletedTasks.isEmpty())
         assertNull(delta.undo(trashed.copy(deletedTasks = listOf(trashed.deletedTasks.first().copy(title = "edited")))))
     }
+
+    @Test fun undoingARecurringCompletionCancelsTheRemovedOccurrenceReminders() {
+        val original = TaskArchive(tasks = listOf(task("a").copy(recurrence = "daily")))
+        val completed = original.applyActivityBatch(ActivityBatch.Complete(setOf("a")), today)!!
+        val generated = completed.tasks.first { it.id != "a" }.id
+        val done = ActivityDelta.between(original, completed)
+        assertEquals(ReminderChange.SCHEDULE, done.reminderChange(generated))
+        val undone = ActivityDelta.between(completed, done.undo(completed)!!)
+        assertEquals(ReminderChange.CANCEL, undone.reminderChange(generated))
+        assertEquals(ReminderChange.SCHEDULE, undone.reminderChange("a"))
+    }
+
+    @Test fun aCategoryMoveLeavesRemindersAlone() {
+        val original = TaskArchive(tasks = listOf(task("a")))
+        val moved = original.applyActivityBatch(ActivityBatch.Move(setOf("a"), "Lavoro"), today)!!
+        assertEquals(ReminderChange.NONE, ActivityDelta.between(original, moved).reminderChange("a"))
+    }
 }
