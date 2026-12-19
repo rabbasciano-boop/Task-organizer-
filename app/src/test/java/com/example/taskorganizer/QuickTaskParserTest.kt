@@ -194,6 +194,7 @@ class QuickTaskParserTest {
             Case("Comprare 1/2 litro di latte", "Comprare 1/2 litro di latte", null),
             Case("Pane 3/4 di kg", "Pane 3/4 di kg", null),
             Case("Latte 1/2", "Latte 1/2", null),
+            Case("Comprare 1/2 litro di latte il 3/5", "Comprare 1/2 litro di latte il", "2027-05-03"),
             Case("Riso 2/3 di tazza", "Riso 2/3 di tazza", null),
             Case("Dentista 2/3", "Dentista", "2027-03-02"),
             Case("Dentista 2/3 alle 15", "Dentista", "2027-03-02"),
@@ -208,6 +209,7 @@ class QuickTaskParserTest {
         val english = parseQuickTask("Buy 1/2 litre of milk", now, Locale.UK)
         assertEquals("Buy 1/2 litre of milk", english.title)
         assertEquals(now.toLocalDate(), english.date)
+        assertEquals(LocalDate.of(2027, 5, 3), parseQuickTask("Buy 1/2 litre of milk 3/5", now, Locale.UK).date)
         assertEquals(LocalDate.of(2027, 3, 2), parseQuickTask("Dentist 2/3 at 5pm", now, Locale.UK).date)
     }
 }

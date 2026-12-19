@@ -32,12 +32,12 @@ private val commonFractions = setOf("1/2", "1/4", "3/4")
  * stays a date, above all when a time follows it ("2/3 alle 15").
  */
 internal fun findDayMonthDate(pattern: Regex, text: String): MatchResult? =
-    pattern.find(text)?.takeUnless { match ->
+    pattern.findAll(text).firstOrNull { match ->
         val day = match.groupValues[1].toInt()
         val month = match.groupValues[2].toInt()
         val fraction = match.value.length == 3 && day < month
-        match.groupValues[3].isEmpty() && fraction &&
-            (match.value in commonFractions || quantityAfterFraction.containsMatchIn(text.substring(match.range.last + 1)))
+        !(match.groupValues[3].isEmpty() && fraction &&
+            (match.value in commonFractions || quantityAfterFraction.containsMatchIn(text.substring(match.range.last + 1))))
     }
 
 internal fun parseQuickTask(text: String, now: LocalDateTime, locale: Locale = Locale.ITALIAN): QuickTaskDraft {
